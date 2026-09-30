@@ -169,27 +169,6 @@
   margin-bottom: 0.25rem;
 }
 
-/* ---------- Flash ---------- */
-.dash-flash {
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  font-size: 0.875rem;
-  margin-bottom: 1rem;
-  font-weight: 500;
-}
-
-.dash-flash-success {
-  background: rgba(6, 78, 59, 0.18);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.25);
-}
-
-.dash-flash-error {
-  background: rgba(127, 29, 29, 0.18);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-
 /* ---------- Stat cards ---------- */
 #dashboard-statistics {
   display: grid;
@@ -574,6 +553,26 @@
   gap: 0.75rem;
 }
 
+/* ---------- Inline priority editor (products table) ---------- */
+.input-priority {
+  width: 72px;
+  background: #1c1c21;
+  color: #f4f4f5;
+  border: 1px solid #3a3a41;
+  border-radius: 8px;
+  padding: 0.3125rem 0.5rem;
+  font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+  font-size: 0.8125rem;
+  text-align: center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input-priority:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
 /* ---------- Filter dropdown ---------- */
 .filter-dropdown {
   position: relative;
@@ -639,6 +638,31 @@
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- Inline filter bar (always visible) ---------- */
+.filter-bar {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: #15151a;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 0.875rem 1.125rem;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+}
+
+.filter-bar .filter-actions {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 /* ---------- Detail list (order/feedback show) ---------- */
@@ -748,6 +772,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---------- Analytics ---------- */
+.stat-value-sm {
+  font-size: 1rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .toolbar-controls {

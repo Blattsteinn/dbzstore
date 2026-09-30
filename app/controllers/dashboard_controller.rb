@@ -8,6 +8,10 @@ class DashboardController < ApplicationController
       dashboard_product_views_today dashboard_unique_visitors_week
     ].freeze
 
+    # Order statuses that represent a completed sale (money actually earned).
+    # Deliberately excludes pending / cancelled / refunded.
+    SOLD_STATUSES = %w[paid processing delivered].freeze
+
     def self.invalidate_stats!
       # delete_multi normalizes keys with map!, so pass a mutable copy.
       Rails.cache.delete_multi(CACHE_KEYS.dup)
@@ -33,6 +37,7 @@ class DashboardController < ApplicationController
     def products_index
         @products = Product.includes(:variants).all
         @products = @products.where(game_name: params[:game_name]) if params[:game_name].present?
+        @products = @products.order(:priority)
         render "dashboard/product/products_index"
     end
 
@@ -92,6 +97,27 @@ class DashboardController < ApplicationController
         # Resolve products for the current page of events in one query (for linking).
         page_ids = @views.map { |e| e.properties&.[]("product") }.compact.map(&:to_i).uniq
         @page_products = Product.where(id: page_ids).index_by(&:id)
+    end
+
+    def analytics
+        @sales = OrderItem.joins(:order)
+            .left_joins(:product)
+            .where(orders: { status: SOLD_STATUSES })
+            .group("order_items.product_id", "products.title", "products.game_name")
+            .select(
+                "order_items.product_id AS product_id",
+                "products.title AS product_title",
+                "products.game_name AS game_name",
+                "SUM(order_items.quantity) AS sold_count",
+                "SUM(COALESCE(order_items.price, 0) * order_items.quantity) AS revenue_cents"
+            )
+            .order(Arel.sql("revenue_cents DESC"))
+            .to_a
+
+        @total_revenue_cents = @sales.sum { |row| row.revenue_cents.to_i }
+        @total_sold          = @sales.sum { |row| row.sold_count.to_i }
+        @products_sold       = @sales.count { |row| row.product_id.present? }
+        @best_seller         = @sales.first
     end
 
     def discount_index

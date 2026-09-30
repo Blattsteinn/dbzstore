@@ -81,9 +81,21 @@ body{
 
 /* ========================== */
 /* == Flash Alert Banners == */
+.flash-stack {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 200;
+  max-width: min(420px, calc(100vw - 3rem));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
 .alert {
-  max-width: 800px;
-  margin: 1rem auto 0;
+  max-width: 100%;
   padding: 0.85rem 1.25rem;
   border-radius: 10px;
   font-size: 0.95rem;
@@ -93,6 +105,13 @@ body{
   gap: 0.6rem;
   animation: alert-slide-in 0.3s ease-out;
   border: 1px solid transparent;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+
+/* Errors stay until the next navigation; everything else fades out. */
+.alert:not(.alert-error) {
+  animation: alert-slide-in 0.3s ease-out, alert-fade-out 0.4s ease-in 5s forwards;
 }
 
 .alert-icon {
@@ -119,6 +138,10 @@ body{
 }
 
 @keyframes alert-slide-in {
-  from { opacity: 0; transform: translateY(-0.5rem); }
+  from { opacity: 0; transform: translateY(0.5rem); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes alert-fade-out {
+  to { opacity: 0; transform: translateY(0.5rem); }
 }

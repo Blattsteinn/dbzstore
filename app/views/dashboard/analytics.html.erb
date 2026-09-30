@@ -1,0 +1,92 @@
+<div id="dashboard-container">
+  <%= render "dashboard/sidebar" %>
+
+  <main id="dashboard-main">
+    <header class="dashboard-page-header">
+      <div>
+        <h1>Analytics</h1>
+        <p class="text-muted">Product performance across paid, processing and delivered orders</p>
+      </div>
+    </header>
+
+    <div id="dashboard-statistics">
+      <div class="stat-card stat-revenue">
+        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Total Revenue</span>
+          <span class="stat-value"><%= convert_from_cents(@total_revenue_cents) %> €</span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-orders">
+        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Items Sold</span>
+          <span class="stat-value"><%= @total_sold %></span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-paid">
+        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Products Sold</span>
+          <span class="stat-value"><%= @products_sold %></span>
+        </div>
+      </div>
+
+      <div class="stat-card stat-views">
+        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 3"/><path d="M7 5H4a3 3 0 0 0 3 3"/></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Top Product</span>
+          <span class="stat-value stat-value-sm"><%= @best_seller&.product_title || "—" %></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <div class="card-header">
+          <h3>Revenue by product</h3>
+          <span class="text-muted"><%= @sales.size %> products</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <% if @sales.any? %>
+            <table class="dash-table dash-table--products">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th class="text-right">Sold</th>
+                  <th class="text-right">Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @sales.each do |row| %>
+                  <tr>
+                    <td>
+                      <% if row.product_id.present? && row.game_name.present? %>
+                        <%= link_to row.product_title, game_product_path(row.game_name, row.product_id), target: "_blank", class: "product-link" %>
+                      <% else %>
+                        <span class="text-muted"><%= row.product_title || "Deleted product" %></span>
+                      <% end %>
+                    </td>
+                    <td class="mono text-right"><%= row.sold_count %></td>
+                    <td class="mono text-right"><%= convert_from_cents(row.revenue_cents) %> €</td>
+                  </tr>
+                <% end %>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td class="mono text-right"><%= @total_sold %></td>
+                  <td class="mono text-right"><%= convert_from_cents(@total_revenue_cents) %> €</td>
+                </tr>
+              </tfoot>
+            </table>
+          <% else %>
+            <p class="empty-state">No sales yet.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
