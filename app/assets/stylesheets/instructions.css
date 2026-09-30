@@ -32,9 +32,70 @@
   padding-bottom: 0.5rem;
   z-index: 5; /* keep the open dropdown above the card */
 }
+/* Language switcher — self-contained so the instructions page no longer depends on
+   product/product_hero (only loaded on product pages). Scoped under .itls--langbar
+   to avoid clashing with the product hero rules. */
 .itls--langbar .lang-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   float: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s, border-color 0.2s;
+  font-size: 0.8125rem;
+  color: #d4d4d8;
 }
+.itls--langbar .lang-switcher:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.itls--langbar .lang-current { display: inline-flex; align-items: center; gap: 6px; }
+.itls--langbar .lang-globe { width: 16px; height: 16px; opacity: 0.8; }
+.itls--langbar .lang-label { font-weight: 600; color: #f1f1f3; }
+.itls--langbar .lang-dropdown-arrow { font-size: 0.625rem; color: #71717a; transition: transform 0.2s; }
+.itls--langbar .lang-switcher:hover .lang-dropdown-arrow { transform: rotate(180deg); }
+.itls--langbar .lang-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 130px;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, visibility 0.15s, transform 0.15s;
+  z-index: 10;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.itls--langbar .lang-dropdown--open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.itls--langbar .lang-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #a1a1aa;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.itls--langbar .lang-option:hover { background: rgba(255, 255, 255, 0.08); color: #f1f1f3; }
+.itls--langbar .lang-option--active { color: #a5b4fc; font-weight: 600; }
 .itls-blur-bg { position: fixed; inset: 0; z-index: -88; overflow: hidden; pointer-events: none; }
 .itls-blur-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(60px) brightness(0.10) saturate(0.5); transform: scale(1.1); }
 .itls-banner { padding: 2rem 2rem 0; }
@@ -59,6 +120,9 @@
   .itls-sidebar { position: static; }
   .itls-banner { min-height: 150px; border-radius: 12px; }
   .itls-banner h1, .itls-banner h2 { font-size: 1.5rem; }
+  .itls--langbar .lang-switcher { padding: 6px 10px; }
+  .itls--langbar .lang-dropdown { min-width: 120px; }
+  .itls--langbar .lang-option { padding: 8px 10px; }
 }
 
 
