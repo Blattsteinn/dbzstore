@@ -19,6 +19,9 @@ Rails.application.routes.draw do
       patch :product_visibility
       post :duplicate_product
     end
+    collection do
+      patch :update_priorities
+    end
   end
 
 
@@ -44,6 +47,7 @@ Rails.application.routes.draw do
 
   get "dashboard/visitors", to: "dashboard#visitors", as: "dashboard_visitors"
   get "dashboard/product_views", to: "dashboard#product_views", as: "dashboard_product_views"
+  get "dashboard/analytics", to: "dashboard#analytics", as: "dashboard_analytics"
   get "dashboard/discount_index", to: "dashboard#discount_index", as: "dashboard_discounts"
 
   # -----------------------------

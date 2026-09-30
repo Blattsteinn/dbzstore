@@ -10,34 +10,25 @@
       <%= link_to "+ New Product", new_product_path, class: "btn-primary" %>
     </header>
 
-    <% if flash[:successful_edit] %>
-      <div class="dash-flash dash-flash-success"><%= flash[:successful_edit] %></div>
-    <% end %>
-    <% if flash[:notice] %>
-      <div class="dash-flash dash-flash-success"><%= flash[:notice] %></div>
-    <% end %>
-    <% if flash[:alert] %>
-      <div class="dash-flash dash-flash-error"><%= flash[:alert] %></div>
-    <% end %>
-
     <div class="toolbar-controls">
-      <details class="filter-dropdown">
-        <summary class="btn-sm btn-sm-muted">Filter by Game</summary>
-        <div class="filter-panel">
-          <%= form_with url: dashboard_products_path, method: :get do |form| %>
-            <label class="filter-label" for="game_name">Game</label>
-            <%= form.select :game_name,
-                [["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] },
-                { selected: params[:game_name] },
-                class: "form-select filter-select" %>
-
-            <div class="filter-actions">
-              <%= form.submit "Apply", class: "btn-sm" %>
-              <%= link_to "Reset", dashboard_products_path, class: "btn-sm btn-sm-muted" %>
-            </div>
-          <% end %>
+      <%= form_with url: dashboard_products_path, method: :get, class: "filter-bar" do |form| %>
+        <div class="filter-field">
+          <label class="filter-label" for="game_name">Game</label>
+          <%= form.select :game_name,
+              [["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] },
+              { selected: params[:game_name] },
+              class: "form-select filter-select" %>
         </div>
-      </details>
+
+        <div class="filter-actions">
+          <%= form.submit "Apply", class: "btn-sm" %>
+          <%= link_to "Reset", dashboard_products_path, class: "btn-sm btn-sm-muted" %>
+        </div>
+      <% end %>
+
+      <%= form_with url: update_priorities_products_path, method: :patch, id: "bulk-priority-form" do |form| %>
+        <%= form.submit "Change order", class: "btn-sm" %>
+      <% end %>
     </div>
     <br>
     <div class="dashboard-card">
@@ -66,7 +57,14 @@
                 </td>
                 <td class="mono" style="white-space: nowrap;"><%= product.variants.filter_map(&:price).min&.then { |p| convert_from_cents(p) } || "—" %> €</td>
                 <td class="mono"><%= product.variants.sum(&:stock) %></td>
-                <td class="mono"><%= product.priority %></td>
+                <td class="mono">
+                  <%= number_field_tag "priorities[#{product.id}]", product.priority,
+                      id: "product_#{product.id}_priority",
+                      min: 0, step: 1,
+                      class: "input-priority",
+                      form: "bulk-priority-form",
+                      "aria-label": "Priority for #{product.title}" %>
+                </td>
                 <td class="text-right">
                   <div class="action-group">
                     <%= link_to "Edit", edit_product_path(product), class: "btn-sm" %>

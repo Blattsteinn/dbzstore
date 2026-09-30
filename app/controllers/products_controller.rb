@@ -72,6 +72,25 @@ class ProductsController < ApplicationController
         redirect_to dashboard_products_path
     end
 
+    def update_priorities
+        flash[:notice] = "Product order updated."
+        updated = 0
+
+        params.fetch(:priorities, {}).each do |product_id, priority|
+            next if priority.blank?
+
+            product = Product.find_by(id: product_id)
+            next if product.nil? || priority.to_i == product.priority
+
+            product.update(priority: priority)
+            updated += 1
+        end
+
+        flash[:notice] = "No order changes to save." if updated.zero?
+        redirect_back fallback_location: dashboard_products_path
+    end
+
+
     def duplicate_product
         @original_p = Product.includes(:variants, :localized_descriptions).find(params[:id])
         @original_v = @original_p.variants
