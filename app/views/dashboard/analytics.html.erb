@@ -8,7 +8,7 @@
         <p class="text-muted">
           <% case @section %>
           <% when "sales" %>
-            Product performance across paid, processing and delivered orders
+            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
           <% when "product_views" %>
             <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
           <% else %>
@@ -22,15 +22,19 @@
     <nav class="analytics-tabs" role="tablist" aria-label="Analytics sections">
       <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product Views"]].each do |key, label| %>
         <%= link_to label,
-                    dashboard_analytics_path(section: key, start_date: @start_date, end_date: @end_date, granularity: @granularity),
+                    dashboard_analytics_path(
+                      section: key,
+                      start_date: (params[:start_date] if params[:start_date].present?),
+                      end_date: (params[:end_date] if params[:end_date].present?),
+                      granularity: (@granularity if key == @section || params[:granularity].present?)
+                    ),
                     class: "analytics-tab#{' active' if @section == key}",
                     role: "tab",
                     aria: { selected: (@section == key).to_s } %>
       <% end %>
     </nav>
 
-    <% unless @section == "sales" %>
-      <div class="dashboard-card visitors-filter">
+    <div class="dashboard-card visitors-filter">
         <div class="card-body">
           <% quick_ranges = { "Today" => Date.current, "Week" => 6.days.ago.to_date, "Month" => 1.month.ago.to_date, "Year" => 1.year.ago.to_date } %>
           <div class="range-chips" role="group" aria-label="Quick date ranges">
@@ -59,7 +63,6 @@
           <% end %>
         </div>
       </div>
-    <% end %>
 
     <% if @section == "traffic" %>
       <%# ------------------------------- Traffic ------------------------------- %>
@@ -73,28 +76,11 @@
           </div>
         </div>
 
-        <div class="stat-card stat-orders">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Visits</span>
-            <span class="stat-value"><%= number_with_delimiter(@total_visits) %></span>
-            <span class="stat-delta">vs prev. period <%= comparison_badge(@total_visits, @prev_total_visits) %></span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-paid">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Visits / Visitor</span>
-            <span class="stat-value"><%= number_with_precision(@avg_visits_per_visitor, precision: 2) %></span>
-            <span class="stat-delta">vs prev. period <%= comparison_badge(@avg_visits_per_visitor, @prev_avg_visits_per_visitor) %></span>
-          </div>
-        </div>
       </div>
 
       <div class="dashboard-card">
         <div class="card-header card-header--toolbar">
-          <h3>Traffic over time</h3>
+          <h3>Unique visitors over time</h3>
           <div class="segmented" role="group" aria-label="Time granularity">
             <% DashboardController::GRANULARITIES.each do |granularity| %>
               <%= link_to granularity.titleize,
@@ -106,7 +92,6 @@
         <div class="card-body">
           <%= visitors_chart(@series) %>
           <div class="chart-legend">
-            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--visits"></span> Visits</span>
             <span class="chart-legend-item"><span class="chart-swatch chart-swatch--uniques"></span> Unique visitors</span>
           </div>
           <% if @granularity_adjusted %>
@@ -313,8 +298,8 @@
         <div class="stat-card stat-orders">
           <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
           <div class="stat-info">
-            <span class="stat-label">Items Sold</span>
-            <span class="stat-value"><%= @total_sold %></span>
+            <span class="stat-label">Sales</span>
+            <span class="stat-value"><%= number_with_delimiter(@sales_count) %></span>
           </div>
         </div>
 
@@ -332,6 +317,30 @@
             <span class="stat-label">Top Product</span>
             <span class="stat-value stat-value-sm"><%= @best_seller&.product_title || "—" %></span>
           </div>
+        </div>
+      </div>
+
+      <div class="dashboard-card">
+        <div class="card-header card-header--toolbar">
+          <h3>Sales over time</h3>
+          <div class="segmented" role="group" aria-label="Time granularity">
+            <% DashboardController::GRANULARITIES.each do |granularity| %>
+              <%= link_to granularity.titleize,
+                          dashboard_analytics_path(section: "sales", start_date: @start_date, end_date: @end_date, granularity: granularity),
+                          class: "segmented-btn#{' active' if @granularity == granularity}" %>
+            <% end %>
+          </div>
+        </div>
+        <div class="card-body">
+          <%= sales_chart(@sales_series) %>
+          <div class="chart-legend">
+            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--revenue"></span> Revenue</span>
+          </div>
+          <% if @granularity_adjusted %>
+            <p class="text-muted chart-note">
+              Buckets are coarsened for readability — showing <%= @granularity %> buckets for this range.
+            </p>
+          <% end %>
         </div>
       </div>
 

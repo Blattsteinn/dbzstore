@@ -65,14 +65,15 @@ export default class extends Controller {
   }
 
   applyPercentage(percentage) {
-    document.querySelectorAll('.hero-variant-option').forEach((label) => {
-      const base = parseFloat(label.dataset.price)            // original, untouched
+    document.querySelectorAll('.hero-variant-option[data-price]').forEach((option) => {
+      const base = parseFloat(option.dataset.price)
       const discounted = base * (100 - percentage) / 100
 
-      label.classList.add('is-discounted')
-      const priceEl = label.querySelector('.hero-variant-price-discounted')
+      option.classList.add('is-discounted')
+      const priceEl = option.querySelector('.hero-variant-price-discounted')
       priceEl.hidden = false
       priceEl.textContent = discounted.toFixed(2) + '€'
     })
+    document.querySelector('.hero-variant-picker')?.dispatchEvent(new Event('variant-prices-updated'))
   }
 }

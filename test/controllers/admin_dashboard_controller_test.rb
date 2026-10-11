@@ -211,18 +211,33 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   test "admin can view the merged analytics page" do
     Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 1.hour.ago,
                         properties: { "product" => @product.id, "title" => @product.title, "game" => @product.game_name })
+    Ahoy::Visit.create!(started_at: 1.day.ago, visitor_token: "yesterday", ip: "9.9.9.9")
     sign_in @admin
 
     # Defaults to the Traffic tab.
     get dashboard_analytics_url
     assert_response :ok
-    assert_match /Traffic over time/, response.body
+    assert_match /Unique visitors over time/, response.body
+    assert_match /Unique visitors: 1/, response.body
+    assert_includes response.body, Date.current.strftime("%Y-%m-%d")
+    refute_includes response.body, "9.9.9.9"
+    refute_includes response.body, '<span class="stat-label">Visits</span>'
+    refute_includes response.body, "Visits / Visitor"
     assert_match /1\.2\.3\.4/, response.body
 
+    old_order = Order.create!(email: "old-buyer@example.com", status: "paid", discord: "old",
+                              created_at: 8.days.ago)
+    old_order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 9900)
     get dashboard_analytics_url, params: { section: "sales" }
     assert_response :ok
+    assert_match /Sales over time/, response.body
+    assert_match /Sales: 1/, response.body
+    assert_match /Revenue: 10\.00 €/, response.body
+    assert_includes response.body, (Date.current - 6.days).strftime("%Y-%m-%d")
+    refute_includes response.body, "99.0"
     assert_match /Revenue by product/, response.body
-    refute_match /Traffic over time/, response.body
+    refute_match /Unique visitors over time/, response.body
+    assert_match /data-chart-tooltip/, response.body
 
     get dashboard_analytics_url, params: { section: "product_views" }
     assert_response :ok

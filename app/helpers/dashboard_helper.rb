@@ -25,30 +25,60 @@ module DashboardHelper
     end
   end
 
-  # Inline, dependency-free SVG line chart of visits + unique visitors per bucket.
+  # Inline, dependency-free SVG line charts with a native tooltip for each bucket.
   def visitors_chart(series)
-    return tag.div("No traffic recorded in this period.", class: "empty-state") if series.blank?
+    analytics_line_chart(
+      series,
+      value_key: :uniques,
+      empty_message: "No traffic recorded in this period.",
+      aria_label: "Unique visitors over time"
+    ) do |point|
+      "#{analytics_date_label(point)}\nUnique visitors: #{number_with_delimiter(point[:uniques])}"
+    end
+  end
+
+  def sales_chart(series)
+    analytics_line_chart(
+      series,
+      value_key: :revenue_cents,
+      empty_message: "No sales recorded in this period.",
+      aria_label: "Sales revenue over time",
+      axis_formatter: ->(value) { "#{number_with_precision(value, precision: 0)} €" }
+    ) do |point|
+      revenue = number_with_precision(point[:revenue_cents].to_f / 100, precision: 2)
+      "#{analytics_date_label(point)}\nSales: #{number_with_delimiter(point[:sales])}\nRevenue: #{revenue} €"
+    end
+  end
+
+  def analytics_date_label(point)
+    date = point[:start].strftime("%A, %B %-d, %Y")
+    @granularity == "hour" ? "#{date} at #{point[:start].strftime('%H:00')}" : date
+  end
+
+  def analytics_line_chart(series, value_key:, empty_message:, aria_label:, axis_formatter: nil)
+    return tag.div(empty_message, class: "empty-state") if series.blank?
 
     pad_l, pad_r, pad_t, pad_b = 44, 18, 16, 46
     plot_w = CHART_WIDTH - pad_l - pad_r
     plot_h = CHART_HEIGHT - pad_t - pad_b
 
-    peak     = [ series.map { |point| point[:visits] }, series.map { |point| point[:uniques] } ].flatten.max.to_i
+    axis_formatter ||= ->(value) { number_with_delimiter(value.to_i) }
+    value_for = ->(point) { value_key == :revenue_cents ? point[value_key].to_f / 100 : point[value_key].to_f }
+    peak     = series.map { |point| value_for.call(point) }.max.to_f
     nice_max = [ (peak / 4.0).ceil * 4, 4 ].max
     count    = series.size
     step_x   = count > 1 ? plot_w.to_f / (count - 1) : 0
 
     x_at = ->(index) { pad_l + (count > 1 ? index * step_x : plot_w / 2.0) }
-    y_at = ->(value) { pad_t + plot_h - (value.to_f / nice_max * plot_h) }
+    y_at = ->(value) { pad_t + plot_h - (value_for.call(value) / nice_max * plot_h) }
 
     grid = 0.upto(4).flat_map do |i|
-      value = nice_max * i / 4
+      value = nice_max * i / 4.0
       y     = (pad_t + plot_h - (plot_h * i / 4.0)).round(1)
 
       [
         tag.line(x1: pad_l, y1: y, x2: CHART_WIDTH - pad_r, y2: y, class: "chart-grid"),
-        # Rails' tag builder does not dasherize keys, so use the literal SVG attribute name.
-        tag.text(x: pad_l - 8, y: y + 4, class: "chart-axis-label", "text-anchor" => "end") { value.to_s }
+        tag.text(x: pad_l - 8, y: y + 4, class: "chart-axis-label", "text-anchor" => "end") { axis_formatter.call(value) }
       ]
     end
 
@@ -60,33 +90,53 @@ module DashboardHelper
       anchor = if index.zero? then "start" elsif index == count - 1 then "end" else "middle" end
 
       tag.text(x: x_at.call(index).round(1), y: CHART_HEIGHT - pad_b + 18,
-               class: "chart-axis-label", "text-anchor" => anchor) { point[:label] }
+               class: "chart-axis-label", "text-anchor" => anchor,
+               data: { chart_tooltip: yield(point) }) { point[:label] }
     end
 
-    plots = [
-      { key: :visits,  line: "chart-line--visits",  dot: "chart-dot--visits" },
-      { key: :uniques, line: "chart-line--uniques", dot: "chart-dot--uniques" }
-    ].map do |meta|
-      points = series.each_with_index.map do |point, index|
-        "#{x_at.call(index).round(1)},#{y_at.call(point[meta[:key]]).round(1)}"
-      end
-
-      dots = series.each_with_index.map do |point, index|
-        tag.circle(cx: x_at.call(index).round(1), cy: y_at.call(point[meta[:key]]).round(1),
-                   r: 2.5, class: "chart-dot #{meta[:dot]}")
-      end
-
-      tag.polyline(points: points.join(" "), class: "chart-line #{meta[:line]}", fill: "none") +
-        safe_join(dots)
+    points = series.each_with_index.map do |point, index|
+      "#{x_at.call(index).round(1)},#{y_at.call(point).round(1)}"
     end
 
-    tag.svg(
+    hover_targets = series.each_with_index.map do |point, index|
+      left = index.zero? ? pad_l : (x_at.call(index - 1) + x_at.call(index)) / 2.0
+      right = index == count - 1 ? CHART_WIDTH - pad_r : (x_at.call(index) + x_at.call(index + 1)) / 2.0
+
+      tag.rect(x: left.round(1), y: pad_t, width: (right - left).round(1), height: plot_h,
+               class: "chart-hover-target", fill: "transparent",
+               data: { chart_tooltip: yield(point) },
+               "aria-label" => yield(point), tabindex: "0")
+    end
+
+    chart_key = value_key.to_s.tr("_", "-")
+    dots = series.each_with_index.map do |point, index|
+      tag.circle(cx: x_at.call(index).round(1), cy: y_at.call(point).round(1),
+                 r: 4, class: "chart-dot chart-dot--#{chart_key}",
+                 data: { chart_tooltip: yield(point) })
+    end
+
+    plot = tag.polyline(points: points.join(" "), class: "chart-line chart-line--#{chart_key}", fill: "none") +
+      safe_join(dots)
+
+    chart = tag.svg(
       viewBox: "0 0 #{CHART_WIDTH} #{CHART_HEIGHT}",
-      class: "visitors-chart",
+      class: "analytics-chart",
       role: "img",
-      aria: { label: "Visits and unique visitors over time" },
+      aria: { label: aria_label },
       preserveAspectRatio: "xMidYMid meet"
-    ) { safe_join(grid + plots + x_labels) }
+    ) { safe_join(grid + [plot] + hover_targets + x_labels) }
+
+    tag.div(class: "analytics-chart-wrap",
+            data: {
+              controller: "analytics-chart",
+              action: "pointermove->analytics-chart#show pointerleave->analytics-chart#hide focusin->analytics-chart#show focusout->analytics-chart#hide"
+            }) do
+      safe_join([
+        tag.div(class: "analytics-chart-tooltip", role: "status", aria: { live: "polite" }, hidden: true,
+                data: { analytics_chart_target: "tooltip" }),
+        chart
+      ])
+    end
   end
 
   # Card with a rank / label / count / share-bar breakdown table.
