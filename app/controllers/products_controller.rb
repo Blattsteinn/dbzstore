@@ -7,6 +7,8 @@ class ProductsController < ApplicationController
             .where(game_name: params[:game])
             .order(priority: :asc)
 
+        
+
         ahoy.track "Viewed products", game: @game&.name
     end
 

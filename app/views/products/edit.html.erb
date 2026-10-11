@@ -26,12 +26,12 @@
         </div>
 
         <div class="edit-v2-row">
-          <div class="edit-v2-field" style="flex: 2">
+          <div class="edit-v2-field ef-flex-2">
             <%= form.label :title, "Product title" %>
             <%= form.text_field :title, placeholder: "e.g. 8,000 Dragon Stones Account" %>
           </div>
 
-          <div class="edit-v2-field" style="flex: 2">
+          <div class="edit-v2-field ef-flex-2">
             <%= form.label :priority, "Product priority" %>
             <%= form.number_field :priority, placeholder: "e.g. 1, 2, 3, ... will be sort" %>
           </div>
@@ -62,8 +62,8 @@
       </div>
 
       <%# ── Localized descriptions ── %>
-      <div class="edit-v2-section edit-v2-languages" data-controller="collapse">
-        <div class="edit-v2-section-header edit-v2-languages-header" data-collapse-target="header" data-action="click->collapse#toggle" role="button" tabindex="0" aria-expanded="true">
+      <div class="edit-v2-section edit-v2-languages is-collapsed" data-controller="collapse">
+        <div class="edit-v2-section-header edit-v2-languages-header" data-collapse-target="header" data-action="click->collapse#toggle" role="button" tabindex="0" aria-expanded="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
           <span>Localized descriptions</span>
           <span class="edit-v2-languages-chevron">
@@ -110,11 +110,11 @@
                     <%= variant.label :title %>
                     <%= variant.text_field :title, placeholder: "e.g. iOS version" %>
                   </div>
-                  <div class="edit-v2-field" style="max-width: 100px">
+                  <div class="edit-v2-field ef-max-100">
                     <%= variant.label :price, "Price (cents)" %>
                     <%= variant.number_field :price, min: 0, placeholder: "1299" %>
                   </div>
-                  <div class="edit-v2-field" style="max-width: 80px">
+                  <div class="edit-v2-field ef-max-80">
                     <%= variant.label :stock %>
                     <%= variant.number_field :stock, min: 0 %>
                   </div>
@@ -143,16 +143,16 @@
                     <%= variant.label :title %>
                     <%= variant.text_field :title %>
                   </div>
-                  <div class="edit-v2-field" style="max-width: 100px">
+                  <div class="edit-v2-field ef-max-100">
                     <%= variant.label :price, "Cents" %>
                     <%= variant.number_field :price, min: 0 %>
                   </div>
-                  <div class="edit-v2-field" style="max-width: 80px">
+                  <div class="edit-v2-field ef-max-80">
                     <%= variant.label :stock %>
                     <%= variant.number_field :stock, min: 0 %>
                   </div>
                 </div>
-                <div class="edit-v2-field" style="max-width: 200px">
+                <div class="edit-v2-field ef-max-200">
                   <%= variant.label :description %>
                   <%= variant.text_field :description, placeholder: "Short note" %>
                 </div>
@@ -179,7 +179,7 @@
                 </div>
                 <div class="edit-v2-image-body">
                   <%= image_form.file_field :image, accept: 'image/png,image/gif,image/jpeg' %>
-                  <div style="margin-top: 6px">
+                  <div class="ef-mt-6">
                     <label>Priority</label>
                     <%= image_form.number_field :priority, value: 1 %>
                   </div>
@@ -203,7 +203,7 @@
                 <div class="edit-v2-image-body">
                   <%= image_form.label :image, "Replace image" %>
                   <%= image_form.file_field :image, accept: 'image/png,image/gif,image/jpeg' %>
-                  <div style="margin-top: 6px">
+                  <div class="ef-mt-6">
                     <label>Priority</label>
                     <%= image_form.number_field :priority, value: image_form.object.priority || 1 %>
                   </div>
@@ -224,6 +224,23 @@
       </div>
 
     <% end %>
+
+    <%# ── Danger zone ── %>
+    <div class="edit-v2-section edit-v2-danger">
+      <div class="edit-v2-section-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Danger zone
+      </div>
+      <div class="edit-v2-danger-row">
+        <div>
+          <div class="edit-v2-danger-title">Delete this product</div>
+          <p class="edit-v2-danger-text">Permanently removes the product, its variants and images. Existing orders are preserved.</p>
+        </div>
+        <%= button_to "Delete product", product_path(@product), method: :delete,
+            class: "edit-v2-btn-danger",
+            data: { turbo_confirm: "Delete \"#{@product.title}\"? This cannot be undone." } %>
+      </div>
+    </div>
   </div>
 
   <%# ═══ RIGHT: Live Preview ═══ %>

@@ -46,7 +46,13 @@
     <p class="xs" style="font-size: 13px; color: #888; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.07em;">Discount code</p>
     <p class="code-box" style="font-size: 18px; color: #f0f0f0; font-weight: 600; margin: 0; letter-spacing: 0.05em;"><%= @discount.code %></p>
   </div>
-  <p class="xs" style="font-size: 13px; color: #777; margin: 10px 0 0 0;">Enter this code at checkout on your next order to apply the discount (one-time use).</p>
+  <% if @discount.game_name.present? %>
+    <p class="xs" style="font-size: 13px; color: #777; margin: 10px 0 0 0;">Valid on <strong style="color: #ddd;"><%= @discount.game_name.titleize %></strong> accounts only — it can't be used on another game.</p>
+  <% end %>
+  <% if @discount.expires_at.present? %>
+    <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">Expires <strong style="color: #ddd;"><%= @discount.expires_at.strftime("%b %d, %Y") %></strong> (3 months from your purchase).</p>
+  <% end %>
+  <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">Enter this code at checkout on your next order to apply the discount (one-time use).</p>
 </div>
 
 <!-- Delivery Instructions Header -->
@@ -79,7 +85,13 @@
   <h2 style="font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: #888; margin: 0 0 12px 0;">Step 2 — Include in your message</h2>
   <p class="sm" style="font-size: 15px; color: #ddd; margin: 0 0 8px 0;">1. Order ID: <span style="color: #f0f0f0; font-weight: 500;">#<%= @order.public_id %></span></p>
   <p class="sm" style="font-size: 15px; color: #ddd; margin: 0 0 8px 0;">2. Operating system — <strong style="color: #f0f0f0;">iOS</strong> or <strong style="color: #f0f0f0;">Android</strong> (you bought <%= @order.order_items.first.variant.title %>)</p>
-  <p class="sm" style="font-size: 15px; color: #ddd; margin: 0;">3. A Google account <strong style="color: #f0f0f0;">email and password</strong> for linking — create a fresh one, don't use your personal account</p>
+  <p class="sm" style="font-size: 15px; color: #ddd; margin: 0 0 8px 0;">3. A Google account <strong style="color: #f0f0f0;">email and password</strong> for linking — create a fresh one, don't use your personal account</p>
+  <p class="xs" style="font-size: 13px; color: #888; margin: 16px 0 8px 0; text-transform: uppercase; letter-spacing: 0.07em;">Here's a template you can copy and send us</p>
+  <pre style="background: #111112; border: 0.5px solid #3a3a3c; border-radius: 8px; padding: 12px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace; font-size: 14px; color: #ddd; line-height: 1.55; white-space: pre-wrap; word-break: break-word;">1. Order ID: #<%= @order.public_id %>
+2. Version bought: <%= @order.order_items.first.product.title %> <%= @order.order_items.first.variant.title %>
+3. Google account information:
+    Email: 
+    Password: </pre>
 </div>
 
 <!-- Step 3 -->

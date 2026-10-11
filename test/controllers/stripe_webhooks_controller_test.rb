@@ -32,6 +32,11 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert @order.reload.paid?
     assert_equal 1, @discount.reload.remaining
+
+    # The thank-you code is locked to the purchased game and expires in 3 months.
+    generated = Discount.order(:id).last
+    assert_equal "dokkan", generated.game_name
+    assert_in_delta 3.months.from_now, generated.expires_at, 5.seconds
   end
 
   test "completed checkout never decrements stock below zero" do

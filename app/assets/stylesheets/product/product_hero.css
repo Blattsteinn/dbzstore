@@ -649,6 +649,17 @@
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.08);
 }
 
+.hero-variant-option.is-out-of-stock {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.hero-variant-option.is-out-of-stock:hover {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .hero-variant-option input[type="radio"] {
   accent-color: #6366f1;
   width: 18px;

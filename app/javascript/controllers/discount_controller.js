@@ -13,10 +13,16 @@ export default class extends Controller {
     this.setStatus("Checking code…", "loading")
     this.setBusy(true)
 
+    // Tell the server which game we're on so it can reject codes locked to
+    // another game.
+    const params = new URLSearchParams({ code })
+    const game = this.element.dataset.discountGame
+    if (game) params.set("game", game)
+
     let response
     try {
       // Ask the server in the background (same URL your form would have used)
-      response = await fetch(`${this.element.action}?code=${encodeURIComponent(code)}`, {
+      response = await fetch(`${this.element.action}?${params}`, {
         headers: { "Accept": "application/json" }
       })
     } catch {

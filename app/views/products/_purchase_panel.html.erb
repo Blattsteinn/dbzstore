@@ -9,9 +9,9 @@
 
     <div class="hero-variant-list">
     <% @product.variants.each do |variant| %>
-        <% next if variant.stock <= 0 %>
-        <label class="hero-variant-option" data-price="<%= convert_from_cents(variant.price) %>">
-        <%= form.radio_button :variant_id, variant.id, required: true %>
+        <% out_of_stock = variant.stock.to_i <= 0 %>
+        <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>" data-price="<%= convert_from_cents(variant.price) %>">
+        <%= form.radio_button :variant_id, variant.id, required: true, disabled: out_of_stock %>
         <div class="hero-variant-info">
             <p class="v-name"><%= variant.title %></p>
         </div>
@@ -20,7 +20,9 @@
                 <p class="hero-variant-price"><%= convert_from_cents(variant.price) %>€</p>
                 <p class="hero-variant-price-discounted" hidden></p>
             </div>
-            <p class="hero-variant-stock"><%= variant.stock %> in stock</p>
+            <% if out_of_stock %>
+                <p class="hero-variant-stock"> Out of stock. </p>
+            <% end %>
         </div>
         </label>
     <% end %>

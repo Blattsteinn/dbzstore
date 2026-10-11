@@ -20,6 +20,8 @@
                 <th>Amount</th>
                 <th>Remaining</th>
                 <th>Percentage ( % )</th>
+                <th>Game</th>
+                <th>Expires</th>
                 <th>Created</th>
                 <th class="text-right">Actions</th>
               </tr>
@@ -34,8 +36,18 @@
                       <%= discount.remaining %>
                     </span>
                   </td>
-                  <td> <%= discount.percentage %><td>
-                  <td><%= discount.created_at.strftime("%b %d, %Y") %></td>
+                  <td><%= discount.percentage %></td>
+                  <td><%= discount.game_name.presence&.titleize || "Any" %></td>
+                  <td>
+                    <% if discount.expires_at.present? %>
+                      <span class="status-badge <%= discount.expired? ? "status-closed" : "status-open" %>">
+                        <%= discount.expires_at.strftime("%Y-%m-%d") %>
+                      </span>
+                    <% else %>
+                      —
+                    <% end %>
+                  </td>
+                  <td><%= discount.created_at.strftime("%Y-%m-%d") %></td>
                   <td>
                     <div class="action-group">
                       <%= link_to "Edit", edit_discount_path(discount), class: "btn-sm" %>

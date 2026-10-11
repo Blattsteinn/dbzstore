@@ -10,7 +10,6 @@
 <div id="product-index-page">
 
   <div id="games-banner">
-    <img src="/banner.jpg" loading="lazy" alt="banner image for the store">
     <div class="banner-overlay">
       <h1 class="banner-title"><%= @game.official_name %> accounts </h1>
       <p class="banner-discord">Instagram / Discord: @dokkanarnis</p>
@@ -39,7 +38,7 @@
         <div class="product-box-img">
           <%= image_tag product.thumbnail, class: "product-box-img-img", alt: product.title, loading: "lazy" if product.primary_image %>
           <% if product.hot? %>
-            <span class="hot-tag">Hot</span>
+            <span class="hot-tag">Popular</span>
           <% end %>
         </div>
 
@@ -47,9 +46,7 @@
           <p class="product-title"><%= product.title %></p>
 
           <div class="product-box-footer">
-            <%# Taking first, the price will match anyway %>
-            <p class="product-price"><%= convert_from_cents(product.variants.first&.price) %> EUR</p>
-            <%# <p class="product-stock"> <%= product.variants.sum(&:stock) (added percentage here)> in stock</p> %> 
+            <p class="product-price"><%= convert_from_cents(product.variants.minimum(:price)) %> EUR</p>
           </div>
         </div>
 

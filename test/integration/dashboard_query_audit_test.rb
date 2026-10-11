@@ -39,8 +39,12 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
   end
 
   test "dashboard pages stay within bounded query counts (no N+1)" do
-    # Page => max allowed SQL queries. Baselines are ~5-13; an N+1 with the
-    # setup data below adds ~15-25 queries and blows past the ceiling.
+    # Page => max allowed SQL queries. Baselines are ~4-18 (the merged Analytics
+    # page's traffic tab is the heaviest); an N+1 with the setup data below adds
+    # ~15-25 queries and blows past the ceiling.
+    #
+    # Note: /dashboard/visitors and /dashboard/product_views now redirect to
+    # /dashboard/analytics, so the analytics tabs are audited instead.
     ceilings = {
       "overview"       => ["/dashboard", 20],
       "orders_index"   => ["/dashboard/orders", 20],
@@ -49,8 +53,9 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "products"       => ["/dashboard/productss", 12],
       "feedback_index" => ["/dashboard/feedback_index", 12],
       "feedback_show"  => ["/dashboard/feedback_show/#{Feedback.first.id}", 10],
-      "visitors"       => ["/dashboard/visitors", 12],
-      "product_views"  => ["/dashboard/product_views", 14],
+      "analytics_traffic"       => ["/dashboard/analytics", 24],
+      "analytics_product_views" => ["/dashboard/analytics?section=product_views", 13],
+      "analytics_sales"         => ["/dashboard/analytics?section=sales", 8],
       "discounts"      => ["/dashboard/discount_index", 12],
       "faqs"           => ["/dashboard/faq_index", 12]
     }

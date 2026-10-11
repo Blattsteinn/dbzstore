@@ -27,7 +27,7 @@
                 <tr>
                   <td><strong><%= faq.question %></strong></td>
                   <td><%= truncate(faq.answer, length: 80) %></td>
-                  <td><%= faq.created_at.strftime("%b %d, %Y") %></td>
+                  <td><%= faq.created_at.strftime("%Y-%m-%d") %></td>
                   <td>
                     <div class="action-group">
                       <%= link_to "Edit", edit_faq_path(faq), class: "btn-sm" %>

@@ -41,7 +41,7 @@
 }
 
 .edit-v2-btn-save {
-  background: #3b82f6;
+  background: linear-gradient(135deg, #6366f1, #7c5cf6);
   color: #fff;
   border: none;
   padding: 8px 18px;
@@ -49,9 +49,12 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, box-shadow 0.15s;
 }
-.edit-v2-btn-save:hover { background: #2563eb; }
+.edit-v2-btn-save:hover {
+  background: linear-gradient(135deg, #4f46e5, #6d4be0);
+  box-shadow: 0 8px 18px -10px rgba(99, 102, 241, 0.9);
+}
 
 .edit-v2-btn-cancel {
   background: transparent;
@@ -125,7 +128,7 @@
 .edit-v2-field input:focus,
 .edit-v2-field textarea:focus,
 .edit-v2-field select:focus {
-  border-color: #3b82f6;
+  border-color: #6366f1;
 }
 
 .edit-v2-field textarea {
@@ -180,7 +183,7 @@
   transition: border-color 0.15s;
 }
 .edit-v2-image-card:hover { border-color: #3a3a3c; }
-.edit-v2-image-card.is-new { border-style: dashed; border-color: #3b82f6; }
+.edit-v2-image-card.is-new { border-style: dashed; border-color: #6366f1; }
 
 .edit-v2-image-preview {
   width: 100%;
@@ -275,9 +278,11 @@
   font-size: 13px;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
-  margin-top: 10px;
+  /* Vertical margin keeps the button clear of the section header and, for the
+     variants section (button renders above the list), of the first variant card. */
+  margin: 10px 0;
 }
-.edit-v2-add-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+.edit-v2-add-btn:hover { border-color: #6366f1; color: #6366f1; }
 
 /* ── Variant card ── */
 .edit-v2-variant-card {
@@ -353,7 +358,7 @@
 
 .edit-v2-preview-game {
   font-size: 12px;
-  color: #3b82f6;
+  color: #6366f1;
   margin-bottom: 8px;
 }
 
@@ -372,7 +377,7 @@
   font-size: 13px;
 }
 .edit-v2-preview-variant-name { color: #bbb; }
-.edit-v2-preview-variant-price { color: #3b82f6; font-weight: 500; }
+.edit-v2-preview-variant-price { color: #6366f1; font-weight: 500; }
 
 .edit-v2-preview-meta {
   display: flex;
@@ -380,6 +385,57 @@
   margin-top: 10px;
   font-size: 12px;
   color: #666;
+}
+
+/* ── Field size utilities (replacing inline styles, which the app CSP blocks) ── */
+.edit-v2-row .ef-flex-2 { flex: 2; }
+.edit-v2-field.ef-max-100 { max-width: 100px; }
+.edit-v2-field.ef-max-80  { max-width: 80px; }
+.edit-v2-field.ef-max-200 { max-width: 200px; }
+.ef-mt-6 { margin-top: 6px; }
+
+/* ── Danger zone (delete product) ── */
+.edit-v2-danger {
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.edit-v2-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.edit-v2-danger-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ddd;
+}
+
+.edit-v2-danger-text {
+  font-size: 12px;
+  color: #777;
+  margin: 2px 0 0;
+}
+
+.edit-v2-btn-danger {
+  flex-shrink: 0;
+  background: transparent;
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  padding: 8px 16px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.edit-v2-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 /* ── Responsive ── */

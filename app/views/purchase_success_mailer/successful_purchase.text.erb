@@ -16,6 +16,9 @@ Thanks again! As a thank-you, you received a <%= @discount.percentage %>% off di
 Discount code: <%= @discount.code %>
 
 Enter this code at checkout on your next order to apply the discount (one-time use).
+<% if @discount.game_name.present? %>Valid only on <%= @discount.game_name.titleize %> accounts — it can't be used on another game.
+<% end %><% if @discount.expires_at.present? %>Expires <%= @discount.expires_at.strftime("%b %d, %Y") %> (3 months from your purchase).
+<% end %>
 
 ACCOUNT DELIVERY INSTRUCTIONS
 =============================
@@ -30,6 +33,14 @@ Step 2 — Include in your message
   1. Order ID: #<%= @order.public_id %>
   2. Operating system — iOS or Android (you bought <%= @order.order_items.first.variant.title %>)
   3. A Google account email and password for linking — create a fresh one, don't use your personal account
+
+Here's a template you can copy and send us:
+
+1. Order ID: #<%= @order.public_id %>
+2. Version bought - <%= @order.order_items.first.product.title %> + <%= @order.order_items.first.variant.title %>
+3. Google account information:
+    Email: 
+    Password: 
 
 Response time
 We try to link all accounts immediately after purchase. Google usually triggers a security check, so you'll need to be online to confirm it.

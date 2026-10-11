@@ -17,26 +17,36 @@ class DashboardController < ApplicationController
       Rails.cache.delete_multi(CACHE_KEYS.dup)
     end
 
+    STATS_WINDOW = 7 # days, ending today
+
     def index
-        @revenue = Rails.cache.fetch("dashboard_revenue", expires_in: 1.hour) do
-        Order.where(status: "paid").joins(:order_items)
-            .sum("order_items.price * order_items.quantity")
+        # The overview reports the last seven days as of today, not all-time totals.
+        @window_start = (STATS_WINDOW - 1).days.ago.beginning_of_day
+        @window_end   = Time.current.end_of_day
+        window = @window_start..@window_end
+
+        @revenue = Rails.cache.fetch("dashboard_revenue", expires_in: 5.minutes) do
+            Order.where(status: "paid", created_at: window).joins(:order_items)
+                .sum("order_items.price * order_items.quantity")
         end
 
-        @total_orders    = Rails.cache.fetch("dashboard_total_orders", expires_in: 5.minutes) { Order.count }
-        @paid_orders     = Rails.cache.fetch("dashboard_paid_orders", expires_in: 5.minutes) { Order.where(status: "paid").count }
+        @total_orders    = Rails.cache.fetch("dashboard_total_orders", expires_in: 5.minutes) { Order.where(created_at: window).count }
+        @paid_orders     = Rails.cache.fetch("dashboard_paid_orders", expires_in: 5.minutes) { Order.where(status: "paid", created_at: window).count }
         @pending_orders  = Rails.cache.fetch("dashboard_pending_orders", expires_in: 5.minutes) { Order.where(status: "pending").count }
         @recent_orders   = Order.order(created_at: :desc).limit(8)
 
-        # For Ahoy
-        @product_views        = Rails.cache.fetch("dashboard_product_views", expires_in: 5.minutes) { Ahoy::Event.where(name: "Viewed product").count }
+        # Ahoy
+        @product_views        = Rails.cache.fetch("dashboard_product_views", expires_in: 5.minutes) { Ahoy::Event.where(name: "Viewed product").where(time: window).count }
         @product_views_today  = Rails.cache.fetch("dashboard_product_views_today", expires_in: 5.minutes) { Ahoy::Event.where(name: "Viewed product").where(time: Time.current.all_day).count }
-        @unique_visitors_week = Rails.cache.fetch("dashboard_unique_visitors_week", expires_in: 5.minutes) { Ahoy::Visit.where(started_at: 7.days.ago..).count }
+        @unique_visitors_week = Rails.cache.fetch("dashboard_unique_visitors_week", expires_in: 5.minutes) { Ahoy::Visit.where(started_at: window).distinct.count(:visitor_token) }
     end
 
     def products_index
+        # Default to dokkan when opening the page without an explicit filter;
+        # an explicit blank (the "Reset"/"All games" link) shows every game.
+        @game_name = params.key?(:game_name) ? params[:game_name].presence : "dokkan"
         @products = Product.includes(:variants).all
-        @products = @products.where(game_name: params[:game_name]) if params[:game_name].present?
+        @products = @products.where(game_name: @game_name) if @game_name.present?
         @products = @products.order(:priority)
         render "dashboard/product/products_index"
     end
@@ -68,23 +78,112 @@ class DashboardController < ApplicationController
         render "dashboard/faq/faq_index"
     end
 
+    GRANULARITIES = %w[hour day week].freeze
+    SECTIONS      = %w[traffic sales product_views].freeze
+    # Fixed (non-interpolated) SQL per granularity so nothing is built from params.
+    BUCKET_SQL = {
+      "hour" => Arel.sql("date_trunc('hour', started_at)"),
+      "day"  => Arel.sql("date_trunc('day', started_at)"),
+      "week" => Arel.sql("date_trunc('week', started_at)")
+    }.freeze
+    # Keep the generated series (and its SVG) a sane size; longer ranges
+    # automatically step up to a coarser granularity.
+    MAX_BUCKETS   = 200
+    MAX_RANGE     = 366
+    DEFAULT_RANGE = 6 # days back from the end date (7 days inclusive)
+
+    # Single merged analytics page with switchable Traffic / Sales / Product Views tabs.
+    def analytics
+        @section = SECTIONS.include?(params[:section]) ? params[:section] : "traffic"
+
+        load_range
+        case @section
+        when "traffic"       then load_traffic
+        when "product_views" then load_product_views
+        when "sales"         then load_sales
+        end
+    end
+
+    # Legacy URLs — these pages are merged into the Analytics page.
     def visitors
-        @pagy, @visits = pagy(:offset,
-                              Ahoy::Visit
-                                .select("ahoy_visits.*, (SELECT COUNT(*) FROM ahoy_events WHERE ahoy_events.visit_id = ahoy_visits.id) AS events_count")
-                                .order(started_at: :desc),
-                              limit: 20)
+        redirect_to dashboard_analytics_path(request.query_parameters.to_h)
     end
 
     def product_views
+        redirect_to dashboard_analytics_path(request.query_parameters.to_h)
+    end
+
+    def discount_index
+        @discounts = Discount.all
+        render "dashboard/discount/discount_index"
+    end
+
+    private
+
+    def set_open_support
+        @open_support = SupportMessage.where(status: "open").count
+    end
+
+    # --- Analytics page sections ---------------------------------------------
+
+    # Date range + granularity, shared by the Traffic and Product views tabs.
+    def load_range
+        @end_date   = parse_date(params[:end_date])   || Date.current
+        @start_date = parse_date(params[:start_date]) || (@end_date - DEFAULT_RANGE)
+
+        @start_date, @end_date = @end_date, @start_date if @start_date > @end_date
+        @start_date = @end_date - MAX_RANGE.days if (@end_date - @start_date) > MAX_RANGE
+
+        @range_start = @start_date.beginning_of_day
+        @range_end   = @end_date.end_of_day
+
+        requested = GRANULARITIES.include?(params[:granularity]) ? params[:granularity] : default_granularity(@range_start, @range_end)
+        @granularity, @granularity_adjusted = effective_granularity(requested, @range_start, @range_end)
+    end
+
+    def load_traffic
+        visits = Ahoy::Visit.where(started_at: @range_start..@range_end)
+
+        @total_visits      = visits.count
+        @unique_visitors   = visits.distinct.count(:visitor_token)
+        @avg_visits_per_visitor = @unique_visitors.positive? ? (@total_visits.to_f / @unique_visitors) : 0.0
+
+        # Previous period of equal length, ending right before the current range.
+        span       = @range_end - @range_start
+        prev_end   = @range_start - 1.second
+        prev_start = prev_end - span
+        previous   = Ahoy::Visit.where(started_at: prev_start..prev_end)
+
+        @prev_total_visits    = previous.count
+        @prev_unique_visitors = previous.distinct.count(:visitor_token)
+        @prev_avg_visits_per_visitor = @prev_unique_visitors.positive? ? (@prev_total_visits.to_f / @prev_unique_visitors) : 0.0
+
+        @series = build_series(visits)
+
+        @top_referrers = breakdown(visits, :referring_domain, blank: "Direct")
+        @top_browsers  = breakdown(visits, :browser)
+        @top_devices   = breakdown(visits, :device_type)
+        @top_os        = breakdown(visits, :os)
+        @top_countries = breakdown(visits, :country)
+
+        @pagy, @visits = pagy(:offset,
+                              visits
+                                .select("ahoy_visits.*, (SELECT COUNT(*) FROM ahoy_events WHERE ahoy_events.visit_id = ahoy_visits.id) AS events_count")
+                                .order(started_at: :desc),
+                              limit: 20, page_key: "visits_page")
+    end
+
+    def load_product_views
         scope = Ahoy::Event.includes(:visit)
             .where(name: "Viewed product")
+            .where(time: @range_start..@range_end)
             .order(time: :desc)
 
-        @pagy, @views = pagy(:offset, scope, limit: 25)
+        @pagy_views, @views = pagy(:offset, scope, limit: 25, page_key: "views_page")
 
-        # All-time most-viewed products (grouped by the product id stored on the event).
+        # Most-viewed products within the selected range (grouped by the event's product id).
         top = Ahoy::Event.where(name: "Viewed product")
+            .where(time: @range_start..@range_end)
             .where.not("properties->>'product' IS NULL")
             .group("properties->>'product'")
             .count
@@ -99,7 +198,7 @@ class DashboardController < ApplicationController
         @page_products = Product.where(id: page_ids).index_by(&:id)
     end
 
-    def analytics
+    def load_sales
         @sales = OrderItem.joins(:order)
             .left_joins(:product)
             .where(orders: { status: SOLD_STATUSES })
@@ -120,15 +219,102 @@ class DashboardController < ApplicationController
         @best_seller         = @sales.first
     end
 
-    def discount_index
-        @discounts = Discount.all
-        render "dashboard/discount/discount_index"
+    def parse_date(value)
+        return nil if value.blank?
+
+        Date.parse(value.to_s)
+    rescue ArgumentError, TypeError
+        nil
     end
 
-    private
+    # Granularity step and the truncated column Postgres should group by.
+    def bucket_step(granularity)
+        { "hour" => 1.hour, "day" => 1.day, "week" => 1.week }.fetch(granularity)
+    end
 
-    def set_open_support
-        @open_support = SupportMessage.where(status: "open").count
+    def bucket_floor(granularity, time)
+        case granularity
+        when "hour" then time.beginning_of_hour
+        when "week" then time.beginning_of_week
+        else time.beginning_of_day
+        end
+    end
+
+    # Number of buckets a granularity would produce for the range (no allocation).
+    def bucket_count(granularity, from, to)
+        case granularity
+        when "hour" then ((to - from) / 1.hour).floor + 1
+        when "week" then ((to.to_date - from.to_date).to_i / 7) + 1
+        else (to.to_date - from.to_date).to_i + 1
+        end
+    end
+
+    def default_granularity(from, to)
+        return "hour" if bucket_count("hour", from, to) <= 48
+        return "day"  if bucket_count("day", from, to) <= 92
+
+        "week"
+    end
+
+    # Coarsen the requested granularity if it would produce too many buckets.
+    def effective_granularity(requested, from, to)
+        GRANULARITIES.each_with_index do |granularity, index|
+            next if index < GRANULARITIES.index(requested)
+            return [ granularity, granularity != requested ] if bucket_count(granularity, from, to) <= MAX_BUCKETS
+        end
+
+        [ "week", requested != "week" ]
+    end
+
+    def build_series(scope)
+        trunc = BUCKET_SQL.fetch(@granularity)
+
+        visits_by_bucket = normalize_buckets(scope.group(trunc).count)
+        uniques_by_bucket = normalize_buckets(scope.group(trunc).distinct.count(:visitor_token))
+
+        series = []
+        cursor = bucket_floor(@granularity, @range_start)
+        step   = bucket_step(@granularity)
+
+        while cursor <= @range_end
+            key = cursor.to_time.utc.to_i
+            series << {
+                start:   cursor,
+                label:   bucket_label(cursor),
+                visits:  visits_by_bucket.fetch(key, 0),
+                uniques: uniques_by_bucket.fetch(key, 0)
+            }
+            cursor += step
+        end
+
+        series
+    end
+
+    # date_trunc may come back as Time or String depending on the adapter;
+    # key everything by epoch seconds so lookups are stable.
+    def normalize_buckets(rows)
+        rows.each_with_object({}) do |(value, count), acc|
+            next if value.nil?
+
+            time = value.is_a?(String) ? Time.zone.parse(value) : value.to_time
+            acc[time.utc.to_i] = count if time
+        rescue ArgumentError, TypeError
+            next
+        end
+    end
+
+    def bucket_label(time)
+        case @granularity
+        when "hour" then time.strftime("%H:00")
+        else time.strftime("%Y-%m-%d")
+        end
+    end
+
+    def breakdown(scope, column, blank: "Unknown", limit: 8)
+        scope.group(column).count
+             .map { |value, count| [ value.presence || blank, count ] }
+             .sort_by { |_, count| -count }
+             .first(limit)
     end
 
 end

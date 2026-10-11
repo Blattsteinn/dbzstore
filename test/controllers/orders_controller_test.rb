@@ -206,6 +206,48 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal @variant.price, order.order_items.first.price
   end
 
+  test "a discount code locked to another game is ignored and the order keeps the full price" do
+    Discount.create!(code: "LEGENDS20", amount: 10, remaining: 5, percentage: 20, game_name: "legends")
+    fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
+
+    Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
+      assert_difference ["Order.count", "OrderItem.count"], 1 do
+        post orders_url, params: {
+          email: @email,
+          variant_id: @variant.id,
+          quantity: 1,
+          code: "LEGENDS20"
+        }
+      end
+    end
+
+    order = Order.last
+    assert_nil order.discount_id
+    assert_equal 0, order.discount_percentage
+    assert_equal @variant.price, order.order_items.first.price
+  end
+
+  test "an expired discount code is ignored at order time and the order keeps the full price" do
+    Discount.create!(code: "OLD20", amount: 10, remaining: 5, percentage: 20, expires_at: 1.day.ago)
+    fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
+
+    Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
+      assert_difference ["Order.count", "OrderItem.count"], 1 do
+        post orders_url, params: {
+          email: @email,
+          variant_id: @variant.id,
+          quantity: 1,
+          code: "OLD20"
+        }
+      end
+    end
+
+    order = Order.last
+    assert_nil order.discount_id
+    assert_equal 0, order.discount_percentage
+    assert_equal @variant.price, order.order_items.first.price
+  end
+
   test "an exhausted discount code is ignored at order time and the order keeps the full price" do
     Discount.create!(code: "GONE", amount: 10, remaining: 0, percentage: 20)
     fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
