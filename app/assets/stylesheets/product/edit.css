@@ -88,7 +88,7 @@ textarea {
   outline: none;
   transition: border-color 0.15s;
 }
-.edit-v2-language textarea:focus { border-color: #3b82f6; }
+.edit-v2-language textarea:focus { border-color: #6366f1; }
 
 .edit-v2-language-remove {
   display: flex;

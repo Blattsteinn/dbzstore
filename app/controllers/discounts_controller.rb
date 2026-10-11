@@ -32,7 +32,7 @@ class DiscountsController < ApplicationController
   def update
     @discount = Discount.find(params[:id])
 
-    if @discount.update(params.expect(discount: [:code, :amount, :remaining, :percentage]))
+    if @discount.update(params.expect(discount: [:code, :amount, :remaining, :percentage, :game_name, :expires_at]))
       flash[:notice] = "Saved successfully."
       redirect_to dashboard_discounts_path
     else
@@ -48,7 +48,7 @@ class DiscountsController < ApplicationController
 
   def check_discount
     discount = Discount.find_by(code: params[:code])
-    if discount&.available?
+    if discount&.available? && discount.valid_for_game?(params[:game])
       render json: { valid: true, percentage: discount.percentage}
     else
       render json: { valid: false }
@@ -58,7 +58,7 @@ class DiscountsController < ApplicationController
   private
   
   def discount_params
-    params.expect(discount: [:code, :amount, :percentage])
+    params.expect(discount: [:code, :amount, :percentage, :game_name, :expires_at])
   end
 
 end

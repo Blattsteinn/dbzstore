@@ -43,6 +43,8 @@ erDiagram
     DISCOUNTS { integer percentage }
     DISCOUNTS { integer amount }
     DISCOUNTS { integer remaining }
+    DISCOUNTS { string game_name "locks code to one game" }
+    DISCOUNTS { datetime expires_at "default +3 months" }
     FEEDBACKS { integer rating "1..5" }
     SUPPORT_MESSAGES { string status "open default" }
     USERS { boolean admin "default false" }
@@ -72,7 +74,9 @@ erDiagram
 ### `discounts`
 - `amount` = number of codes to issue; `remaining` = still-redeemable count. `DiscountsController#create` sets `remaining = amount`.
 - `percentage` is the discount percent (e.g. `10` = 10% off). **Not validated** (defaults 0).
-- `redeem!` returns `false` unless `remaining.positive?`, else decrements `remaining`.
+- `game_name` locks a code to a single game (matches `products.game_name`); blank means the code works on any game (legacy/admin codes). See `valid_for_game?`.
+- `expires_at` is the end date. A `before_validation` callback defaults it to **3 months from creation**, so purchase-generated codes last three months. `expired?` is true once `expires_at <= Time.current`.
+- `available?` is true only while `remaining.positive?` **and** not expired; `redeem!` returns `false` unless `available?`, else decrements `remaining`.
 
 ### `users`
 - Devise fields only + `admin` boolean (default `false`). No confirmable/lockable/trackable modules.

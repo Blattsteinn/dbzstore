@@ -84,6 +84,19 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_discounts_url
   end
 
+  test "admin creates a game-locked discount that expires in three months" do
+    sign_in_as_admin
+
+    assert_difference "Discount.count", 1 do
+      post discounts_url, params: { discount: { code: "DOKKAN25", amount: 3, percentage: 25, game_name: "dokkan" } }
+    end
+
+    discount = Discount.last
+    assert_equal "dokkan", discount.game_name
+    assert_in_delta 3.months.from_now, discount.expires_at, 5.seconds
+    assert_redirected_to dashboard_discounts_url
+  end
+
   test "create with invalid params re-renders the new form" do
     sign_in_as_admin
 
@@ -187,6 +200,33 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
     Discount.create!(code: "GONE", amount: 10, remaining: 0, percentage: 20)
 
     get check_discount_url, params: { code: "GONE" }
+
+    assert_response :success
+    assert_equal({ "valid" => false }, response.parsed_body)
+  end
+
+  test "check_discount returns invalid when the discount is expired" do
+    Discount.create!(code: "OLD", amount: 10, remaining: 5, percentage: 20, expires_at: 1.day.ago)
+
+    get check_discount_url, params: { code: "OLD" }
+
+    assert_response :success
+    assert_equal({ "valid" => false }, response.parsed_body)
+  end
+
+  test "check_discount accepts a game-locked code on its own game" do
+    Discount.create!(code: "DOKKAN20", amount: 5, remaining: 5, percentage: 20, game_name: "dokkan")
+
+    get check_discount_url, params: { code: "DOKKAN20", game: "dokkan" }
+
+    assert_response :success
+    assert_equal({ "valid" => true, "percentage" => 20 }, response.parsed_body)
+  end
+
+  test "check_discount rejects a game-locked code on another game" do
+    Discount.create!(code: "DOKKAN20", amount: 5, remaining: 5, percentage: 20, game_name: "dokkan")
+
+    get check_discount_url, params: { code: "DOKKAN20", game: "legends" }
 
     assert_response :success
     assert_equal({ "valid" => false }, response.parsed_body)

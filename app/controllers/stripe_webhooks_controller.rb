@@ -35,7 +35,13 @@ class StripeWebhooksController < ApplicationController
         order.update!(status: "paid")
       end
 
-      discount = Discount.create!(code: SecureRandom.alphanumeric(10).upcase, amount: 1, remaining: 1, percentage: 20);
+      # The thank-you code is locked to the game just purchased and expires
+      # three months from now (see Discount#default_expires_at).
+      discount = Discount.create!(
+        code: SecureRandom.alphanumeric(10).upcase,
+        amount: 1, remaining: 1, percentage: 20,
+        game_name: order.order_items.first&.product&.game_name
+      );
       PurchaseSuccessMailer.successful_purchase(order, discount).deliver_later
       ToSelfMailer.mail_self(order).deliver_later
       order.discount&.redeem!

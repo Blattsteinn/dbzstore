@@ -16,13 +16,13 @@
           <label class="filter-label" for="game_name">Game</label>
           <%= form.select :game_name,
               [["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] },
-              { selected: params[:game_name] },
+              { selected: @game_name },
               class: "form-select filter-select" %>
         </div>
 
         <div class="filter-actions">
           <%= form.submit "Apply", class: "btn-sm" %>
-          <%= link_to "Reset", dashboard_products_path, class: "btn-sm btn-sm-muted" %>
+          <%= link_to "Reset", dashboard_products_path(game_name: ""), class: "btn-sm btn-sm-muted" %>
         </div>
       <% end %>
 
@@ -32,7 +32,7 @@
     </div>
     <br>
     <div class="dashboard-card">
-      <div class="card-body" style="padding: 0;">
+      <div class="card-body card-body--flush">
         <table class="dash-table dash-table--products">
           <thead>
             <tr>
@@ -48,14 +48,18 @@
             <% @products.each do |product| %>
               <tr>
                 <td>
-                  <%= link_to product.title, game_product_path(product.game_name, product), target: "_blank", class: "product-link" %>
+                  <div class="product-cell">
+                    <%= link_to "Edit", edit_product_path(product), class: "row-action" %>
+                    <%= link_to product.title, game_product_path(product.game_name, product), target: "_blank", rel: "noopener", class: "product-link" %>
+                  </div>
                 </td>
                 <td>
-                  <span class="status-badge status-vis-<%= product.visibility %>">
-                    <%= product.visibility == "live" ? "● Live" : "○ Hidden" %>
+                  <% live = product.visibility == "live" %>
+                  <span class="status-vis status-vis-<%= live ? 'live' : 'hidden' %>">
+                    <%= live ? "Live" : "Hidden" %>
                   </span>
                 </td>
-                <td class="mono" style="white-space: nowrap;"><%= product.variants.filter_map(&:price).min&.then { |p| convert_from_cents(p) } || "—" %> €</td>
+                <td class="mono nowrap"><%= product.variants.filter_map(&:price).min&.then { |p| convert_from_cents(p) } || "—" %> €</td>
                 <td class="mono"><%= product.variants.sum(&:stock) %></td>
                 <td class="mono">
                   <%= number_field_tag "priorities[#{product.id}]", product.priority,
@@ -66,21 +70,8 @@
                       "aria-label": "Priority for #{product.title}" %>
                 </td>
                 <td class="text-right">
-                  <div class="action-group">
-                    <%= link_to "Edit", edit_product_path(product), class: "btn-sm" %>
-                    <%= link_to "View", game_product_path(product.game_name, product), target: "_blank", class: "btn-sm btn-sm-muted" %>
-
-                    <%= button_to product.visibility == "live" ? "Hide" : "Unhide",
-                        product_visibility_product_path(product), method: :patch,
-                        class: "btn-sm btn-sm-muted", form_class: "inline-form" %>
-
-                    <%= button_to "Dup", duplicate_product_product_path(product),
-                        method: :post, class: "btn-sm btn-sm-muted", form_class: "inline-form" %>
-
-                    <%= button_to "Delete", product_path(product), method: :delete,
-                        class: "btn-sm btn-sm-danger", form_class: "inline-form",
-                        data: { turbo_confirm: "Delete #{product.title}?" } %>
-                  </div>
+                  <%= button_to "Duplicate", duplicate_product_product_path(product),
+                      method: :post, class: "btn-sm btn-sm-muted", form_class: "inline-form" %>
                 </td>
               </tr>
             <% end %>

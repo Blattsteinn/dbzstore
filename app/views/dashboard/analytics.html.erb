@@ -5,51 +5,342 @@
     <header class="dashboard-page-header">
       <div>
         <h1>Analytics</h1>
-        <p class="text-muted">Product performance across paid, processing and delivered orders</p>
+        <p class="text-muted">
+          <% case @section %>
+          <% when "sales" %>
+            Product performance across paid, processing and delivered orders
+          <% when "product_views" %>
+            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
+          <% else %>
+            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
+            · compared with the previous <%= pluralize((@end_date - @start_date).to_i + 1, "day") %>
+          <% end %>
+        </p>
       </div>
     </header>
 
-    <div id="dashboard-statistics">
-      <div class="stat-card stat-revenue">
-        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-        <div class="stat-info">
-          <span class="stat-label">Total Revenue</span>
-          <span class="stat-value"><%= convert_from_cents(@total_revenue_cents) %> €</span>
+    <nav class="analytics-tabs" role="tablist" aria-label="Analytics sections">
+      <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product Views"]].each do |key, label| %>
+        <%= link_to label,
+                    dashboard_analytics_path(section: key, start_date: @start_date, end_date: @end_date, granularity: @granularity),
+                    class: "analytics-tab#{' active' if @section == key}",
+                    role: "tab",
+                    aria: { selected: (@section == key).to_s } %>
+      <% end %>
+    </nav>
+
+    <% unless @section == "sales" %>
+      <div class="dashboard-card visitors-filter">
+        <div class="card-body">
+          <% quick_ranges = { "Today" => Date.current, "Week" => 6.days.ago.to_date, "Month" => 1.month.ago.to_date, "Year" => 1.year.ago.to_date } %>
+          <div class="range-chips" role="group" aria-label="Quick date ranges">
+            <% quick_ranges.each do |label, start_on| %>
+              <%= link_to label,
+                          dashboard_analytics_path(section: @section, start_date: start_on, end_date: Date.current),
+                          class: "range-chip#{' active' if @start_date == start_on && @end_date == Date.current}" %>
+            <% end %>
+          </div>
+
+          <%= form_with url: dashboard_analytics_path, method: :get, class: "visitors-filter-form" do %>
+            <div class="filter-field">
+              <label class="filter-label" for="start_date">Start date</label>
+              <%= date_field_tag :start_date, @start_date, id: "start_date", class: "form-input" %>
+            </div>
+            <div class="filter-field">
+              <label class="filter-label" for="end_date">End date</label>
+              <%= date_field_tag :end_date, @end_date, id: "end_date", class: "form-input" %>
+            </div>
+            <%= hidden_field_tag :section, @section %>
+            <%= hidden_field_tag :granularity, @granularity %>
+            <div class="filter-actions">
+              <%= submit_tag "Apply", class: "btn-sm" %>
+              <%= link_to "Reset", dashboard_analytics_path(section: @section), class: "btn-sm btn-sm-muted" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if @section == "traffic" %>
+      <%# ------------------------------- Traffic ------------------------------- %>
+      <div id="dashboard-statistics">
+        <div class="stat-card stat-visitors">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Unique Visitors</span>
+            <span class="stat-value"><%= number_with_delimiter(@unique_visitors) %></span>
+            <span class="stat-delta">vs prev. period <%= comparison_badge(@unique_visitors, @prev_unique_visitors) %></span>
+          </div>
+        </div>
+
+        <div class="stat-card stat-orders">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Visits</span>
+            <span class="stat-value"><%= number_with_delimiter(@total_visits) %></span>
+            <span class="stat-delta">vs prev. period <%= comparison_badge(@total_visits, @prev_total_visits) %></span>
+          </div>
+        </div>
+
+        <div class="stat-card stat-paid">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Visits / Visitor</span>
+            <span class="stat-value"><%= number_with_precision(@avg_visits_per_visitor, precision: 2) %></span>
+            <span class="stat-delta">vs prev. period <%= comparison_badge(@avg_visits_per_visitor, @prev_avg_visits_per_visitor) %></span>
+          </div>
         </div>
       </div>
 
-      <div class="stat-card stat-orders">
-        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
-        <div class="stat-info">
-          <span class="stat-label">Items Sold</span>
-          <span class="stat-value"><%= @total_sold %></span>
+      <div class="dashboard-card">
+        <div class="card-header card-header--toolbar">
+          <h3>Traffic over time</h3>
+          <div class="segmented" role="group" aria-label="Time granularity">
+            <% DashboardController::GRANULARITIES.each do |granularity| %>
+              <%= link_to granularity.titleize,
+                          dashboard_analytics_path(section: "traffic", start_date: @start_date, end_date: @end_date, granularity: granularity),
+                          class: "segmented-btn#{' active' if @granularity == granularity}" %>
+            <% end %>
+          </div>
+        </div>
+        <div class="card-body">
+          <%= visitors_chart(@series) %>
+          <div class="chart-legend">
+            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--visits"></span> Visits</span>
+            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--uniques"></span> Unique visitors</span>
+          </div>
+          <% if @granularity_adjusted %>
+            <p class="text-muted chart-note">
+              Hourly/daily buckets are capped for readability — showing <%= @granularity %> buckets for this range.
+            </p>
+          <% end %>
         </div>
       </div>
 
-      <div class="stat-card stat-paid">
-        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
-        <div class="stat-info">
-          <span class="stat-label">Products Sold</span>
-          <span class="stat-value"><%= @products_sold %></span>
+      <div class="breakdown-grid">
+        <%= breakdown_card("Top Referrers", @top_referrers) %>
+        <%= breakdown_card("Browsers", @top_browsers) %>
+        <%= breakdown_card("Devices", @top_devices) %>
+        <%= breakdown_card("Operating Systems", @top_os) %>
+        <%= breakdown_card("Countries", @top_countries) %>
+      </div>
+
+      <div class="dashboard-card">
+        <%== @pagy.series_nav %>
+        <%== @pagy.info_tag %>
+        <div class="card-header">
+          <h3>Latest Visits</h3>
+          <span class="text-muted"><%= @visits.size %> shown · within selected range</span>
+        </div>
+        <div class="card-body">
+          <% if @visits.any? %>
+            <div class="table-scroll">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Country</th>
+                    <th>Device</th>
+                    <th>Browser</th>
+                    <th>OS</th>
+                    <th>Referrer</th>
+                    <th>Landing Page</th>
+                    <th>IP</th>
+                    <th>Events</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @visits.each do |visit| %>
+                    <tr>
+                      <td title="<%= visit.started_at&.strftime("%Y-%m-%d %H:%M UTC") %>">
+                        <%= visit.started_at&.strftime("%Y-%m-%d") %>
+                      </td>
+                      <td>
+                        <% if visit.country.present? %>
+                          <%= visit.country %>
+                        <% else %>
+                          <span class="text-muted">—</span>
+                        <% end %>
+                      </td>
+                      <td>
+                        <% if visit.device_type.present? %>
+                          <%= visit.device_type.titleize %>
+                        <% else %>
+                          <span class="text-muted">—</span>
+                        <% end %>
+                      </td>
+                      <td><%= visit.browser || "—" %></td>
+                      <td><%= visit.os || "—" %></td>
+                      <td>
+                        <% if visit.referring_domain.present? %>
+                          <%= visit.referring_domain %>
+                        <% else %>
+                          <span class="text-muted">Direct</span>
+                        <% end %>
+                      </td>
+                      <td class="cell-truncate">
+                        <% if visit.landing_page.present? %>
+                          <%= link_to visit.landing_page.truncate(40), visit.landing_page, target: "_blank", rel: "noopener" %>
+                        <% else %>
+                          <span class="text-muted">—</span>
+                        <% end %>
+                      </td>
+                      <td><%= visit.ip %></td>
+                      <td><%= visit.events_count %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <p class="empty-state">No visits recorded in this range.</p>
+          <% end %>
         </div>
       </div>
 
-      <div class="stat-card stat-views">
-        <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 3"/><path d="M7 5H4a3 3 0 0 0 3 3"/></svg></div>
-        <div class="stat-info">
-          <span class="stat-label">Top Product</span>
-          <span class="stat-value stat-value-sm"><%= @best_seller&.product_title || "—" %></span>
+    <% elsif @section == "product_views" %>
+      <%# ---------------------------- Product views ---------------------------- %>
+      <div class="dashboard-card">
+        <div class="card-header">
+          <h3>Most Viewed Products</h3>
+          <span class="text-muted">Top <%= @top_counts.size %> · within selected range</span>
+        </div>
+        <div class="card-body">
+          <% if @top_counts.any? %>
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th>Game</th>
+                  <th>Views</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @top_counts.each_with_index do |(product_id, count), i| %>
+                  <% product = @top_products[product_id.to_i] %>
+                  <tr>
+                    <td><%= i + 1 %></td>
+                    <td>
+                      <% if product %>
+                        <%= link_to product.title, game_product_path(product.game_name, product), target: "_blank", rel: "noopener" %>
+                      <% else %>
+                        <span class="text-muted">Deleted product #<%= product_id %></span>
+                      <% end %>
+                    </td>
+                    <td><%= product&.game_name || "—" %></td>
+                    <td><strong><%= count %></strong></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          <% else %>
+            <p class="empty-state">No product views in this range.</p>
+          <% end %>
         </div>
       </div>
-    </div>
 
-    <div class="dashboard-grid">
+      <div class="dashboard-card">
+        <%== @pagy_views.series_nav %>
+        <%== @pagy_views.info_tag %>
+        <div class="card-header">
+          <h3>Latest Product Views</h3>
+          <span class="text-muted"><%= @views.size %> shown · within selected range</span>
+        </div>
+        <div class="card-body">
+          <% if @views.any? %>
+            <div class="table-scroll">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Product</th>
+                    <th>Game</th>
+                    <th>Country</th>
+                    <th>Device</th>
+                    <th>Browser</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @views.each do |event| %>
+                    <% props = event.properties || {} %>
+                    <% product = @page_products[props["product"].to_i] %>
+                    <tr>
+                      <td title="<%= event.time&.strftime("%Y-%m-%d %H:%M UTC") %>">
+                        <%= event.time&.strftime("%Y-%m-%d") %>
+                      </td>
+                      <td>
+                        <% if product %>
+                          <%= link_to (props["title"].presence || product.title), game_product_path(product.game_name, product), target: "_blank", rel: "noopener" %>
+                        <% else %>
+                          <%= props["title"].presence || "Deleted product ##{props['product']}" %>
+                        <% end %>
+                      </td>
+                      <td><%= props["game"].presence || "—" %></td>
+                      <td>
+                        <% if event.visit&.country.present? %>
+                          <%= event.visit.country %>
+                        <% else %>
+                          <span class="text-muted">—</span>
+                        <% end %>
+                      </td>
+                      <td><%= event.visit&.device_type&.titleize || "—" %></td>
+                      <td><%= event.visit&.browser || "—" %></td>
+                      <td><%= event.visit&.ip || "—" %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <p class="empty-state">No product views in this range.</p>
+          <% end %>
+        </div>
+      </div>
+
+    <% else %>
+      <%# -------------------------------- Sales -------------------------------- %>
+      <div id="dashboard-statistics">
+        <div class="stat-card stat-revenue">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Revenue</span>
+            <span class="stat-value"><%= convert_from_cents(@total_revenue_cents) %> €</span>
+          </div>
+        </div>
+
+        <div class="stat-card stat-orders">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Items Sold</span>
+            <span class="stat-value"><%= @total_sold %></span>
+          </div>
+        </div>
+
+        <div class="stat-card stat-paid">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Products Sold</span>
+            <span class="stat-value"><%= @products_sold %></span>
+          </div>
+        </div>
+
+        <div class="stat-card stat-views">
+          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 3"/><path d="M7 5H4a3 3 0 0 0 3 3"/></svg></div>
+          <div class="stat-info">
+            <span class="stat-label">Top Product</span>
+            <span class="stat-value stat-value-sm"><%= @best_seller&.product_title || "—" %></span>
+          </div>
+        </div>
+      </div>
+
       <div class="dashboard-card">
         <div class="card-header">
           <h3>Revenue by product</h3>
           <span class="text-muted"><%= @sales.size %> products</span>
         </div>
-        <div class="card-body" style="padding: 0;">
+        <div class="card-body card-body--flush">
           <% if @sales.any? %>
             <table class="dash-table dash-table--products">
               <thead>
@@ -87,6 +378,6 @@
           <% end %>
         </div>
       </div>
-    </div>
+    <% end %>
   </main>
 </div>

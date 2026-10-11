@@ -15,7 +15,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     @feedback = Feedback.create!(order: @order, rating: 5, feedback: "Amazing service, very fast!")
     @faq = Faq.create!(question: "Question?", answer: "Answer.")
     @discount = Discount.create!(code: "DASH10", amount: 10, percentage: 10, remaining: 5)
-    Ahoy::Visit.create!(started_at: 1.hour.ago, visitor_token: "visitor-1", ip: "1.2.3.4")
+    @visit = Ahoy::Visit.create!(started_at: 1.hour.ago, visitor_token: "visitor-1", ip: "1.2.3.4")
     SupportMessage.create!(title: "Help", email: "buyer@example.com",
                            message: "I need help with my order please.", order: @order)
   end
@@ -52,6 +52,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       dashboard_feedbacks_url,
       dashboard_feedback_show_url(@feedback),
       dashboard_faqs_url,
+      dashboard_analytics_url,
       dashboard_visitors_url,
       dashboard_product_views_url,
       dashboard_discounts_url
@@ -62,14 +63,31 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   # GET /dashboard (index)
   # ---------------------------------------------------------------
 
-  test "admin can view the dashboard overview with stats" do
+  test "admin can view the dashboard overview with last-7-days stats" do
     sign_in @admin
     get dashboard_url
 
     assert_response :ok
-    assert_match /10\.0/, response.body # revenue: 1000 cents
-    assert_match /Total Orders/, response.body
+    assert_match /Last 7 days/, response.body
+    assert_match /Revenue \(7d\)/, response.body
+    assert_match /Orders \(7d\)/, response.body
+    assert_match /Visitors \(7d\)/, response.body
+    assert_match /Views \(7d\)/, response.body
+    assert_match /10\.0/, response.body # revenue: the in-window 1000-cent order
     assert_match /buyer@example\.com/, response.body
+  end
+
+  test "overview stats only cover the last 7 days" do
+    old_order = Order.create!(email: "old@example.com", status: "paid", discord: "old",
+                              created_at: 30.days.ago, updated_at: 30.days.ago)
+    old_order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
+
+    sign_in @admin
+    get dashboard_url
+
+    assert_response :ok
+    assert_match /10\.0/, response.body  # only the in-window order's revenue
+    refute_match /20\.0/, response.body  # the 30-day-old order is out of the window
   end
 
   # ---------------------------------------------------------------
@@ -90,6 +108,17 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match /Dash Product/, response.body
+  end
+
+  test "dashboard products defaults to dokkan" do
+    Product.create!(title: "Other Game Product", visibility: "live", game_name: "legends",
+                    deliverables: "Account", payment_type: "stripe")
+    sign_in @admin
+    get dashboard_products_url
+
+    assert_response :ok
+    assert_match /Dash Product/, response.body
+    refute_match /Other Game Product/, response.body
   end
 
   test "dashboard products filter excludes other games" do
@@ -176,15 +205,42 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ---------------------------------------------------------------
-  # GET /dashboard/visitors (visitors)
+  # GET /dashboard/analytics (merged visitors + product views + sales)
   # ---------------------------------------------------------------
 
-  test "admin can view dashboard visitors" do
+  test "admin can view the merged analytics page" do
+    Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 1.hour.ago,
+                        properties: { "product" => @product.id, "title" => @product.title, "game" => @product.game_name })
+    sign_in @admin
+
+    # Defaults to the Traffic tab.
+    get dashboard_analytics_url
+    assert_response :ok
+    assert_match /Traffic over time/, response.body
+    assert_match /1\.2\.3\.4/, response.body
+
+    get dashboard_analytics_url, params: { section: "sales" }
+    assert_response :ok
+    assert_match /Revenue by product/, response.body
+    refute_match /Traffic over time/, response.body
+
+    get dashboard_analytics_url, params: { section: "product_views" }
+    assert_response :ok
+    assert_match /Most Viewed Products/, response.body
+  end
+
+  test "legacy visitors url redirects to the merged analytics page" do
     sign_in @admin
     get dashboard_visitors_url
 
-    assert_response :ok
-    assert_match /1\.2\.3\.4/, response.body
+    assert_redirected_to dashboard_analytics_url
+  end
+
+  test "legacy product views url redirects to the merged analytics page" do
+    sign_in @admin
+    get dashboard_product_views_url
+
+    assert_redirected_to dashboard_analytics_url
   end
 
   # ---------------------------------------------------------------

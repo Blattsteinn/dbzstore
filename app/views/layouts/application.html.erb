@@ -57,7 +57,6 @@
         </div>
 
         <%= link_to "Products", (params[:game].present? ? game_products_path(params[:game]) : games_path), class: "nav-link#{nav_active?("products") ? " is-active" : ""}" %>
-        <%= link_to "Support", new_support_message_path, class: "nav-link#{nav_active?("support_messages") ? " is-active" : ""}" %>
         <%= link_to "FAQ", faqs_path, class: "nav-link#{nav_active?("faqs") ? " is-active" : ""}" %>
 
         <% if user_signed_in? && current_user.admin? %>
@@ -89,8 +88,10 @@
       </div>
     <% end %>
         
-    <%= yield %>
-    
+    <main class="site-main">
+      <%= yield %>
+    </main>
+
     <footer class="site-footer">
       <span>&copy; <%= Time.current.year %> Account Rift</span>
       <%= link_to "Games", games_path %>

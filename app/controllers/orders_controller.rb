@@ -20,14 +20,13 @@ class OrdersController < ApplicationController
         @email    = params[:email]
         @variant  = Variant.includes(:product).find_by(id: params[:variant_id].to_i)
 
-        @discount_id, @percentage = set_discount(params[:code])
-        
         unless @variant
             redirect_to games_path, alert: "Invalid product"
             return
         end
 
         @product  = @variant.product
+        @discount_id, @percentage = set_discount(params[:code], @product.game_name)
         @quantity = params[:quantity].to_i
 
         # Note: at current design quantity is always 1.
@@ -120,10 +119,11 @@ class OrdersController < ApplicationController
      params.expect(order: [:product_id, :variant_id, :quantity, :price])
     end
 
-    def set_discount(code)
+    def set_discount(code, game_name)
         discount = Discount.find_by(code: code)
         return [nil, 0] if discount.nil?
         return [nil, 0] unless discount.available?
+        return [nil, 0] unless discount.valid_for_game?(game_name)
 
         [discount.id, discount.percentage]
     end
