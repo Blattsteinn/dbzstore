@@ -672,9 +672,11 @@
 }
 
 .hero-variant-info .v-name {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: #f1f1f3;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .hero-variant-info .v-desc {
@@ -1148,7 +1150,7 @@
   }
 
   .hero-variant-info .v-name {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
   }
 
   .hero-variant-price {
