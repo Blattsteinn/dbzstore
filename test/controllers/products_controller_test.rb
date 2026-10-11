@@ -13,7 +13,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
   PNG_1PX = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 
   setup do
-    Game.create!(name: "dokkan")
+    Game.find_or_create_by!(name: "dokkan")
     @product = Product.create!(
       title: "Test Product",
       deliverables: "static_value",
@@ -98,6 +98,19 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @product.id, event.properties["product"]
     assert_equal @product.title, event.properties["title"]
     assert_equal @product.game_name, event.properties["game"]
+  end
+
+  test "show renders variant radios named for checkout without selecting one initially" do
+    available = Variant.create!(product: @product, title: "Available", price: 1000, stock: 2)
+    sold_out = Variant.create!(product: @product, title: "Sold out", price: 2000, stock: 0)
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select "form.hero-purchase-form input[type=radio][name=variant_id][value='#{available.id}'][required]"
+    assert_select "form.hero-purchase-form input[type=radio][name=variant_id][value='#{available.id}']:not([checked])"
+    assert_select "form.hero-purchase-form input[type=radio][name=variant_id][value='#{sold_out.id}'][disabled]"
+    assert_select "form.hero-purchase-form .hero-variant-summary [data-variant-picker-target=title]", text: "Select variant"
   end
 
   test "admin dashboard ships dashboard.css" do

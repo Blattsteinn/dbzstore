@@ -55,7 +55,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "feedback_show"  => ["/dashboard/feedback_show/#{Feedback.first.id}", 10],
       "analytics_traffic"       => ["/dashboard/analytics", 24],
       "analytics_product_views" => ["/dashboard/analytics?section=product_views", 13],
-      "analytics_sales"         => ["/dashboard/analytics?section=sales", 8],
+      "analytics_sales"         => ["/dashboard/analytics?section=sales", 12],
       "discounts"      => ["/dashboard/discount_index", 12],
       "faqs"           => ["/dashboard/faq_index", 12]
     }

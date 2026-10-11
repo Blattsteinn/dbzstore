@@ -974,10 +974,49 @@
 }
 
 /* Inline SVG chart */
-.visitors-chart {
+.analytics-chart {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.analytics-chart-wrap {
+  position: relative;
+}
+
+.analytics-chart-tooltip {
+  position: absolute;
+  top: -6rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  height: 5.5rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.625rem 1rem;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #202027;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: #f4f4f5;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  text-align: center;
+  overflow: auto;
+  pointer-events: none;
+}
+
+.analytics-chart-tooltip[hidden] {
+  visibility: hidden;
+}
+
+.chart-hover-target {
+  pointer-events: all;
+  cursor: crosshair;
 }
 
 .chart-grid {
@@ -997,11 +1036,15 @@
   stroke-linejoin: round;
 }
 
-.chart-line--visits  { stroke: #818cf8; }
-.chart-line--uniques { stroke: #f472b6; }
+.chart-line--uniques       { stroke: #f472b6; }
+.chart-line--revenue-cents { stroke: #818cf8; }
 
-.chart-dot--visits  { fill: #818cf8; }
-.chart-dot--uniques { fill: #f472b6; }
+.chart-dot--uniques       { fill: #f472b6; }
+.chart-dot--revenue-cents { fill: #818cf8; }
+
+.chart-dot {
+  cursor: help;
+}
 
 .chart-legend {
   display: flex;
@@ -1027,8 +1070,8 @@
   display: inline-block;
 }
 
-.chart-swatch--visits  { background: #818cf8; }
 .chart-swatch--uniques { background: #f472b6; }
+.chart-swatch--revenue { background: #818cf8; }
 
 .chart-note {
   margin-top: 0.625rem;

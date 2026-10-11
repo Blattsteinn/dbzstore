@@ -7,26 +7,41 @@
         tabindex: "-1", 
         autocomplete: "off", hidden: true%>
 
-    <div class="hero-variant-list">
-    <% @product.variants.each do |variant| %>
-        <% out_of_stock = variant.stock.to_i <= 0 %>
-        <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>" data-price="<%= convert_from_cents(variant.price) %>">
-        <%= form.radio_button :variant_id, variant.id, required: true, disabled: out_of_stock %>
-        <div class="hero-variant-info">
-            <p class="v-name"><%= variant.title %></p>
-        </div>
-        <div>
-            <div class="hero-variant-price-row">
-                <p class="hero-variant-price"><%= convert_from_cents(variant.price) %>€</p>
-                <p class="hero-variant-price-discounted" hidden></p>
-            </div>
-            <% if out_of_stock %>
-                <p class="hero-variant-stock"> Out of stock. </p>
-            <% end %>
-        </div>
-        </label>
-    <% end %>
-    </div>
+    <details class="hero-variant-picker" data-controller="variant-picker"
+             data-action="change->variant-picker#select variant-prices-updated->variant-picker#updateSelected">
+      <summary class="hero-variant-summary">
+        <span class="hero-variant-radio-indicator" aria-hidden="true"></span>
+        <span class="hero-variant-info">
+          <span class="v-name" data-variant-picker-target="title">Select variant</span>
+        </span>
+        <span class="hero-variant-pricing">
+          <span class="hero-variant-price" data-variant-picker-target="price"></span>
+        </span>
+      </summary>
+      <div class="hero-variant-list" role="radiogroup" aria-label="Choose a variant">
+        <% @product.variants.each do |variant| %>
+          <% out_of_stock = variant.stock.to_i <= 0 %>
+          <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>"
+                 data-price="<%= convert_from_cents(variant.price) %>">
+            <%= form.radio_button :variant_id, variant.id, required: true,
+                disabled: out_of_stock,
+                class: "hero-variant-radio" %>
+            <span class="hero-variant-info">
+              <span class="v-name"><%= variant.title %></span>
+            </span>
+            <span class="hero-variant-pricing">
+              <span class="hero-variant-price-row">
+                <span class="hero-variant-price"><%= convert_from_cents(variant.price) %>€</span>
+                <span class="hero-variant-price-discounted" hidden></span>
+              </span>
+              <% if out_of_stock %>
+                <span class="hero-variant-stock">Out of stock</span>
+              <% end %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </details>
 
     <%= form.hidden_field :quantity, value: 1 %>
     <%= form.hidden_field :code, value: "none" %>

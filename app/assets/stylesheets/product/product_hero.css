@@ -623,78 +623,188 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  max-height: 16rem;
+  margin-top: 0.5rem;
+  overflow-y: auto;
 }
 
-.hero-variant-option {
+.hero-variant-picker {
+  min-width: 0;
+}
+
+.hero-variant-picker > summary {
+  list-style: none;
+}
+
+.hero-variant-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hero-purchase-form .hero-variant-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.875rem 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.875rem;
+  background: #18191d;
+  border: 1px solid #2b2d32;
   border-radius: 10px;
+  color: #f1f1f3;
   cursor: pointer;
-  transition: all 0.2s ease;
+  text-transform: none;
+  letter-spacing: normal;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.hero-variant-option:hover {
-  border-color: var(--primary-box-color);
-  background: rgba(255, 255, 255, 0.06);
+.hero-variant-summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  margin-left: 0.25rem;
+  border-right: 2px solid #a1a1aa;
+  border-bottom: 2px solid #a1a1aa;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.18s ease;
 }
 
-.hero-variant-option.selected {
-  border-color: #6366f1;
-  background: rgba(99, 102, 241, 0.12);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.08);
+.hero-variant-picker[open] > .hero-variant-summary,
+.hero-purchase-form .hero-variant-summary:hover {
+  border-color: #3b3e45;
+  background: #1c1d22;
 }
 
-.hero-variant-option.is-out-of-stock {
-  opacity: 0.45;
-  cursor: not-allowed;
-  pointer-events: none;
+.hero-variant-picker[open] > .hero-variant-summary::after {
+  transform: rotate(225deg) translate(-2px, -1px);
 }
 
-.hero-variant-option.is-out-of-stock:hover {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.hero-variant-option input[type="radio"] {
-  accent-color: #6366f1;
+.hero-variant-radio-indicator {
   width: 18px;
   height: 18px;
+  flex: 0 0 auto;
+  border: 2px solid #a1a1aa;
+  border-radius: 50%;
+  background: radial-gradient(circle, #818cf8 0 45%, transparent 49%);
+}
+
+.hero-variant-picker:not([data-selected]) .hero-variant-radio-indicator {
+  background: transparent;
+}
+
+.hero-variant-summary .hero-variant-info .v-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hero-variant-summary .hero-variant-pricing {
+  margin-left: auto;
+}
+
+.hero-purchase-form .hero-variant-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.875rem;
+  background: #18191d;
+  border: 1px solid #2b2d32;
+  border-radius: 10px;
+  color: #f1f1f3;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.hero-purchase-form .hero-variant-option:hover {
+  border-color: #3b3e45;
+  background: #1c1d22;
+}
+
+.hero-purchase-form .hero-variant-option:has(.hero-variant-radio:checked) {
+  border-color: rgba(129, 140, 248, 0.65);
+  background: #1d1e25;
+}
+
+.hero-variant-radio {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: #818cf8;
 }
 
 .hero-variant-info {
+  display: flex;
   flex: 1;
-  margin-left: 0.75rem;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.125rem;
 }
 
 .hero-variant-info .v-name {
-  font-size: 0.95rem;
-  font-weight: 600;
+  overflow-wrap: anywhere;
   color: #f1f1f3;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
   text-transform: none;
   letter-spacing: normal;
 }
 
-.hero-variant-info .v-desc {
-  font-size: 0.75rem;
-  color: #71717a;
-  margin-top: 2px;
+.hero-variant-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  white-space: nowrap;
 }
 
-.hero-variant-price {
-  font-size: 1rem;
-  font-weight: 700;
+.hero-variant-pricing {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+}
+
+.hero-variant-price,
+.hero-variant-price-discounted {
   color: #4ade80;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.hero-variant-option.is-discounted .hero-variant-price {
+  color: #71717a;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: line-through;
 }
 
 .hero-variant-stock {
-  font-size: 0.6875rem;
-  color: #52525b;
-  text-align: right;
+  color: #71717a;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hero-purchase-form .hero-variant-option.is-out-of-stock {
+  background: #141518;
+  border-color: #222429;
+  cursor: not-allowed;
+}
+
+.hero-variant-option.is-out-of-stock .hero-variant-info .v-name,
+.hero-variant-option.is-out-of-stock .hero-variant-stock {
+  color: #62646b;
+}
+
+.hero-variant-option.is-out-of-stock .hero-variant-price {
+  color: #28784f;
 }
 
 .hero-purchase-form {
@@ -714,10 +824,10 @@
   font-size: 0.875rem;
 }
 
-.hero-purchase-form input:focus {
+.hero-purchase-form input:focus,
+.hero-purchase-form .hero-variant-radio:focus-visible {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.35);
 }
 
 .hero-purchase-form label {
@@ -934,29 +1044,6 @@
   to { transform: rotate(360deg); }
 }
 
-/* --- Discounted price (old price struck through) --- */
-.hero-variant-price-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  white-space: nowrap;
-  gap: 0.5rem;
-}
-
-.hero-variant-option.is-discounted .hero-variant-price {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #71717a;
-  text-decoration: line-through;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
-}
-
-.hero-variant-price-discounted {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #4ade80;
-}
-
 /* Back link */
 .hero-back-link {
   position: absolute;
@@ -1143,18 +1230,6 @@
 
   .hero-purchase-panel .panel-title {
     font-size: 0.85rem;
-  }
-
-  .hero-variant-option {
-    padding: 0.625rem 0.75rem;
-  }
-
-  .hero-variant-info .v-name {
-    font-size: 0.75rem;
-  }
-
-  .hero-variant-price {
-    font-size: 0.875rem;
   }
 
   .hero-purchase-form input[type="email"],

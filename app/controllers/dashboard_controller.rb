@@ -86,6 +86,11 @@ class DashboardController < ApplicationController
       "day"  => Arel.sql("date_trunc('day', started_at)"),
       "week" => Arel.sql("date_trunc('week', started_at)")
     }.freeze
+    SALES_BUCKET_SQL = {
+      "hour" => Arel.sql("date_trunc('hour', orders.created_at)"),
+      "day"  => Arel.sql("date_trunc('day', orders.created_at)"),
+      "week" => Arel.sql("date_trunc('week', orders.created_at)")
+    }.freeze
     # Keep the generated series (and its SVG) a sane size; longer ranges
     # automatically step up to a coarser granularity.
     MAX_BUCKETS   = 200
@@ -126,10 +131,11 @@ class DashboardController < ApplicationController
 
     # --- Analytics page sections ---------------------------------------------
 
-    # Date range + granularity, shared by the Traffic and Product views tabs.
+    # Date range + granularity, shared by the analytics sections.
     def load_range
         @end_date   = parse_date(params[:end_date])   || Date.current
-        @start_date = parse_date(params[:start_date]) || (@end_date - DEFAULT_RANGE)
+        default_start = @section == "traffic" ? @end_date : @end_date - DEFAULT_RANGE
+        @start_date = parse_date(params[:start_date]) || default_start
 
         @start_date, @end_date = @end_date, @start_date if @start_date > @end_date
         @start_date = @end_date - MAX_RANGE.days if (@end_date - @start_date) > MAX_RANGE
@@ -137,16 +143,20 @@ class DashboardController < ApplicationController
         @range_start = @start_date.beginning_of_day
         @range_end   = @end_date.end_of_day
 
-        requested = GRANULARITIES.include?(params[:granularity]) ? params[:granularity] : default_granularity(@range_start, @range_end)
+        requested = if GRANULARITIES.include?(params[:granularity])
+          params[:granularity]
+        elsif @section == "sales"
+          "day"
+        else
+          default_granularity(@range_start, @range_end)
+        end
         @granularity, @granularity_adjusted = effective_granularity(requested, @range_start, @range_end)
     end
 
     def load_traffic
         visits = Ahoy::Visit.where(started_at: @range_start..@range_end)
 
-        @total_visits      = visits.count
         @unique_visitors   = visits.distinct.count(:visitor_token)
-        @avg_visits_per_visitor = @unique_visitors.positive? ? (@total_visits.to_f / @unique_visitors) : 0.0
 
         # Previous period of equal length, ending right before the current range.
         span       = @range_end - @range_start
@@ -154,9 +164,7 @@ class DashboardController < ApplicationController
         prev_start = prev_end - span
         previous   = Ahoy::Visit.where(started_at: prev_start..prev_end)
 
-        @prev_total_visits    = previous.count
         @prev_unique_visitors = previous.distinct.count(:visitor_token)
-        @prev_avg_visits_per_visitor = @prev_unique_visitors.positive? ? (@prev_total_visits.to_f / @prev_unique_visitors) : 0.0
 
         @series = build_series(visits)
 
@@ -199,9 +207,10 @@ class DashboardController < ApplicationController
     end
 
     def load_sales
-        @sales = OrderItem.joins(:order)
+        items = OrderItem.joins(:order).where(orders: { status: SOLD_STATUSES, created_at: @range_start..@range_end })
+
+        @sales = items
             .left_joins(:product)
-            .where(orders: { status: SOLD_STATUSES })
             .group("order_items.product_id", "products.title", "products.game_name")
             .select(
                 "order_items.product_id AS product_id",
@@ -213,8 +222,23 @@ class DashboardController < ApplicationController
             .order(Arel.sql("revenue_cents DESC"))
             .to_a
 
+        sales_by_bucket = items.group(SALES_BUCKET_SQL.fetch(@granularity))
+            .pluck(
+                SALES_BUCKET_SQL.fetch(@granularity),
+                Arel.sql("COUNT(DISTINCT orders.id)"),
+                Arel.sql("COALESCE(SUM(order_items.price * order_items.quantity), 0)")
+            )
+            .each_with_object({}) do |(time, count, revenue), buckets|
+                bucket_time = time.is_a?(String) ? Time.zone.parse(time) : time.to_time
+                buckets[bucket_time.utc.to_i] = { sales: count, revenue_cents: revenue } if bucket_time
+            end
+
+        @sales_series = build_bucket_series do |key|
+            sales_by_bucket.fetch(key, { sales: 0, revenue_cents: 0 })
+        end
         @total_revenue_cents = @sales.sum { |row| row.revenue_cents.to_i }
         @total_sold          = @sales.sum { |row| row.sold_count.to_i }
+        @sales_count         = items.distinct.count("orders.id")
         @products_sold       = @sales.count { |row| row.product_id.present? }
         @best_seller         = @sales.first
     end
@@ -269,9 +293,12 @@ class DashboardController < ApplicationController
     def build_series(scope)
         trunc = BUCKET_SQL.fetch(@granularity)
 
-        visits_by_bucket = normalize_buckets(scope.group(trunc).count)
         uniques_by_bucket = normalize_buckets(scope.group(trunc).distinct.count(:visitor_token))
 
+        build_bucket_series { |key| { uniques: uniques_by_bucket.fetch(key, 0) } }
+    end
+
+    def build_bucket_series
         series = []
         cursor = bucket_floor(@granularity, @range_start)
         step   = bucket_step(@granularity)
@@ -279,11 +306,9 @@ class DashboardController < ApplicationController
         while cursor <= @range_end
             key = cursor.to_time.utc.to_i
             series << {
-                start:   cursor,
-                label:   bucket_label(cursor),
-                visits:  visits_by_bucket.fetch(key, 0),
-                uniques: uniques_by_bucket.fetch(key, 0)
-            }
+                start: cursor,
+                label: bucket_label(cursor)
+            }.merge(yield(key))
             cursor += step
         end
 
