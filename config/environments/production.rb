@@ -24,6 +24,10 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :cloudflare  # was :local
 
+  # Serve images through stable /rails/active_storage/.../proxy/ URLs (Cache-Control: public, 1 year)
+  # instead of 302s to presigned R2 URLs that expire in 5 min. Lets browsers, Thruster and Cloudflare cache them.
+  config.active_storage.resolve_model_to_route = :rails_storage_proxy
+
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   config.assume_ssl = true
 

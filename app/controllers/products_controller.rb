@@ -13,8 +13,8 @@ class ProductsController < ApplicationController
     end
 
     def show
-        @product = Product.includes(:variants, 
-                :localized_descriptions, 
+        @product = Product.includes(:variants,
+                localized_descriptions: :language,
                 product_images: { image_attachment: :blob })
             .find(params[:id])
 
