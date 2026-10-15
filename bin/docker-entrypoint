@@ -18,4 +18,12 @@ for i in $(seq 1 $(($# - 1))); do
   fi
 done
 
+# Thruster (bin/thrust) listens on HTTP_PORT and sets PORT=TARGET_PORT (default 3000)
+# for Puma. Railway injects PORT for the public listener, so hand it to Thruster.
+# If that port is 3000, move Puma elsewhere so the two don't collide.
+export HTTP_PORT="${HTTP_PORT:-${PORT:-80}}"
+if [ "${HTTP_PORT}" = "${TARGET_PORT:-3000}" ]; then
+  export TARGET_PORT=3001
+fi
+
 exec "${@}"
