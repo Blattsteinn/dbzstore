@@ -26,9 +26,11 @@
 
     <% if @games.any? %>
       <nav class="ev-roster" aria-label="Games">
-        <% @games.first(3).each do |game| %>
+        <%# Hero roster is above the fold: no lazy loading (LCP candidate). %>
+        <% @games.first(3).each_with_index do |game, index| %>
           <%= link_to game_products_path(game.name), class: "ev-slot" do %>
-            <%= game_image_tag(game, sizes: "(max-width: 760px) 33vw, 200px", alt: "", loading: "lazy") %>
+            <%= game_image_tag(game, sizes: "(max-width: 760px) 33vw, 200px", alt: "",
+                  fetchpriority: ("high" if index.zero?)) %>
             <b><%= game.official_name %></b>
             <small><%= pluralize(@product_counts.fetch(game.name, 0), "account") %></small>
           <% end %>
