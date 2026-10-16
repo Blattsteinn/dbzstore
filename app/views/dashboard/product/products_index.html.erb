@@ -82,5 +82,51 @@
         <% end %>
       </div>
     </div>
+
+    <%# ── Tags (per game; attached to products in the product editor) ── %>
+    <div class="dashboard-card tags-card">
+      <div class="card-header card-header--toolbar">
+        <h3>Tags<%= " — #{navigation_games.find { |g| g.name == @game_name }&.official_name}" if @game_name.present? %></h3>
+        <%= form_with model: Tag.new, class: "tag-form" do |form| %>
+          <%= form.select :game_id,
+              navigation_games.map { |game| [game.official_name, game.id] },
+              { selected: navigation_games.find { |g| g.name == @game_name }&.id },
+              class: "form-select", "aria-label": "Game" %>
+          <%= form.text_field :name, placeholder: "e.g. 14,000 stones", required: true,
+              class: "form-input", "aria-label": "Tag name" %>
+          <%= form.submit "Add tag", class: "btn-sm" %>
+        <% end %>
+      </div>
+      <div class="card-body card-body--flush">
+        <% if @tags.any? %>
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Game</th>
+                <th>Products</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @tags.each do |tag| %>
+                <tr>
+                  <td><span class="tag-chip"><%= tag.name %></span></td>
+                  <td><%= tag.game.official_name %></td>
+                  <td class="mono"><%= tag.product_tags.size %></td>
+                  <td class="text-right">
+                    <%= button_to "Delete", tag_path(tag), method: :delete,
+                        class: "btn-sm btn-sm-danger", form_class: "inline-form",
+                        data: { turbo_confirm: "Delete tag \"#{tag.name}\"? It will be removed from #{pluralize(tag.product_tags.size, 'product')}." } %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p class="empty-state">No tags yet. Add one above, then attach it to products from the product editor.</p>
+        <% end %>
+      </div>
+    </div>
   </main>
 </div>

@@ -48,6 +48,8 @@ class DashboardController < ApplicationController
         @products = Product.includes(:variants).all
         @products = @products.where(game_name: @game_name) if @game_name.present?
         @products = @products.order(:priority)
+        @tags = Tag.includes(:game, :product_tags).order(:name)
+        @tags = @tags.for_game_name(@game_name) if @game_name.present?
         render "dashboard/product/products_index"
     end
 

@@ -16,6 +16,11 @@ class Product < ApplicationRecord
     has_many :localized_descriptions, dependent: :destroy
     accepts_nested_attributes_for :localized_descriptions, allow_destroy: true, 
         reject_if: ->(attrs) { attrs["description"].blank? }
+
+    # Tags are per game; attached in the product editor (not shown on the storefront yet).
+    has_many :product_tags, dependent: :destroy
+    has_many :tags, through: :product_tags
+    after_update :drop_tags_from_other_games, if: :saved_change_to_game_name?
     
 
     validates :deliverables,    presence: true
@@ -33,5 +38,16 @@ class Product < ApplicationRecord
 
     def hero_image
       product_images.first&.hero
+    end
+
+    # Tags available to attach in the editor: the ones belonging to this product's game.
+    def available_tags
+      Tag.for_game_name(game_name).order(:name)
+    end
+
+    private
+
+    def drop_tags_from_other_games
+      product_tags.where.not(tag_id: available_tags.select(:id)).destroy_all
     end
 end
