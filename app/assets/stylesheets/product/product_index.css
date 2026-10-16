@@ -39,3 +39,8 @@
 @media (max-width: 420px) {
   #product-index-page #product-container { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Tier filter (tier_filter_controller.js) toggles `hidden`; .ev-card sets its
+   own display, so restate it */
+#product-index-page .product-box[hidden],
+#product-index-page .empty-state[hidden] { display: none; }

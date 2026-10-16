@@ -50,14 +50,14 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.product-box.ev-card--common .ev-rarity--common", text: "Common"
   end
 
-  test "only epic cards get the gold BUY button" do
+  test "every card gets the gold BUY button regardless of tier" do
     Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
                     deliverables: "Account", payment_type: "stripe", tier: "epic")
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_select "a.product-box.ev-card--epic .ev-btn--primary", 1
-    assert_select "a.product-box.ev-card--common .ev-btn--primary", 0
+    assert_select "a.product-box.ev-card--common .ev-btn--primary", 1
   end
 
   test "index filters products by tier" do
@@ -67,9 +67,13 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     get game_products_url("dokkan", tier: "rare"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
-    assert_select "a.product-box", 1
-    assert_select "a.product-box .ev-card-title", text: "Rare Product"
+    # Every card is rendered so the chips can filter client-side; off-tier ones are hidden
+    assert_select "a.product-box", 2
+    assert_select "a.product-box:not([hidden])", 1
+    assert_select "a.product-box:not([hidden]) .ev-card-title", text: "Rare Product"
+    assert_select "a.product-box[data-tier=rare]", 1
     assert_select ".ev-filters .ev-chip.is-active", text: "Rare"
+    assert_select ".ev-filters .ev-chip[data-action='tier-filter#select']", 3
   end
 
   test "an unknown tier filter shows every product" do
@@ -79,7 +83,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     get game_products_url("dokkan", tier: "legendary"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
-    assert_select "a.product-box", 2
+    assert_select "a.product-box:not([hidden])", 2
   end
 
   test "index cards show the product's tags as stat chips" do
