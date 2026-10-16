@@ -6,8 +6,8 @@ How this app runs in production: Docker image, Kamal deploy, and the production 
 
 - **Rails 8.1** on Puma (threads from `RAILS_MAX_THREADS`, default 5)
 - **PostgreSQL** — one server, **four databases/connections**: `primary`, `cache` (Solid Cache), `queue` (Solid Queue), `cable` (Solid Cable). All from `DATABASE_URL`.
-- **Solid Queue** supervisor runs **inside Puma** when `SOLID_QUEUE_IN_PUMA` is set (which Kamal does via `env.clear`). Note: no job classes exist yet; mailers run synchronously.
-- **Active Storage** → **Cloudflare R2** (S3-compatible) in production, disk in dev/test.
+- **Solid Queue** supervisor runs **inside Puma** when `SOLID_QUEUE_IN_PUMA` is set (which Kamal does via `env.clear`). Jobs: `ProcessImageVariantsJob`, `GeocodeVisitJob`, and `deliver_later` mailers.
+- **Active Storage** → **Cloudflare R2** (S3-compatible) in production, disk in dev/test. Production uses **proxy mode** (`resolve_model_to_route = :rails_storage_proxy`): image URLs are stable `/rails/active_storage/.../proxy/...` paths with `Cache-Control: public, max-age=1 year`, so browsers, Thruster and Cloudflare (if `accountrift.com` is proxied) cache them, instead of 302s to 5-minute presigned R2 URLs.
 - **Email** → Resend (production) / letter_opener (dev).
 - **Assets** → served from `/rails/public/assets` (compiled in the image); PWA views present but routes commented out.
 
@@ -19,7 +19,7 @@ Multi-stage build:
 - Precompiles assets with `SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile` (needs `RAILS_MASTER_KEY` at runtime, not build).
 - Runs as non-root user `rails`.
 - `ENTRYPOINT ["bin/docker-entrypoint"]` — runs `bin/rails db:prepare` + loads `cache`/`queue`/`cable` schemas on boot.
-- `CMD ["./bin/rails", "server", "-b", "0.0.0.0"]` (Thruster CMD is commented out).
+- `CMD ["./bin/thrust", "./bin/rails", "server", "-b", "0.0.0.0"]` — **Thruster** sits in front of Puma (gzip, in-memory cache of public responses such as proxied images, X-Sendfile). Thruster listens on `HTTP_PORT` and hands Puma `PORT=TARGET_PORT` (3000). The entrypoint sets `HTTP_PORT` from the platform's `PORT` (Railway), falling back to 80 (Kamal), and moves Puma to 3001 if they would collide.
 
 ## Kamal (`config/deploy.yml`)
 
@@ -68,7 +68,14 @@ production:
 - `RESEND_API_KEY`
 - `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ACCESS_KEY_ID`, `CLOUDFLARE_SECRET_ACCESS_KEY`, `CLOUDFLARE_BUCKET`
 - `RAILS_MAX_THREADS`, `WEB_CONCURRENCY`, `JOB_CONCURRENCY` as needed
-- `SOLID_QUEUE_IN_PUMA=true`
+- `SOLID_QUEUE_IN_PUMA=true` — **must be set in Railway variables too**; `config/deploy.yml` is Kamal-only. Without it no jobs run (mailers, geocoding, image variant preprocessing).
+
+## Railway performance checklist
+
+- `DATABASE_URL` should use the **private** network host (`postgres.railway.internal`, via the `${{Postgres.DATABASE_URL}}` reference), not the public `*.proxy.rlwy.net` TCP proxy — the public proxy adds 20–100 ms to every query.
+- Keep the app and Postgres in the **same region**, close to customers (EU).
+- Keep **App Sleeping off** — a cold start boots Rails four times in `bin/docker-entrypoint`.
+- Check `Completed 200 OK in …ms (ActiveRecord: …ms)` in logs: high ActiveRecord time with few queries means network latency, not missing indexes.
 
 ## Health check
 
