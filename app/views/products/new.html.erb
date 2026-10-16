@@ -28,10 +28,8 @@
       </div>
 
       <div class="field">
-        <label>
-          <%= form.check_box :hot %>
-          Hot tag (shown on storefront)
-        </label>
+        <%= form.label :tier, "Tier (badge on storefront cards)" %>
+        <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] } %>
       </div>
     </div>
 

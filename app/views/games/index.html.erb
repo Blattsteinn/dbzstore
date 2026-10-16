@@ -1,47 +1,100 @@
 
-
 <% content_for :head do %>
-  <%= stylesheet_link_tag "games", "banner" %>
+  <%= stylesheet_link_tag "games" %>
 <% end %>
 
 <% content_for(:title) { "Account Rift — Buy Game Accounts & Items" } %>
 <% content_for(:meta_description) { "Buy game accounts and in-game items instantly at Account Rift. Secure Stripe checkout, fast email delivery, and real customer support." } %>
 
-<div id="games-index-page">
+<div id="games-index-page" class="ev-page">
 
-  <div id="games-banner">
-    <div class="banner-overlay">
-      <h1 class="banner-title">Account Rift</h1>
-      <p class="banner-subtitle">Premium game accounts — safe, fast, and trusted by thousands of gamers worldwide.</p>
-      <p class="banner-discord">Discord / Instagram: @dokkanarnis</p>
-    </div>
-  </div>
+  <%# HeroBanner variant="select": the games as a character-select roster %>
+  <section class="ev-hero ev-hero--select">
+    <div class="ev-hero-sky" aria-hidden="true"></div>
 
-  <% if @games.any? %>
-    <div class="games-section-header">
-      <h2>Choose Your Game</h2>
-      <p>Select a game to browse available accounts</p>
-    </div>
-    <div id="games-container">
-      <% @games.each do |game| %>
-        <%= link_to game_products_path(game.name), class: "game-card" do %>
-          <div class="game-card-image">
-            <%= image_tag "#{game.name}.jpg", alt: game.official_name, onerror: "this.style.display='none'", loading: "lazy"  %>
-          </div>
-          <span class="game-card-name"><%= game.official_name %></span>
-          <span class="game-card-hint">Browse Accounts →</span>
+    <div class="ev-hero-text">
+      <span class="ev-eyebrow">Select your game</span>
+      <h1>Account Rift</h1>
+      <p>Premium game accounts — safe, fast, and trusted by thousands of gamers worldwide.</p>
+      <div class="ev-hero-cta">
+        <% if @games.any? %>
+          <%= link_to "Browse accounts", game_products_path(@games.first.name), class: "ev-btn ev-btn--primary" %>
         <% end %>
-
-      <% end %>
+        <span class="ev-handle">Discord / Instagram: @dokkanarnis</span>
+      </div>
     </div>
-  <% else %>
-    <div id="games-container">
+
+    <% if @games.any? %>
+      <nav class="ev-roster" aria-label="Games">
+        <% @games.first(3).each do |game| %>
+          <%= link_to game_products_path(game.name), class: "ev-slot" do %>
+            <%= game_image_tag(game, sizes: "(max-width: 760px) 33vw, 200px", alt: "", loading: "lazy") %>
+            <b><%= game.official_name %></b>
+            <small><%= pluralize(@product_counts.fetch(game.name, 0), "account") %></small>
+          <% end %>
+        <% end %>
+        <% (3 - @games.size).clamp(0, 1).times do %>
+          <div class="ev-slot is-locked" aria-hidden="true">
+            <b>More games</b>
+            <small>Coming soon</small>
+          </div>
+        <% end %>
+      </nav>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="choose-game-heading">
+    <div class="ev-section-head">
+      <div>
+        <h2 id="choose-game-heading">Choose your game</h2>
+        <p>Select a game to browse available accounts.</p>
+      </div>
+    </div>
+
+    <% if @games.any? %>
+      <div id="games-container">
+        <% @games.each do |game| %>
+          <% count = @product_counts.fetch(game.name, 0) %>
+          <%= link_to game_products_path(game.name), class: "game-card ev-tile" do %>
+            <div class="ev-tile-art">
+              <%= game_image_tag(game, sizes: "(max-width: 900px) 100vw, 400px",
+                    alt: game.official_name, class: "ev-art-img", loading: "lazy") ||
+                  tag.div(class: "ev-art-ph", aria: { hidden: true }) %>
+            </div>
+            <span class="ev-tile-name"><%= game.official_name %></span>
+            <span class="ev-tile-meta">
+              <span class="ev-dot<%= " ev-dot--off" if count.zero? %>" aria-hidden="true"></span>
+              <b><%= count %></b> <%= count == 1 ? "account" : "accounts" %> available
+            </span>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
       <div class="empty-state">
-        <p class="empty-state-icon">🎮</p>
         <p class="empty-state-text">No games available yet</p>
         <p class="empty-state-hint">Check back soon — new games are on the way!</p>
       </div>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="how-it-works-heading">
+    <div class="ev-section-head">
+      <h2 id="how-it-works-heading">How it works</h2>
     </div>
-  <% end %>
+    <ol class="games-steps">
+      <li>
+        <i>01</i>
+        <p><b>Pick an account</b><span>Check what's inside each account card.</span></p>
+      </li>
+      <li>
+        <i>02</i>
+        <p><b>Buy</b><span>Pay securely with Stripe — no sign-up needed.</span></p>
+      </li>
+      <li>
+        <i>03</i>
+        <p><b>Get your login</b><span>Receive the account details and setup steps by email.</span></p>
+      </li>
+    </ol>
+  </section>
 
 </div>

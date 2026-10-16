@@ -1,58 +1,136 @@
 
-
 <% content_for :head do %>
-  <%= stylesheet_link_tag "product/product_index", "banner" %>
+  <%= stylesheet_link_tag "product/product_index" %>
 <% end %>
 
 <% content_for(:title) { "#{@game.official_name} Accounts — Account Rift" } %>
 <% content_for(:meta_description) { "Buy #{@game.official_name} accounts and in-game items at Account Rift. Instant email delivery, secure Stripe checkout, and support before and after your order." } %>
 
-<div id="product-index-page">
+<% lowest_price = @all_products.flat_map { |product| product.variants.filter_map(&:price) }.min %>
 
-  <div id="games-banner">
-    <div class="banner-overlay">
-      <h1 class="banner-title"><%= @game.official_name %> accounts </h1>
-      <p class="banner-discord">Instagram / Discord: @dokkanarnis</p>
+<div id="product-index-page" class="ev-page">
+
+  <nav class="ev-crumb" aria-label="Breadcrumb">
+    <%= link_to "Games", games_path %> / <%= @game.official_name %>
+  </nav>
+
+  <%# HeroBanner variant="hud" %>
+  <section class="ev-hero ev-hero--hud">
+    <div class="ev-hero-sky" aria-hidden="true"></div>
+    <span class="ev-br ev-br--tl" aria-hidden="true"></span>
+    <span class="ev-br ev-br--tr" aria-hidden="true"></span>
+    <span class="ev-br ev-br--bl" aria-hidden="true"></span>
+    <span class="ev-br ev-br--br" aria-hidden="true"></span>
+
+    <div class="ev-hud-top">
+      <span><i aria-hidden="true">● </i><%= pluralize(@all_products.size, "account") %> available</span>
     </div>
-  </div>
 
-  <% if @products.empty? %>
-    <div class="empty-state">
-      <p class="empty-state-icon">📭</p>
-      <p class="empty-state-text">No products found</p>
-      <% if params[:product_name].present? %>
-      
-        <p class="empty-state-hint">Try a different search term or <%= link_to "browse all products", 
-        game_products_path(@game.name) %></p>
-
-      <% else %>
-        <p class="empty-state-hint">Check back soon — new products are on the way!</p>
-      <% end %>
-    </div>
-  <% end %>
-
-  <div id="product-container">
-    <% @products.each do |product| %>
-      <%= link_to game_product_path(@game.name, product), class: "product-box" do %>
-
-        <div class="product-box-img">
-          <%= image_tag product.thumbnail, class: "product-box-img-img", alt: product.title, loading: "lazy" if product.primary_image %>
-          <% if product.hot? %>
-            <span class="hot-tag">Popular</span>
+    <div class="ev-hud-body">
+      <div class="ev-hero-text">
+        <h1><%= @game.official_name %> accounts</h1>
+        <p>Skip the grind. Ready-to-play accounts, delivered by email.</p>
+        <div class="ev-hero-cta">
+          <% if @all_products.any? %>
+            <a href="#accounts" class="ev-btn ev-btn--primary">Choose an account</a>
           <% end %>
+          <% if lowest_price %>
+            <span class="ev-stat"><b>from <%= euro(lowest_price) %></b></span>
+          <% end %>
+          <span class="ev-handle">Instagram / Discord: @dokkanarnis</span>
         </div>
+      </div>
 
-        <div class="product-box-body">
-          <p class="product-title"><%= product.title %></p>
+      <div class="ev-mission">
+        <h2>How it works <span>3 steps</span></h2>
+        <ol>
+          <li class="ev-obj is-done"><i aria-hidden="true"></i><span>Pick an account</span></li>
+          <li class="ev-obj"><i aria-hidden="true"></i><span>Buy — no sign-up needed</span></li>
+          <li class="ev-obj"><i aria-hidden="true"></i><span>Receive your login by email</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
 
-          <div class="product-box-footer">
-            <p class="product-price"><%= convert_from_cents(product.variants.minimum(:price)) %> EUR</p>
-          </div>
-        </div>
+  <section id="accounts" aria-labelledby="accounts-heading">
+    <div class="ev-section-head">
+      <div>
+        <h2 id="accounts-heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
+        <p><%= pluralize(@products.size, "account") %></p>
+      </div>
 
+      <% if @tier_counts.size > 1 || @tier %>
+        <nav class="ev-filters" aria-label="Filter by tier">
+          <%= link_to "All", game_products_path(@game.name, anchor: "accounts"),
+                class: ["ev-chip", ("is-active" unless @tier)], "aria-current": (@tier ? nil : "page") %>
+          <% Product::TIERS.reverse_each do |tier| %>
+            <% next unless @tier_counts[tier] %>
+            <%= link_to tier.capitalize, game_products_path(@game.name, tier: tier, anchor: "accounts"),
+                  class: ["ev-chip", ("is-active" if @tier == tier)], "aria-current": (@tier == tier ? "page" : nil) %>
+          <% end %>
+        </nav>
       <% end %>
+    </div>
 
+    <% if @products.empty? %>
+      <div class="empty-state">
+        <% if @tier %>
+          <p class="empty-state-text">No <%= @tier %> accounts right now</p>
+          <p class="empty-state-hint"><%= link_to "Show all accounts", game_products_path(@game.name, anchor: "accounts") %></p>
+        <% else %>
+          <p class="empty-state-text">No accounts yet</p>
+          <p class="empty-state-hint">Check back soon — new accounts are on the way!</p>
+        <% end %>
+      </div>
+    <% else %>
+      <div id="product-container">
+        <% @products.each do |product| %>
+          <% sold_out = sold_out?(product) %>
+          <%# AccountCard plain: neutral frame, tier shown by the badge; epic gets the gold BUY %>
+          <%= link_to game_product_path(@game.name, product),
+                class: ["product-box", "ev-card", "ev-card--#{product.tier}", "ev-card--plain", ("is-sold-out" if sold_out)] do %>
+            <div class="ev-card-art">
+              <% if product.primary_image %>
+                <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title, loading: "lazy",
+                      srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
+                      sizes: "(max-width: 420px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
+              <% else %>
+                <div class="ev-art-ph" aria-hidden="true"></div>
+              <% end %>
+              <div class="ev-card-tags"><%= rarity_badge(product.tier) %></div>
+            </div>
+
+            <div class="ev-card-body">
+              <h3 class="ev-card-title"><%= product.title %></h3>
+
+              <% chips = stat_tags(product, limit: 3) %>
+              <% if chips.any? %>
+                <div class="ev-card-stats">
+                  <% chips.each do |product_tag| %>
+                    <%= stat_chip(product_tag) %>
+                  <% end %>
+                </div>
+              <% end %>
+
+              <div class="ev-card-foot">
+                <div class="ev-price">
+                  <% prices = product.variants.filter_map(&:price) %>
+                  <% if prices.any? %>
+                    <% if prices.uniq.size > 1 %><small>from</small><% end %>
+                    <span><%= euro(prices.min) %></span>
+                  <% end %>
+                </div>
+                <% if sold_out %>
+                  <span class="ev-btn ev-btn--sm is-disabled">Sold out</span>
+                <% else %>
+                  <span class="ev-btn ev-btn--sm<%= " ev-btn--primary" if product.epic? %>">Buy</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
     <% end %>
-  </div>
+  </section>
 
 </div>

@@ -23,7 +23,7 @@
     <% if admin_page? %>
       <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <% else %>
-      <%= stylesheet_link_tag "reset", "application", "nav", "fonts",
+      <%= stylesheet_link_tag "reset", "design_system", "application", "nav", "fonts",
                               "data-turbo-track": "reload" %>
     <% end %>
     <%= javascript_importmap_tags %>
@@ -94,12 +94,12 @@
 
     <footer class="site-footer">
       <span>&copy; <%= Time.current.year %> Account Rift</span>
-      <%= link_to "Games", games_path %>
-      <%= link_to "FAQ", faqs_path %>
-      <%= link_to "Support", new_support_message_path %>
-      <%= link_to "Delivery", instructions_path %>
-      <%= link_to "Terms of Service", tos_path %>
-      <%= link_to "Privacy Policy", privacy_path %>
+      <%= link_to "Games", games_path, class: ("is-active" if nav_active?("games")) %>
+      <%= link_to "FAQ", faqs_path, class: ("is-active" if nav_active?("faqs")) %>
+      <%= link_to "Support", new_support_message_path, class: ("is-active" if nav_active?("support_messages")) %>
+      <%= link_to "Delivery", instructions_path, class: ("is-active" if nav_active?("instructions")) %>
+      <%= link_to "Terms of Service", tos_path, class: ("is-active" if nav_active?("tos")) %>
+      <%= link_to "Privacy Policy", privacy_path, class: ("is-active" if nav_active?("privacy")) %>
     </footer>
   </body>
 </html>

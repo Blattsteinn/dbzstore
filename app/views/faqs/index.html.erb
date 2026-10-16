@@ -5,21 +5,37 @@
 <% content_for(:title) { "Frequently Asked Questions — Account Rift" } %>
 <% content_for(:meta_description) { "Answers to common questions about ordering, delivery, refunds, and support at Account Rift." } %>
 
-<div class="faq">
+<div class="faq ev-page ev-page--narrow">
   <div class="faq-header">
+    <span class="ev-eyebrow">Help</span>
     <h1>Frequently Asked Questions</h1>
+    <p>Quick answers about buying, delivery and payments.</p>
   </div>
 
   <% if @faqs.any? %>
-    <% @faqs.each do |faq| %>
-      <details class="card faq-item">
-        <summary><%= faq.question %></summary>
-        <div class="faq-answer"><%= faq.answer %></div>
-      </details>
-    <% end %>
+    <%# FaqList: numbered accordion; `name` makes it one-open-at-a-time without JS %>
+    <div class="ev-faq">
+      <% @faqs.each_with_index do |faq, index| %>
+        <details class="faq-item ev-faq-item" name="faq" <%= "open" if index.zero? %>>
+          <summary class="ev-faq-q">
+            <span class="ev-faq-text"><%= faq.question %></span>
+            <span class="ev-faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer ev-faq-a"><%= faq.answer %></div>
+        </details>
+      <% end %>
+    </div>
   <% else %>
     <p class="faq-empty">No FAQs available yet.</p>
   <% end %>
+
+  <div class="faq-help">
+    <div>
+      <b>Still stuck?</b>
+      <span>Message us with the email you used at checkout, or <%= link_to "open a support request", new_support_message_path %>.</span>
+    </div>
+    <span class="ev-handle">Discord / Instagram: @dokkanarnis</span>
+  </div>
 
   <% if current_user&.admin? %>
     <%= link_to "Manage FAQs (Admin) →", dashboard_faqs_path, class: "faq-admin-link" %>

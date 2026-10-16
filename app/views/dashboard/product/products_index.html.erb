@@ -38,6 +38,7 @@
             <tr>
               <th>Product</th>
               <th>Visibility</th>
+              <th>Tier</th>
               <th>Price</th>
               <th>Stock</th>
               <th>Priority</th>
@@ -58,6 +59,9 @@
                   <span class="status-vis status-vis-<%= live ? 'live' : 'hidden' %>">
                     <%= live ? "Live" : "Hidden" %>
                   </span>
+                </td>
+                <td>
+                  <span class="status-tier status-tier-<%= product.tier %>"><%= product.tier.capitalize %></span>
                 </td>
                 <td class="mono nowrap"><%= product.variants.filter_map(&:price).min&.then { |p| convert_from_cents(p) } || "—" %> €</td>
                 <td class="mono"><%= product.variants.sum(&:stock) %></td>

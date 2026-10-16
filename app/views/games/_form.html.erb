@@ -1,0 +1,47 @@
+<%= form_with model: game, class: "game-form" do |form| %>
+  <% if game.errors.any? %>
+    <div class="game-form-errors" role="alert">
+      <% game.errors.full_messages.each do |message| %>
+        <p><%= message %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="dashboard-card">
+    <div class="card-body game-form-body">
+      <div class="game-form-field">
+        <%= form.label :official_name, "Display name" %>
+        <%= form.text_field :official_name, required: true, placeholder: "e.g. DBZ Dokkan Battle", class: "form-input" %>
+      </div>
+
+      <div class="game-form-field">
+        <%= form.label :name, "URL slug" %>
+        <%= form.text_field :name, required: true, placeholder: "e.g. dokkan", pattern: "[a-z0-9]+(-[a-z0-9]+)*", class: "form-input" %>
+        <small class="text-muted">
+          Lowercase letters, digits and dashes. Used in the store URL (<code>/slug/products</code>).
+          <% if game.persisted? %>Changing it moves this game's products and discount codes to the new slug; old links stop working.<% end %>
+        </small>
+      </div>
+
+      <div class="game-form-field">
+        <%= form.label :image, "Cover image" %>
+        <% if game.image.attached? && game.image.attachment.persisted? %>
+          <%= image_tag game_image_path(game), alt: "", class: "game-form-preview" %>
+          <label class="game-form-check">
+            <%= check_box_tag "game[remove_image]", "1", false %> Remove image
+          </label>
+        <% elsif game.persisted? && (fallback = game_image_path(game)) %>
+          <%= image_tag fallback, alt: "", class: "game-form-preview" %>
+          <small class="text-muted">Currently using the built-in <code><%= game.name %>.jpg</code>. Upload an image to replace it.</small>
+        <% end %>
+        <%= form.file_field :image, accept: Game::IMAGE_TYPES.join(","), class: "form-input" %>
+        <small class="text-muted">PNG, JPEG, WebP or GIF. Shown on the games page; landscape around 16:9 works best.</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-form-actions">
+    <%= link_to "Cancel", dashboard_games_path, class: "btn-sm" %>
+    <%= form.submit game.persisted? ? "Save game" : "Create game", class: "btn-primary" %>
+  </div>
+<% end %>

@@ -13,7 +13,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
   PNG_1PX = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 
   setup do
-    Game.find_or_create_by!(name: "dokkan")
+    Game.find_or_create_by!(name: "dokkan") { |game| game.official_name = "DBZ Dokkan Battle" }
     @product = Product.create!(
       title: "Test Product",
       deliverables: "static_value",
@@ -39,21 +39,85 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.product-box", 1
   end
 
-  test "hot products render the hot tag on the index" do
-    Product.create!(title: "Hot Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "Account", payment_type: "stripe", hot: true)
+  test "index cards show the product's tier badge" do
+    Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
+                    deliverables: "Account", payment_type: "stripe", tier: "epic")
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
-    assert_select ".hot-tag", 1
+    assert_select "a.product-box.ev-card--epic .ev-rarity--epic", text: "Epic"
+    assert_select "a.product-box.ev-card--common .ev-rarity--common", text: "Common"
   end
 
-  test "non-hot products do not render the hot tag" do
+  test "only epic cards get the gold BUY button" do
+    Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
+                    deliverables: "Account", payment_type: "stripe", tier: "epic")
+
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
+    assert_select "a.product-box.ev-card--epic .ev-btn--primary", 1
+    assert_select "a.product-box.ev-card--common .ev-btn--primary", 0
+  end
+
+  test "index filters products by tier" do
+    Product.create!(title: "Rare Product", visibility: "live", game_name: "dokkan",
+                    deliverables: "Account", payment_type: "stripe", tier: "rare")
+
+    get game_products_url("dokkan", tier: "rare"), headers: { "User-Agent" => BROWSER_UA }
+
     assert_response :ok
-    assert_select ".hot-tag", 0
+    assert_select "a.product-box", 1
+    assert_select "a.product-box .ev-card-title", text: "Rare Product"
+    assert_select ".ev-filters .ev-chip.is-active", text: "Rare"
+  end
+
+  test "an unknown tier filter shows every product" do
+    Product.create!(title: "Rare Product", visibility: "live", game_name: "dokkan",
+                    deliverables: "Account", payment_type: "stripe", tier: "rare")
+
+    get game_products_url("dokkan", tier: "legendary"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select "a.product-box", 2
+  end
+
+  test "index cards show the product's tags as stat chips" do
+    game = Game.find_by!(name: "dokkan")
+    @product.tags << Tag.create!(game: game, name: "14,000 stones")
+    @product.tags << Tag.create!(game: game, name: "10 LRs")
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select "a.product-box .ev-stat", 2
+    assert_select "a.product-box .ev-stat.ev-stat--stone b", text: "14,000"
+    assert_select "a.product-box .ev-stat:not(.ev-stat--stone) b", text: "10"
+  end
+
+  test "tags without a leading count render as label text, not a number" do
+    @product.tags << Tag.create!(game: Game.find_by!(name: "dokkan"), name: "Global account")
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select "a.product-box .ev-stat span", text: "Global account"
+    assert_select "a.product-box .ev-stat b", 0
+  end
+
+  test "index shows the lowest variant price with a from label when prices differ" do
+    @product.variants.create!(title: "iOS", price: 4499, stock: 1)
+    @product.variants.create!(title: "Android", price: 3999, stock: 1)
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select "a.product-box .ev-price small", text: "from"
+    assert_select "a.product-box .ev-price span", text: "€39.99"
+  end
+
+  test "products default to the common tier and reject unknown tiers" do
+    assert_equal "common", @product.tier
+
+    @product.tier = "legendary"
+    assert_not @product.valid?
   end
 
   test "storefront pages ship only storefront CSS and self-hosted fonts" do
@@ -74,6 +138,39 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match %r{srcset="[^"]*600w, [^"]*1200w"}, response.body
+  end
+
+  test "index cards ship a 600w/1200w srcset" do
+    attach_image(@product)
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".ev-card-art img[srcset*='600w'][srcset*='1200w'][sizes]"
+  end
+
+  test "product image variants are webp with metadata stripped" do
+    pi = attach_image(@product)
+
+    [pi.thumbnail, pi.display, pi.hero].each do |variant|
+      assert_equal "webp", variant.variation.format.to_s
+      assert_equal true, variant.variation.transformations.dig(:saver, :strip)
+    end
+  end
+
+  test "editor accepts webp uploads and rejects non-images" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    get edit_product_url(@product)
+    assert_select "input[type=file][accept*='image/webp']"
+
+    patch product_url(@product), params: { product: { product_images_attributes: {
+      "0" => { image: fixture_file_upload("not_an_image.txt", "text/plain"), priority: 1 }
+    } } }
+
+    assert_response :unprocessable_entity
+    assert_match /must be a PNG, JPEG, WebP or GIF/, flash[:fail_edit]
+    assert_equal 0, @product.product_images.count
   end
 
   test "show renders the carousel when a product has multiple images" do
@@ -111,6 +208,43 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form.hero-purchase-form input[type=radio][name=variant_id][value='#{available.id}']:not([checked])"
     assert_select "form.hero-purchase-form input[type=radio][name=variant_id][value='#{sold_out.id}'][disabled]"
     assert_select "form.hero-purchase-form .hero-variant-summary [data-variant-picker-target=title]", text: "Select variant"
+  end
+
+  test "show renders the tier badge and tag chips in the banner" do
+    @product.update!(tier: "rare")
+    @product.tags << Tag.create!(game: Game.find_by!(name: "dokkan"), name: "10 LRs")
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".pp-banner .ev-rarity--rare", text: "Rare"
+    assert_select ".pp-banner .ev-stat b", text: "10"
+    assert_select "h1", 1
+  end
+
+  test "show renders description headings demoted one level, as spec-sheet rows" do
+    @product.localized_descriptions.create!(language: Language.find_or_create_by!(name: "en", full_name: "English"),
+                                            description: "# Account includes\n- 14,000 stones\n\n**Cards:**\n\n- LR Goku")
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select "#en.hero-desc-body h2", text: "Account includes"
+    assert_select "#en.hero-desc-body h2 + ul li", text: "14,000 stones"
+    assert_select "#en.hero-desc-body p.md-h strong", text: "Cards:"
+    assert_select "#en.hero-desc-body li", text: "LR Goku"
+    assert_no_match %r{<hh\d}, response.body
+  end
+
+  test "admin can set a product's tier from the editor" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    get edit_product_url(@product)
+    assert_select "select[name='product[tier]'] option[value=epic]"
+
+    patch product_url(@product), params: { product: { tier: "epic" } }
+
+    assert_redirected_to dashboard_products_path
+    assert_equal "epic", @product.reload.tier
   end
 
   test "admin dashboard ships dashboard.css" do

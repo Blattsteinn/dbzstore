@@ -31,7 +31,7 @@
             </span>
             <span class="hero-variant-pricing">
               <span class="hero-variant-price-row">
-                <span class="hero-variant-price"><%= convert_from_cents(variant.price) %>€</span>
+                <span class="hero-variant-price"><%= euro(variant.price) %></span>
                 <span class="hero-variant-price-discounted" hidden></span>
               </span>
               <% if out_of_stock %>
@@ -53,27 +53,19 @@
     <%= form.label :discord, "Instagram / Discord (optional)" %>
     <%= form.text_field :discord, placeholder: "username" %>
 
-    <div class="hero-payment-badges">
-        <span class="hero-payment-label">Supported methods:</span>
-        <span class="payment-badge">
-            <%= image_tag 'visa.png', alt: 'Visa', loading: "lazy", class: 'payment-logo--paypal-pay' %>
-        </span>
-        <span class="payment-badge">
-            <%= image_tag 'mastercard.png', alt: 'Mastercard', loading: "lazy" %>
-        </span>
-        <span class="payment-badge">
-            <%= image_tag 'paypal.png', alt: 'PayPal', loading: "lazy",  class: 'payment-logo--paypal-pay' %>
-        </span>
-        <span class="payment-badge">
-            <%= image_tag 'apple-pay.png', alt: 'Apple Pay', class: 'payment-logo--apple-pay', loading: "lazy" %>
-        </span>
-        <span class="payment-badge">
-            <%= image_tag 'google-pay.png', alt: 'Google Pay', class: 'payment-logo--google-pay', loading: "lazy" %>
-        </span>
+    <div class="ev-pay">
+        <span class="ev-pay-label">Supported methods</span>
+        <ul class="ev-pay-list">
+            <li class="ev-pay-tile"><%= image_tag 'visa.png', alt: 'Visa', loading: "lazy" %></li>
+            <li class="ev-pay-tile"><%= image_tag 'mastercard.png', alt: 'Mastercard', loading: "lazy" %></li>
+            <li class="ev-pay-tile"><%= image_tag 'paypal.png', alt: 'PayPal', loading: "lazy" %></li>
+            <li class="ev-pay-tile"><%= image_tag 'apple-pay.png', alt: 'Apple Pay', loading: "lazy" %></li>
+            <li class="ev-pay-tile"><%= image_tag 'google-pay.png', alt: 'Google Pay', loading: "lazy" %></li>
+        </ul>
     </div>
 
-    <%= button_tag type: 'submit', class: 'hero-checkout-btn' do %>
-    Continue to secure payment
+    <%= button_tag type: 'submit', class: 'hero-checkout-btn ev-btn ev-btn--primary ev-btn--block' do %>
+    Buy now
     <% end %>
 
     <p class="hero-payment-methods">
