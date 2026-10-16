@@ -438,6 +438,42 @@
   border-color: rgba(239, 68, 68, 0.5);
 }
 
+/* ── Tags ── */
+.edit-v2-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-v2-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #333;
+  font-size: 13px;
+  color: #ccc;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.edit-v2-tag:has(input:checked) {
+  border-color: rgba(129, 140, 248, 0.6);
+  background: rgba(99, 102, 241, 0.12);
+  color: #e0e7ff;
+}
+
+.edit-v2-tag input[type="checkbox"] {
+  accent-color: #6366f1;
+}
+
+.edit-v2-hint {
+  font-size: 12px;
+  color: #777;
+  margin: 10px 0 0;
+}
+
 /* ── Responsive ── */
 @media (max-width: 860px) {
   .edit-v2 { flex-direction: column; }

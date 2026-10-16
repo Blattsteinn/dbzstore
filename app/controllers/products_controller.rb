@@ -47,7 +47,7 @@ class ProductsController < ApplicationController
     end
 
     def edit
-        @product = Product.includes(:variants, product_images: :image_attachment).find(params[:id])
+        @product = Product.includes(:variants, :product_tags, product_images: :image_attachment).find(params[:id])
         @languages = Language.all
     end
 
@@ -94,12 +94,12 @@ class ProductsController < ApplicationController
 
 
     def duplicate_product
-        @original_p = Product.includes(:variants, :localized_descriptions).find(params[:id])
+        @original_p = Product.includes(:variants, :localized_descriptions, :product_tags).find(params[:id])
         @original_v = @original_p.variants
         @original_d = @original_p.localized_descriptions
 
         @product = Product.create!(@original_p.attributes.except("id","created_at","updated_at"))
-        @product.update!(title: @product.title + " Copy")
+        @product.update!(title: @product.title + " Copy", tag_ids: @original_p.product_tags.map(&:tag_id))
 
         @original_v.each do |variant|
             v = Variant.create!(variant.attributes.except("id", "created_at","updated_at"))
@@ -153,7 +153,8 @@ class ProductsController < ApplicationController
         params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :hot,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
-        variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id]]
+        variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id]],
+        tag_ids: []
         ])
     end
 

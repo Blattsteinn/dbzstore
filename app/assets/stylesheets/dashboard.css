@@ -1188,3 +1188,25 @@
     columns: 1;
   }
 }
+/* ---------- Tags (products dashboard) ---------- */
+.tags-card {
+  margin-top: 1.5rem;
+}
+
+.tag-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tag-chip {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  background: rgba(99, 102, 241, 0.1);
+  color: #c7d2fe;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

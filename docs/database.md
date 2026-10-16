@@ -9,6 +9,9 @@ erDiagram
     GAMES ||--o{ PRODUCTS : "by game_name string"
     PRODUCTS ||--o{ VARIANTS : ""
     PRODUCTS ||--o{ PRODUCT_IMAGES : ""
+    GAMES ||--o{ TAGS : "game_id FK, destroy"
+    PRODUCTS ||--o{ PRODUCT_TAGS : "destroy"
+    TAGS ||--o{ PRODUCT_TAGS : "destroy"
     PRODUCTS ||--o{ LOCALIZED_DESCRIPTIONS : ""
     LANGUAGES ||--o{ LOCALIZED_DESCRIPTIONS : ""
     PRODUCTS ||--o{ ORDER_ITEMS : "nullify"
@@ -28,6 +31,7 @@ erDiagram
     PRODUCTS { integer priority }
     PRODUCTS { string payment_type "single_payment" }
     PRODUCTS { string deliverables "static_value" }
+    TAGS { string name "unique per game" }
     VARIANTS { string title }
     VARIANTS { integer price "cents" }
     VARIANTS { integer stock }
@@ -70,6 +74,10 @@ erDiagram
 - `products.visibility`: `"live"` (shown on storefront) or `"hidden"` (admin only). Toggled via `ProductsController#product_visibility`.
 - `products.priority` — storefront sort order (asc).
 - `variants.price` (cents) + `variants.stock`; stock is decremented in the Stripe webhook on payment.
+
+### `tags` / `product_tags`
+- `tags` — per-game labels (e.g. "14,000 stones", "144 Z-medals", "10 LRs"). `game_id` is a real FK (unlike `products.game_name`); `name` unique per game (unique index on `[game_id, name]`, case-insensitive check in the model). Created/deleted from the Tags card on the products dashboard.
+- `product_tags` — join table (`product_id`, `tag_id`, unique together). Set via `tag_ids` checkboxes in the product editor, which only offers the product's game's tags; changing a product's game drops tags from the old game. **Not rendered on the storefront yet.**
 
 ### `discounts`
 - `amount` = number of codes to issue; `remaining` = still-redeemable count. `DiscountsController#create` sets `remaining = amount`.

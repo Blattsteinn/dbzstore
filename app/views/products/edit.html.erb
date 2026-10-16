@@ -61,6 +61,29 @@
 
       </div>
 
+      <%# ── Tags ── %>
+      <div class="edit-v2-section">
+        <div class="edit-v2-section-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Tags
+        </div>
+
+        <% available_tags = @product.available_tags %>
+        <% if available_tags.any? %>
+          <div class="edit-v2-tags">
+            <%= form.collection_check_boxes :tag_ids, available_tags, :id, :name do |b| %>
+              <%= b.label(class: "edit-v2-tag") { b.check_box + b.text } %>
+            <% end %>
+          </div>
+          <p class="edit-v2-hint">Changing the game removes tags that belong to the old game.</p>
+        <% else %>
+          <p class="edit-v2-hint">
+            No tags for this game yet —
+            <%= link_to "create some on the products dashboard", dashboard_products_path(game_name: @product.game_name.to_s) %>.
+          </p>
+        <% end %>
+      </div>
+
       <%# ── Localized descriptions ── %>
       <div class="edit-v2-section edit-v2-languages is-collapsed" data-controller="collapse">
         <div class="edit-v2-section-header edit-v2-languages-header" data-collapse-target="header" data-action="click->collapse#toggle" role="button" tabindex="0" aria-expanded="false">
