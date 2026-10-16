@@ -89,7 +89,7 @@
       </div>
 
       <div id="product-container">
-        <% @all_products.each do |product| %>
+        <% @all_products.each_with_index do |product, index| %>
           <% sold_out = sold_out?(product) %>
           <%# AccountCard plain: neutral frame, tier shown by the badge; BUY is always gold %>
           <%= link_to game_product_path(@game.name, product),
@@ -98,7 +98,9 @@
                 data: { tier_filter_target: "card", tier: product.tier } do %>
             <div class="ev-card-art">
               <% if product.primary_image %>
-                <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title, loading: "lazy",
+                <%# First row is above the fold: load it eagerly so the LCP image isn't deferred. %>
+                <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title,
+                      loading: (index < 4 ? "eager" : "lazy"), fetchpriority: ("high" if index.zero?),
                       srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
                       sizes: "(max-width: 420px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
               <% else %>

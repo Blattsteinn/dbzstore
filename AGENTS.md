@@ -115,6 +115,8 @@ Storefront (userless)          Admin (Devise + admin flag)
 
 ### Frontend (`app/javascript/controllers/` — Stimulus, importmap)
 
+Controllers are **lazy-loaded** (`lazyLoadControllersFrom` in `controllers/index.js`; `pin_all_from … preload: false` in `config/importmap.rb`): each is fetched only when its `data-controller` appears, so storefront pages don't download admin JS (2026-10-16, PageSpeed "unused JavaScript"). Explicit `pin "controllers/<x>", preload: true` lines are overridden by `pin_all_from` — only `controllers/index` stays preloaded.
+
 | Controller | Purpose |
 |---|---|
 | `checkout_form_controller.js` | Purchase form submit → shows `#stripe-loading-overlay`, honors HTML5 validation |
@@ -163,6 +165,7 @@ Full diagrams + detail in [`docs/flows.md`](docs/flows.md). Short version:
 14. **Two distinct Ahoy view events**: products `index` tracks `"Viewed products"` (plural) and products `show` tracks `"Viewed product"` (singular, properties `product`/`title`/`game`). The dashboard overview "Product Views" stats and the `/dashboard/analytics` Product views section count the singular event only. Every request records a view (no `stale?` 304 short-circuit since 2026-08-23).
 13. **Game scoping is by `game_name` string on products**, not an association. Exception: `tags.game_id` is a real FK to `games`.
 14. **Production hosts**: `accountrift.com`, `*.accountrift.com`, `*.up.railway.app` (see `config/environments/production.rb`).
+15. **Above-the-fold images are not lazy** (2026-10-16, PageSpeed LCP request discovery): the first 4 product cards on `/:game/products` load eagerly with `fetchpriority="high"` on the first, and the games-page hero roster has no `loading="lazy"`. Keep `lazy` for everything below the fold only.
 15. **SEO meta conventions (2026-08-14)**: public views set `content_for(:title)` and `content_for(:meta_description)` (layout falls back to `"Account Rift"` / a default description). Layout has `<html lang="en">` and wraps `yield` in `<main class="site-main">` so the footer sticks to the viewport bottom on short pages (body is a flex column; `.site-main { flex: 1 0 auto }`). Localized product descriptions render through `demote_headings` (products_helper) so product pages keep a single h1 (the product title); the instructions page renders only the selected language, so it has one h1 in that language. `public/sitemap.xml` is **STATIC** — regenerate it when products are added/removed/hidden. `public/llms.txt` and the robots.txt `Sitemap:` line exist; robots.txt disallows `/users`, `/dashboard`, `/orders`, `/stripe`. `@text` in products#show is set but no longer used by the view.
 
 16. **Inline `style="…"` attributes are silently blocked by the app CSP** (`content_security_policy.rb` sets `style_src :self, :https` with a nonce, and nonces do not cover style *attributes*). So `style="overflow-x: auto"` wrappers stop scrolling and `style="width: X%"` bars render flat. Use classes (`.table-scroll`, `.card-body--flush`, `.nowrap`, `.row-action`, `.ef-max-100`, …) or SVG presentation attributes instead. `#dashboard-container` uses `grid-template-columns: 248px minmax(0, 1fr)` so wide tables scroll inside their card instead of blowing out the page.
