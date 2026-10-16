@@ -50,6 +50,23 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_equal 429, response.status
   end
 
+  test "IP throttles key on the visitor behind Railway's proxy, not the proxy" do
+    via_proxy = ->(client) { { "X-Forwarded-For" => "#{client}, 100.64.0.7" } }
+
+    10.times do |i|
+      post user_session_path, params: { user: { email: "user#{i}@example.com", password: "x" } },
+                              headers: via_proxy.("203.0.113.1")
+    end
+    post user_session_path, params: { user: { email: "fresh@example.com", password: "x" } },
+                            headers: via_proxy.("203.0.113.1")
+    assert_equal 429, response.status
+
+    # Same proxy, different visitor: own bucket
+    post user_session_path, params: { user: { email: "other@example.com", password: "x" } },
+                            headers: via_proxy.("198.51.100.2")
+    assert_not_equal 429, response.status
+  end
+
   test "password reset requests are throttled per email after 3 attempts" do
     3.times do
       post user_password_path, params: { user: { email: "admin@example.com" } }

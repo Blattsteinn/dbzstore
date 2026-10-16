@@ -147,7 +147,16 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
     patch discount_url(@discount), params: { discount: { code: "", amount: -1 } }
 
     assert_response :unprocessable_entity
+    assert_select "h1", "Edit Discount"
     assert_equal "WELCOME10", @discount.reload.code
+  end
+
+  test "update rejects a percentage above the cap" do
+    sign_in_as_admin
+    patch discount_url(@discount), params: { discount: { percentage: 150 } }
+
+    assert_response :unprocessable_entity
+    assert_equal 0, @discount.reload.percentage
   end
 
   # ---------------------------------------------------------------

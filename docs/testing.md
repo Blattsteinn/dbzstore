@@ -16,7 +16,7 @@ The full CI gate (also runs tests) is `bin/ci` — see `config/ci.rb`.
 
 - **Only two controller tests are real and comprehensive:**
   - `test/controllers/discounts_controller_test.rb` — admin/user/auth flows, CRUD, `remaining` defaults to `amount`, game-locked creation, invalid params, and `check_discount` validation (public access; `valid` + `percentage` for an available code; `invalid` for unknown, exhausted, **expired**, and **wrong-game** codes).
-  - `test/models/discount_test.rb` — `available?`/`expired?`/`valid_for_game?`, the 3-month `expires_at` default, and `redeem!` refusing an expired code.
+  - `test/models/discount_test.rb` — `available?`/`expired?`/`valid_for_game?`, the 3-month `expires_at` default, `redeem!` (takes one use, refuses expired/exhausted codes) and `release!` (capped at `amount`).
   - `test/controllers/orders_controller_test.rb` — checkout via stubbed Stripe (`Stripe::Checkout::Session.stub` with `minitest/mock`), honeypot, input validation, order + order_item creation, cancel flow, admin status update, and **discount application at checkout**: a valid code applies the discount to the order (`discount_id`/`discount_percentage`) and to the Stripe `unit_amount` (1000 → 800 at 20% off); unknown, missing, exhausted, expired, or wrong-game codes keep the full price.
 - **Everything else is an empty scaffold** (model tests, mailer tests, most controller tests just contain `# test "the truth"` comments). `test/integration/` is empty. There are **no system tests**.
 - **Mailer previews**: `test/mailers/previews/purchase_success_mailer_preview.rb` is functional (uses `Order.joins(:order_items).last`); `to_self_mailer_preview.rb` is empty.
@@ -47,7 +47,7 @@ Requires `minitest/mock` (in the test group of the Gemfile).
 - generate a real signature with `Stripe::Webhook` + a test secret, or
 - stub `Stripe::Webhook.construct_event` to return a fabricated `event` object.
 
-There is currently **no webhook test** — a good candidate to add. Cover: `checkout.session.completed` (stock decrement, `paid`, emails sent, discount redeemed, idempotency) and `checkout.session.expired` (pending order destroyed).
+`test/controllers/stripe_webhooks_controller_test.rb` covers `checkout.session.completed` (stock decrement, `paid`, emails, thank-you code, duplicate events for delivered/refunded orders being no-ops) and `checkout.session.expired` (pending order destroyed, discount use given back). `test/integration/rack_attack_test.rb` covers the throttles (incl. proxy-aware client IP) `test/jobs/` covers `PurgeAbandonedOrdersJob` (25 h cutoff, discount use freed, non-pending untouched) and `PrunePersonalDataJob` (30-day IP masking, IPv6, junk values), and `test/integration/content_security_policy_test.rb` the CSP (`script-src 'self'`, per-request nonce matching the `csp-nonce` meta tag).
 
 ## Known bugs documented by tests
 

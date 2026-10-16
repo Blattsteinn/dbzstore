@@ -13,15 +13,19 @@ class SupportMessagesController < ApplicationController
     
     def new
         @support_message = SupportMessage.new
+        # Read and drop the key so the layout's flash stack doesn't print it
+        @sent = flash[:support_message_sent].present?
+        flash.delete(:support_message_sent)
     end
 
     def create
         @support_message = SupportMessage.new(support_message_params)
-        if params[:support_message][:public_id].present?
-            order = Order.find_by(public_id: params[:support_message][:public_id])
+        if (public_id = params.dig(:support_message, :public_id)).present?
+            order = Order.find_by(public_id: public_id)
             @support_message.order = order if order
         end
         if @support_message.save
+            flash[:support_message_sent] = true
             redirect_to new_support_message_path
         else
             render :new, status: :unprocessable_entity

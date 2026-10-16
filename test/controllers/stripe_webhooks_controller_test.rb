@@ -20,7 +20,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     Struct.new(:type, :data).new("checkout.session.completed", data)
   end
 
-  test "completed checkout marks order paid, decrements stock, redeems discount, enqueues mailers" do
+  test "completed checkout marks order paid, decrements stock, enqueues mailers" do
     Stripe::Webhook.stub :construct_event, completed_event do
       assert_enqueued_emails 2 do
         assert_difference -> { @variant.reload.stock }, -1 do
@@ -31,7 +31,8 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert @order.reload.paid?
-    assert_equal 1, @discount.reload.remaining
+    # The code's use was taken at checkout (OrdersController#set_discount), not here.
+    assert_equal 2, @discount.reload.remaining
 
     # The thank-you code is locked to the purchased game and expires in 3 months.
     generated = Discount.order(:id).last
@@ -51,6 +52,62 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert @order.reload.paid?
     assert_equal 0, @variant.reload.stock
+  end
+
+  test "a duplicate completed event does not re-process an already paid order" do
+    Stripe::Webhook.stub :construct_event, completed_event do
+      post stripe_webhooks_url
+      @order.update!(status: "delivered")
+
+      assert_no_enqueued_emails do
+        assert_no_difference ["Discount.count", -> { @variant.reload.stock }] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_response :success
+    assert_equal "delivered", @order.reload.status
+  end
+
+  test "completed event for a refunded order leaves it refunded" do
+    @order.update!(status: "refunded")
+
+    Stripe::Webhook.stub :construct_event, completed_event do
+      assert_no_enqueued_emails do
+        assert_no_difference ["Discount.count", -> { @variant.reload.stock }] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_equal "refunded", @order.reload.status
+  end
+
+  test "completed checkout without a matching order alerts the owner" do
+    @order.destroy
+    session = Struct.new(:id, :customer_email, :amount_total, :currency).new("cs_webhook_test", "lost@example.com", 900, "eur")
+    event = Struct.new(:type, :data).new("checkout.session.completed", Struct.new(:object).new(session))
+
+    Stripe::Webhook.stub :construct_event, event do
+      assert_enqueued_email_with ToSelfMailer, :unmatched_payment, args: ["cs_webhook_test", "lost@example.com", 900, "eur"] do
+        post stripe_webhooks_url
+      end
+    end
+
+    assert_response :ok
+  end
+
+  test "expired checkout gives the reserved discount use back" do
+    expired = Struct.new(:type, :data).new(
+      "checkout.session.expired",
+      Struct.new(:object).new(Struct.new(:id).new(@order.stripe_session_id)))
+
+    Stripe::Webhook.stub :construct_event, expired do
+      assert_difference -> { @discount.reload.remaining }, 1 do
+        post stripe_webhooks_url
+      end
+    end
   end
 
   test "expired checkout destroys the pending order" do

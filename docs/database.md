@@ -80,7 +80,7 @@ erDiagram
 ### `games`
 - `name` — URL slug and the value stored in `products.game_name` / `discounts.game_name`; validated lowercase `[a-z0-9-]`, unique. Renaming it rewrites those columns (`Game#rename_game_references`). A game with products can't be destroyed.
 - `official_name` — display name (required).
-- `image` — Active Storage attachment (`has_one_attached`, preprocessed webp `:tile` variant, 1200px). Managed from `/dashboard/games`; falls back to `app/assets/images/<name>.jpg`.
+- `image` — Active Storage attachment (`has_one_attached`, preprocessed webp `:thumb` 600px + `:tile` 1200px variants, metadata stripped, served as a srcset). Managed from `/dashboard/games`; falls back to `app/assets/images/<name>.jpg`.
 
 ### `tags` / `product_tags`
 - `tags` — per-game labels (e.g. "14,000 stones", "144 Z-medals", "10 LRs"). `game_id` is a real FK (unlike `products.game_name`); `name` unique per game (unique index on `[game_id, name]`, case-insensitive check in the model). Created/deleted from the Tags card on the products dashboard.
@@ -91,7 +91,7 @@ erDiagram
 - `percentage` is the discount percent (e.g. `10` = 10% off). **Not validated** (defaults 0).
 - `game_name` locks a code to a single game (matches `products.game_name`); blank means the code works on any game (legacy/admin codes). See `valid_for_game?`.
 - `expires_at` is the end date. A `before_validation` callback defaults it to **3 months from creation**, so purchase-generated codes last three months. `expired?` is true once `expires_at <= Time.current`.
-- `available?` is true only while `remaining.positive?` **and** not expired; `redeem!` returns `false` unless `available?`, else decrements `remaining`.
+- `available?` is true only while `remaining.positive?` **and** not expired; `redeem!` atomically decrements `remaining` (`UPDATE … WHERE remaining > 0`) and returns `false` if expired or none left — it runs at checkout; `release!` gives a use back (capped at `amount`) when a pending order is destroyed.
 
 ### `users`
 - Devise fields only + `admin` boolean (default `false`). No confirmable/lockable/trackable modules.

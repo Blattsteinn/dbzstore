@@ -6,7 +6,7 @@ How this app runs in production: Docker image, Kamal deploy, and the production 
 
 - **Rails 8.1** on Puma (threads from `RAILS_MAX_THREADS`, default 5)
 - **PostgreSQL** — one server, **four databases/connections**: `primary`, `cache` (Solid Cache), `queue` (Solid Queue), `cable` (Solid Cable). All from `DATABASE_URL`.
-- **Solid Queue** supervisor runs **inside Puma** when `SOLID_QUEUE_IN_PUMA` is set (which Kamal does via `env.clear`). Jobs: `ProcessImageVariantsJob`, `GeocodeVisitJob`, and `deliver_later` mailers.
+- **Solid Queue** supervisor runs **inside Puma** when `SOLID_QUEUE_IN_PUMA` is set (which Kamal does via `env.clear`). Jobs: `ProcessImageVariantsJob`, `GeocodeVisitJob`, the recurring `PurgeAbandonedOrdersJob` / `PrunePersonalDataJob`, and `deliver_later` mailers.
 - **Active Storage** → **Cloudflare R2** (S3-compatible) in production, disk in dev/test. Production uses **proxy mode** (`resolve_model_to_route = :rails_storage_proxy`): image URLs are stable `/rails/active_storage/.../proxy/...` paths with `Cache-Control: public, max-age=1 year`, so browsers, Thruster and Cloudflare (if `accountrift.com` is proxied) cache them, instead of 302s to 5-minute presigned R2 URLs.
 - **Email** → Resend (production) / letter_opener (dev).
 - **Assets** → served from `/rails/public/assets` (compiled in the image); PWA views present but routes commented out.
@@ -51,13 +51,19 @@ bin/kamal logs     # follow logs
 
 ## Recurring maintenance
 
-`config/recurring.yml` (production only) clears finished Solid Queue jobs hourly at minute 12:
+`config/recurring.yml` (production only) clears finished Solid Queue jobs hourly at minute 12, purges abandoned pending orders hourly, and applies the visit-data retention policy daily:
 
 ```yaml
 production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
+  purge_abandoned_orders:
+    class: PurgeAbandonedOrdersJob
+    schedule: every hour at minute 27
+  prune_personal_data:
+    class: PrunePersonalDataJob
+    schedule: every day at 4am
 ```
 
 ## Production secrets checklist

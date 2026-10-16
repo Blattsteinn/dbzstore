@@ -67,6 +67,26 @@ class FeedbacksControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to feedbacks_url
   end
 
+  test "create for an unpaid (pending) order fails validation" do
+    order = Order.create!(email: "unpaid@example.com", status: "pending")
+
+    assert_no_difference "Feedback.count" do
+      post feedbacks_url, params: {
+        feedback: { public_id: order.public_id, rating: 5, feedback: "Great service overall!" }
+      }
+    end
+
+    assert_response :unprocessable_entity
+  end
+
+  test "create without a feedback hash is a bad request, not a 500" do
+    assert_no_difference "Feedback.count" do
+      post feedbacks_url, params: { rating: 5 }
+    end
+
+    assert_response :bad_request
+  end
+
   test "create with an unknown public_id fails validation" do
     assert_no_difference "Feedback.count" do
       post feedbacks_url, params: {

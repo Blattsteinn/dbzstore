@@ -48,7 +48,7 @@ If you're not an admin you'll be bounced back to the storefront with *"You must 
 
 - Open an order to see customer email/Discord, items, discount applied, and Stripe session.
 - **Advance the status**: `paid → processing → delivered`. Use `refunded` if you refund via Stripe, `cancelled` if you void it manually.
-- When an order is marked `paid` (by the Stripe webhook), the customer gets an email, you get a notification email, variant stock is decremented, and any discount code is redeemed automatically. You only handle fulfillment after that.
+- When an order is marked `paid` (by the Stripe webhook), the customer gets an email, you get a notification email, variant stock is decremented, (a discount code's use is taken when the customer starts checkout, and handed back automatically if they cancel or the checkout expires). You only handle fulfillment after that.
 
 ## Discounts
 

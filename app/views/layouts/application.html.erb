@@ -98,8 +98,8 @@
       <%= link_to "FAQ", faqs_path, class: ("is-active" if nav_active?("faqs")) %>
       <%= link_to "Support", new_support_message_path, class: ("is-active" if nav_active?("support_messages")) %>
       <%= link_to "Delivery", instructions_path, class: ("is-active" if nav_active?("instructions")) %>
-      <%= link_to "Terms of Service", tos_path, class: ("is-active" if nav_active?("tos")) %>
-      <%= link_to "Privacy Policy", privacy_path, class: ("is-active" if nav_active?("privacy")) %>
+      <%= link_to "Terms of Service", tos_path, class: ("is-active" if nav_active?("legal", "terms")) %>
+      <%= link_to "Privacy Policy", privacy_path, class: ("is-active" if nav_active?("legal", "privacy")) %>
     </footer>
   </body>
 </html>

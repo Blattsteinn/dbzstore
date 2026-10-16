@@ -47,6 +47,45 @@ class DiscountTest < ActiveSupport::TestCase
     assert discount.valid_for_game?("legends")
   end
 
+  test "percentage must be a whole number between 0 and MAX_PERCENTAGE" do
+    discount = Discount.new(code: "PCT", amount: 1, remaining: 1)
+
+    [0, 20, Discount::MAX_PERCENTAGE].each do |pct|
+      discount.percentage = pct
+      assert discount.valid?, "#{pct}% should be valid"
+    end
+
+    [-5, Discount::MAX_PERCENTAGE + 1, 100, 150, 12.5].each do |pct|
+      discount.percentage = pct
+      assert_not discount.valid?, "#{pct}% should be invalid"
+    end
+  end
+
+  test "redeem! takes one use" do
+    discount = Discount.create!(code: "TAKE10", amount: 2, remaining: 2)
+
+    assert discount.redeem!
+    assert_equal 1, discount.remaining
+  end
+
+  test "redeem! fails without touching remaining when no uses are left" do
+    discount = Discount.create!(code: "EMPTY10", amount: 1, remaining: 1)
+    Discount.where(id: discount.id).update_all(remaining: 0) # another checkout took it
+
+    assert_not discount.redeem!
+    assert_equal 0, discount.reload.remaining
+  end
+
+  test "release! gives a use back but never above amount" do
+    discount = Discount.create!(code: "BACK10", amount: 1, remaining: 0)
+
+    discount.release!
+    assert_equal 1, discount.remaining
+
+    discount.release!
+    assert_equal 1, discount.remaining
+  end
+
   test "redeem! fails when the discount has expired" do
     discount = Discount.create!(code: "EXPIRED10", amount: 1, remaining: 1, expires_at: 1.day.ago)
 

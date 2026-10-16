@@ -15,8 +15,9 @@ class FeedbacksController < ApplicationController
     end
 
     def create
-        @order = Order.find_by(public_id: params[:feedback][:public_id])
+        # feedback_params first: a post without a feedback hash is a 400, not a 500.
         @feedback = Feedback.new(feedback_params)
+        @order = Order.find_by(public_id: params.dig(:feedback, :public_id))
         @feedback.order_id = @order.id if @order.present?
 
 

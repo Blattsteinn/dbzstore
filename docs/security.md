@@ -42,6 +42,8 @@ The hidden field `contact_me_by_fax_only` is rendered off-screen in the purchase
 
 `config/initializers/rack_attack.rb` throttles abusive traffic per IP (and per email for orders and admin sign-in / password reset). Counters live in `Rails.cache` (Solid Cache in production; `:null_store` in test, so `test/integration/rack_attack_test.rb` swaps in a memory store). A throttled request gets Rack::Attack's default `429 Retry later`.
 
+**Client IP:** IP throttles key on `ActionDispatch::Request.new(req.env).remote_ip`, not Rack's `req.ip`. Railway's edge proxy connects from `100.64.0.0/10`, which neither Rack nor Rails trusts by default, so both used to return the proxy (`100.64.0.x`) for every visitor — IP limits were effectively shared site-wide. `config/application.rb` adds that range to `config.action_dispatch.trusted_proxies`, so `remote_ip` is the right-most untrusted `X-Forwarded-For` entry (the visitor; spoofed entries further left are ignored).
+
 | Throttle | Limit | Period | Trigger |
 |---|---|---|---|
 | `orders/ip` | 10 | 1 hour | `POST /orders` per IP |
@@ -71,7 +73,7 @@ This is the **only unauthenticated state-changing endpoint** in the app — keep
 
 - `allow_browser versions: :modern` (Rails 8) — rejects old browsers.
 - CSRF protection active everywhere else (`verify_authenticity_token` default).
-- Content-Security-Policy initializer present (`config/initializers/content_security_policy.rb`).
+- Content-Security-Policy (`config/initializers/content_security_policy.rb`): `script-src 'self'` plus a fresh random nonce per request (`SecureRandom.base64(16)`, also exposed via `csp_meta_tag` for Turbo). No third-party scripts are allowed — list a host explicitly if one is ever needed. Inline `style=` attributes are blocked (AGENTS.md Gotcha #16).
 - `filter_parameter_logging` present.
 - Production: `assume_ssl` + `force_ssl`, hosts allowlist (`accountrift.com`, `*.accountrift.com`, `*.up.railway.app`).
 - Dev/test gems `brakeman` + `bundler-audit` run in CI (`bin/ci`).

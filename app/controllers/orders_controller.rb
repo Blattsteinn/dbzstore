@@ -6,7 +6,7 @@ class OrdersController < ApplicationController
     before_action :authenticate_admin!, only: [ :update, :destroy ]
 
     def create
-        valid = params[:email].match?(URI::MailTo::EMAIL_REGEXP) &&
+        valid = params[:email].to_s.match?(URI::MailTo::EMAIL_REGEXP) &&
             params[:variant_id].present? &&
             params[:quantity].present?
         
@@ -26,7 +26,6 @@ class OrdersController < ApplicationController
         end
 
         @product  = @variant.product
-        @discount_id, @percentage = set_discount(params[:code], @product.game_name)
         @quantity = params[:quantity].to_i
 
         # Note: at current design quantity is always 1.
@@ -36,6 +35,9 @@ class OrdersController < ApplicationController
             redirect_to games_path, alert: "Invalid quantity"
             return
         end
+
+        # Takes one use of the code — keep this right before Order.create!
+        @discount_id, @percentage = set_discount(params[:code], @product.game_name)
 
 
         # -- NOTE: We do not care about race conditions.
@@ -69,7 +71,10 @@ class OrdersController < ApplicationController
             customer_email: @email,
             client_reference_id: @order.id.to_s,
             success_url: instructions_url,
-            cancel_url: cancel_stripe_checkout_order_url(public_id: @order.public_id)
+            cancel_url: cancel_stripe_checkout_order_url(public_id: @order.public_id),
+            # Stripe's minimum. Abandoned checkouts expire (→ webhook destroys the
+            # pending order and frees its discount use) in 30 min instead of 24 h.
+            expires_at: 30.minutes.from_now.to_i
         )
 
         @order.update!(stripe_session_id: stripe_session.id)
@@ -77,18 +82,33 @@ class OrdersController < ApplicationController
 
         rescue Stripe::StripeError => e
             @order&.destroy
-            Rails.logger.error("Stripe error: #{e.message}")
-            redirect_to game_products_path(@product.game_name), alert: "Payment could not be initiated, Error: #{e.message}"
+            Rails.logger.error("Stripe error: #{e.class}: #{e.message}")
+            # Stripe's message can expose API/account details — keep it in the log only.
+            redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
         end
 
     # DEFINED in stripe_session = Stripe::Checkout::Session.create (look above)
+    #
+    # Stripe's back link doesn't close the session — it stays payable until it
+    # expires — so close it first. Otherwise a customer could go Back and pay
+    # for an order we'd already deleted.
     def cancel_stripe_checkout
         @order = Order.find_by!(public_id: params[:public_id])
 
         if @order.status == "pending"
             product = @order.order_items.first.product
-            @order.destroy
-            DashboardController.invalidate_stats!
+
+            case close_stripe_session(@order)
+            when :paid
+                # Paid (e.g. in another tab) before they hit Back; the webhook marks it paid.
+                redirect_to instructions_url
+                return
+            when :closed
+                @order.destroy_if_pending
+                DashboardController.invalidate_stats!
+            end
+            # :unknown (Stripe unreachable) keeps the order: if they still pay, the webhook
+            # finds it; if not, the session's own expiry webhook deletes it.
             redirect_to game_products_path(product.game_name), alert: "Payment was cancelled"
         else
             redirect_to instructions_url
@@ -111,6 +131,27 @@ class OrdersController < ApplicationController
     end
 
     private
+
+    # :closed once the session can no longer be paid, :paid if it already was,
+    # :unknown if Stripe couldn't be reached.
+    def close_stripe_session(order)
+        return :closed if order.stripe_session_id.blank?
+
+        Stripe::Checkout::Session.expire(order.stripe_session_id)
+        :closed
+    rescue Stripe::InvalidRequestError
+        # Only open sessions can be expired — this one is already complete or expired.
+        begin
+            Stripe::Checkout::Session.retrieve(order.stripe_session_id).status == "complete" ? :paid : :closed
+        rescue Stripe::StripeError => e
+            Rails.logger.error("Stripe error closing #{order.stripe_session_id}: #{e.class}: #{e.message}")
+            :unknown
+        end
+    rescue Stripe::StripeError => e
+        Rails.logger.error("Stripe error closing #{order.stripe_session_id}: #{e.class}: #{e.message}")
+        :unknown
+    end
+
     def update_params
         params.expect(order: [ :status ])
     end
@@ -119,11 +160,14 @@ class OrdersController < ApplicationController
      params.expect(order: [:product_id, :variant_id, :quantity, :price])
     end
 
+    # Takes one use of the code now (atomically), so a single-use code can't be
+    # spent on several checkouts at once. Order's after_destroy gives the use
+    # back if this checkout is cancelled, expires, or Stripe fails.
     def set_discount(code, game_name)
         discount = Discount.find_by(code: code)
         return [nil, 0] if discount.nil?
-        return [nil, 0] unless discount.available?
         return [nil, 0] unless discount.valid_for_game?(game_name)
+        return [nil, 0] unless discount.redeem!
 
         [discount.id, discount.percentage]
     end
