@@ -72,8 +72,15 @@ export default class extends Controller {
       option.classList.add('is-discounted')
       const priceEl = option.querySelector('.hero-variant-price-discounted')
       priceEl.hidden = false
-      priceEl.textContent = '€' + discounted.toFixed(2)
+      priceEl.replaceChildren(...this.splitEuro(discounted))
     })
     document.querySelector('.hero-variant-picker')?.dispatchEvent(new Event('variant-prices-updated'))
+  }
+
+  // Same markup as ProductsHelper#split_euro: big euros, small raised € and cents.
+  splitEuro(amount) {
+    const [euros, cents] = amount.toFixed(2).split('.')
+    const part = (text, className) => Object.assign(document.createElement('span'), { className, textContent: text })
+    return [part('€', 'ev-cur'), Number(euros).toLocaleString('en-US'), part('.' + cents, 'ev-ct')]
   }
 }

@@ -114,7 +114,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_select "a.product-box .ev-price small", text: "from"
-    assert_select "a.product-box .ev-price span", text: "€39.99"
+    assert_select "a.product-box .ev-price .ev-amount", text: "€39.99"
   end
 
   test "products default to the common tier and reject unknown tiers" do

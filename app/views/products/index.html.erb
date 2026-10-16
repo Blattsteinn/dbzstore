@@ -126,7 +126,7 @@
                   <% prices = product.variants.filter_map(&:price) %>
                   <% if prices.any? %>
                     <% if prices.uniq.size > 1 %><small>from</small><% end %>
-                    <span><%= euro(prices.min) %></span>
+                    <span class="ev-amount"><%= split_euro(prices.min) %></span>
                   <% end %>
                 </div>
                 <% if sold_out %>

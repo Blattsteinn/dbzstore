@@ -26,8 +26,10 @@ export default class extends Controller {
 
     const option = selected.closest(".hero-variant-option")
     this.titleTarget.textContent = option.querySelector(".v-name").textContent.trim()
-    this.priceTarget.textContent = option.querySelector(".hero-variant-price-discounted:not([hidden])")?.textContent ||
-      option.querySelector(".hero-variant-price").textContent
+    // Copy the option's split euros/cents markup (rendered by split_euro / discount_controller).
+    const source = option.querySelector(".hero-variant-price-discounted:not([hidden])") ||
+      option.querySelector(".hero-variant-price")
+    this.priceTarget.replaceChildren(...Array.from(source.childNodes, (node) => node.cloneNode(true)))
     this.element.dataset.selected = "true"
   }
 }

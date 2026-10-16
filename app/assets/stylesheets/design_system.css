@@ -244,7 +244,13 @@
 .ev-card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ev-price { display: flex; flex-direction: column; }
 .ev-price small { font-size: 12px; color: var(--ink-muted); }
-.ev-price span { font: 700 20px/24px var(--font-display); color: var(--ink); }
+.ev-price .ev-amount { font: 800 26px/1 var(--font-sans); letter-spacing: -.02em; color: var(--ink); }
+
+/* PriceConcepts "B" — big euros, small raised € and cents (markup from
+   ProductsHelper#split_euro). Parts are em-relative so any .ev-amount size works. */
+.ev-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-amount .ev-cur { font-size: .615em; font-weight: 700; vertical-align: .23em; margin-right: 1px; color: var(--ink-muted); }
+.ev-amount .ev-ct { font-size: .54em; font-weight: 700; vertical-align: .35em; margin-left: 1px; }
 
 /* ---------- GameTile ---------- */
 .ev-tile {
