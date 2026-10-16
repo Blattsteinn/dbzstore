@@ -1,7 +1,12 @@
 class Rack::Attack
+  # Real client IP. Rack's req.ip doesn't trust Railway's proxy range, so it returns the
+  # proxy; ActionDispatch's remote_ip honours config.action_dispatch.trusted_proxies
+  # (config/application.rb). ActionDispatch::RemoteIp runs before this middleware.
+  client_ip = ->(req) { ActionDispatch::Request.new(req.env).remote_ip }
+
   # Throttle order creation by IP: max 10 attempts per hour
   throttle("orders/ip", limit: 10, period: 1.hour) do |req|
-    req.ip if req.path == "/orders" && req.post?
+    client_ip.(req) if req.path == "/orders" && req.post?
   end
 
   # Throttle order creation by email: max 10 attempts per email per hour <-- 10 bcz stripe can be glitchy
@@ -13,16 +18,16 @@ class Rack::Attack
 
     # Throttle feedback creation: 5 per IP per hour
   throttle("feedbacks/ip", limit: 5, period: 1.hour) do |req|
-    req.ip if req.path == "/feedbacks" && req.post?
+    client_ip.(req) if req.path == "/feedbacks" && req.post?
   end
 
   # Throttle support messages: 3 per IP per hour
   throttle("support_messages/ip", limit: 3, period: 1.hour) do |req|
-    req.ip if req.path == "/support_messages" && req.post?
+    client_ip.(req) if req.path == "/support_messages" && req.post?
   end
 
   throttle("discount/check_discount", limit: 50, period: 1.hour) do |req|
-    req.ip if req.path == "/discounts/check_discount" && req.get?
+    client_ip.(req) if req.path == "/discounts/check_discount" && req.get?
   end
 
   # --- Admin sign-in / password reset (Devise) ---
@@ -37,7 +42,7 @@ class Rack::Attack
 
   # Credential stuffing (many emails from one IP): 10 attempts per IP per 15 minutes
   throttle("logins/ip", limit: 10, period: 15.minutes) do |req|
-    req.ip if req.path == "/users/sign_in" && req.post?
+    client_ip.(req) if req.path == "/users/sign_in" && req.post?
   end
 
   # Password reset emails: 3 per email per hour, so nobody can flood the admin inbox
@@ -46,7 +51,7 @@ class Rack::Attack
   end
 
   throttle("password_resets/ip", limit: 5, period: 1.hour) do |req|
-    req.ip if req.path == "/users/password" && req.post?
+    client_ip.(req) if req.path == "/users/password" && req.post?
   end
 
 end

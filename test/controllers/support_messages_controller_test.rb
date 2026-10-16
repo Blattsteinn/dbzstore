@@ -48,6 +48,31 @@ class SupportMessagesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_support_message_url
   end
 
+  test "after a successful create the form page shows the message-sent state once" do
+    post support_messages_url, params: {
+      support_message: {
+        title: "My order issue", email: "buyer@example.com",
+        message: "I never received my account after paying.", public_id: @order.public_id
+      }
+    }
+    follow_redirect!
+
+    assert_select ".support-sent h2", text: "Message sent"
+    assert_select "form.support-form", count: 0
+
+    get new_support_message_url
+    assert_select ".support-sent", count: 0
+    assert_select "form.support-form"
+  end
+
+  test "create without a support_message hash is a bad request, not a 500" do
+    assert_no_difference "SupportMessage.count" do
+      post support_messages_url, params: { title: "Help" }
+    end
+
+    assert_response :bad_request
+  end
+
   test "create with an unknown public_id fails validation" do
     assert_no_difference "SupportMessage.count" do
       post support_messages_url, params: {

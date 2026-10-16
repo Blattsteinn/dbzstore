@@ -36,7 +36,7 @@ class DiscountsController < ApplicationController
       flash[:notice] = "Saved successfully."
       redirect_to dashboard_discounts_path
     else
-      render :new, status: :unprocessable_entity
+      render :edit, status: :unprocessable_entity
     end
   end
 

@@ -10,7 +10,7 @@ class DashboardController < ApplicationController
 
     # Order statuses that represent a completed sale (money actually earned).
     # Deliberately excludes pending / cancelled / refunded.
-    SOLD_STATUSES = %w[paid processing delivered].freeze
+    SOLD_STATUSES = Order::PURCHASED_STATUSES
 
     def self.invalidate_stats!
       # delete_multi normalizes keys with map!, so pass a mutable copy.

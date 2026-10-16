@@ -1,0 +1,36 @@
+<% content_for :head do %>
+  <%= stylesheet_link_tag "legal" %>
+<% end %>
+
+<% content_for(:title) { "#{@title} — Account Rift" } %>
+<% content_for(:meta_description) { @meta_description } %>
+
+<%# Collects the document's intro + sections (see LegalHelper#legal_section) %>
+<% render @document %>
+
+<div class="legal">
+  <nav class="legal-switch" aria-label="Legal documents">
+    <%= link_to "Terms of Service", tos_path, class: ("is-active" if @document == "terms"), aria: { current: ("page" if @document == "terms") } %>
+    <%= link_to "Privacy Policy", privacy_path, class: ("is-active" if @document == "privacy"), aria: { current: ("page" if @document == "privacy") } %>
+  </nav>
+
+  <article class="legal-doc">
+    <h1><%= @title %></h1>
+    <p class="legal-date">Last updated: <%= @updated_on.strftime("%-d %B %Y") %></p>
+
+    <%= yield :legal_intro %>
+
+    <ol class="legal-toc" aria-label="Contents">
+      <% legal_sections.each do |section| %>
+        <li><%= link_to section[:title], "##{section[:id]}" %></li>
+      <% end %>
+    </ol>
+
+    <% legal_sections.each.with_index(1) do |section, number| %>
+      <section id="<%= section[:id] %>">
+        <h2><%= number %>. <%= section[:title] %></h2>
+        <%= section[:body] %>
+      </section>
+    <% end %>
+  </article>
+</div>

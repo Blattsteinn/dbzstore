@@ -10,14 +10,18 @@ Rails.application.configure do
     policy.font_src    :self, :https, :data
     policy.img_src     :self, :https, :data
     policy.object_src  :none
-    policy.script_src  :self, :https
+    # Only our own origin: importmap serves every script locally, Stripe Checkout is a redirect.
+    policy.script_src  :self
     policy.style_src   :self, :https
     # Specify URI for violation reports
     # policy.report_uri "/csp-violation-report-endpoint"
   end
 
   # Generate session nonces for permitted importmap, inline scripts, and inline styles.
-  config.content_security_policy_nonce_generator = ->(request) { request.session.id.to_s }
+  # A fresh random nonce per request. (The old `request.session.id` nonce was reused for a
+  # whole session and was blank on a visitor's first request, so that page ran no JS.)
+  # Safe with Turbo Drive: it ignores nonce values when comparing <head> elements.
+  config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
   config.content_security_policy_nonce_directives = %w(script-src style-src)
 
   # Automatically add `nonce` to `javascript_tag`, `javascript_include_tag`, and `stylesheet_link_tag`

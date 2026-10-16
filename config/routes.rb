@@ -57,8 +57,8 @@ Rails.application.routes.draw do
 
 
   get "instructions", to: "instructions#instructions", as: "instructions"
-  get "tos", to: "tos#index", as: "tos"
-  get "privacy", to: "privacy#index", as: "privacy"
+  get "tos", to: "legal#terms", as: "tos"
+  get "privacy", to: "legal#privacy", as: "privacy"
 
   resources :feedbacks, only:  [:index, :new, :create, :destroy, :edit, :update]
 

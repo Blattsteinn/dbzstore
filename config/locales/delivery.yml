@@ -1,0 +1,184 @@
+# Copy for the Delivery page (instructions#instructions, design system "DeliveryPage").
+# The page renders one language at a time, picked with ?locale=xx
+# (InstructionsController::LANGUAGES). Keys ending in _html may hold <b>/<i>;
+# %{handle} is interpolated (and escaped) by the view.
+
+en:
+  delivery:
+    eyebrow: "Delivery"
+    title: "Account delivery instructions"
+    subtitle: "Please read carefully before contacting me."
+    language: "Language"
+    step1:
+      title: "Contact me"
+      intro: "Reach out on one of the channels below — Instagram is preferred."
+      social: "Instagram / Discord"
+      preferred: "preferred"
+      email: "Email"
+      note: "Can’t DM on Discord / Instagram? Email me instead."
+    step2:
+      title: "Include in your message"
+      order_id_html: "Your <b>Order ID</b> (check your email)"
+      os_html: "Operating system — <b>iOS</b> or <b>Android</b>"
+      google_html: "A Google account <b>email and password</b> for linking — create a fresh one, don’t use your personal account."
+    step3:
+      title: "Response time"
+      body_html: "We try to link every account right after purchase. Google usually triggers a security check, so <b>you’ll need to be online</b> to confirm it."
+      note: "Allow up to 10 hours for a response — we may be offline."
+    summary:
+      title: "Quick summary"
+      dm_html: "DM <b>%{handle}</b> on Instagram"
+      order_os: "Send your Order ID + OS"
+      google: "Provide a fresh Google account"
+      online: "Stay online for the security check"
+    response:
+      title: "Response time"
+      status_html: "Usually <b>immediate</b>"
+      note_html: "Allow up to <b>10 hours</b> — we may be offline."
+    security:
+      title: "Security notice"
+      body_html: "We will <b>never</b> ask for your <i>primary</i> personal account password. If anyone does, don’t share it."
+
+de:
+  delivery:
+    eyebrow: "Lieferung"
+    title: "Anweisungen zur Kontobereitstellung"
+    subtitle: "Bitte lies diese Informationen sorgfältig durch, bevor du mich kontaktierst."
+    language: "Sprache"
+    step1:
+      title: "Kontaktiere mich"
+      intro: "Kontaktiere mich über einen der unten aufgeführten Kanäle – Instagram wird bevorzugt."
+      social: "Instagram / Discord"
+      preferred: "bevorzugt"
+      email: "E-Mail"
+      note: "Du kannst mir auf Discord oder Instagram keine Nachricht senden? Dann kontaktiere mich stattdessen per E-Mail."
+    step2:
+      title: "Folgendes sollte deine Nachricht enthalten"
+      order_id_html: "Deine <b>Bestellnummer</b> (siehe E-Mail)"
+      os_html: "Betriebssystem – <b>iOS</b> oder <b>Android</b>"
+      google_html: "Ein Google-Konto mit <b>E-Mail-Adresse und Passwort</b> zum Verknüpfen – erstelle dafür ein neues Konto und verwende nicht dein persönliches Konto."
+    step3:
+      title: "Antwortzeit"
+      body_html: "Wir versuchen, alle Konten direkt nach dem Kauf zu verknüpfen. Google führt in der Regel eine Sicherheitsüberprüfung durch, daher musst du <b>online sein</b>, um diese zu bestätigen."
+      note: "Bitte rechne mit einer Antwort innerhalb von bis zu 10 Stunden – wir könnten offline sein."
+    summary:
+      title: "Kurzfassung"
+      dm_html: "Sende eine DM an <b>%{handle}</b> auf Instagram"
+      order_os: "Sende deine Bestellnummer + dein Betriebssystem"
+      google: "Stelle ein neues Google-Konto bereit"
+      online: "Bleibe für die Sicherheitsüberprüfung online"
+    response:
+      title: "Antwortzeit"
+      status_html: "In der Regel <b>sofort</b>"
+      note_html: "Bitte rechne mit bis zu <b>10 Stunden</b> – wir könnten offline sein."
+    security:
+      title: "Sicherheitshinweis"
+      body_html: "Wir werden dich <b>niemals</b> nach dem Passwort deines <i>persönlichen Hauptkontos</i> fragen. Falls dies jemand tut, teile es nicht mit."
+
+fr:
+  delivery:
+    eyebrow: "Livraison"
+    title: "Instructions pour la livraison du compte"
+    subtitle: "Veuillez lire attentivement avant de me contacter."
+    language: "Langue"
+    step1:
+      title: "Contactez-moi"
+      intro: "Contactez-moi via l'un des moyens ci-dessous — Instagram est à privilégier."
+      social: "Instagram / Discord"
+      preferred: "à privilégier"
+      email: "E-mail"
+      note: "Impossible de m'envoyer un message sur Discord ou Instagram ? Contactez-moi par e-mail."
+    step2:
+      title: "Incluez dans votre message"
+      order_id_html: "Votre <b>numéro de commande</b> (consultez votre e-mail)"
+      os_html: "Système d'exploitation — <b>iOS</b> ou <b>Android</b>"
+      google_html: "Un compte Google avec son <b>adresse e-mail et son mot de passe</b> à associer — créez-en un nouveau et n'utilisez pas votre compte personnel."
+    step3:
+      title: "Délai de réponse"
+      body_html: "Nous essayons de lier tous les comptes immédiatement après l'achat. Google déclenche généralement une vérification de sécurité, vous devrez donc <b>être en ligne</b> pour la confirmer."
+      note: "Prévoyez jusqu'à 10 heures pour une réponse — nous pouvons être hors ligne."
+    summary:
+      title: "Résumé rapide"
+      dm_html: "Envoyez un DM à <b>%{handle}</b> sur Instagram"
+      order_os: "Envoyez votre numéro de commande + votre système d'exploitation"
+      google: "Fournissez un nouveau compte Google"
+      online: "Restez en ligne pour la vérification de sécurité"
+    response:
+      title: "Délai de réponse"
+      status_html: "Généralement <b>immédiat</b>"
+      note_html: "Prévoyez jusqu'à <b>10 heures</b> — nous pouvons être hors ligne."
+    security:
+      title: "Avis de sécurité"
+      body_html: "Nous ne vous demanderons <b>jamais</b> le mot de passe de votre compte personnel <i>principal</i>. Si quelqu'un le fait, ne le partagez pas."
+
+it:
+  delivery:
+    eyebrow: "Consegna"
+    title: "Istruzioni per la consegna dell'account"
+    subtitle: "Leggi attentamente prima di contattarmi."
+    language: "Lingua"
+    step1:
+      title: "Contattami"
+      intro: "Contattami tramite uno dei canali qui sotto — Instagram è il metodo preferito."
+      social: "Instagram / Discord"
+      preferred: "preferito"
+      email: "Email"
+      note: "Non riesci a inviare un messaggio su Discord o Instagram? Contattami via email."
+    step2:
+      title: "Includi nel messaggio"
+      order_id_html: "Il tuo <b>ID ordine</b> (controlla l'email)"
+      os_html: "Sistema operativo — <b>iOS</b> oppure <b>Android</b>"
+      google_html: "Un account Google con <b>email e password</b> da collegare — creane uno nuovo e non utilizzare il tuo account personale."
+    step3:
+      title: "Tempi di risposta"
+      body_html: "Cerchiamo di collegare tutti gli account subito dopo l'acquisto. Google di solito richiede una verifica di sicurezza, quindi <b>dovrai essere online</b> per confermarla."
+      note: "Consenti fino a 10 ore per una risposta: potremmo essere offline."
+    summary:
+      title: "Riepilogo rapido"
+      dm_html: "Invia un DM a <b>%{handle}</b> su Instagram"
+      order_os: "Invia il tuo ID ordine + sistema operativo"
+      google: "Fornisci un nuovo account Google"
+      online: "Rimani online per la verifica di sicurezza"
+    response:
+      title: "Tempi di risposta"
+      status_html: "Di solito <b>immediati</b>"
+      note_html: "Consenti fino a <b>10 ore</b>: potremmo essere offline."
+    security:
+      title: "Avviso di sicurezza"
+      body_html: "Non ti chiederemo <b>mai</b> la password del tuo account personale <i>principale</i>. Se qualcuno lo fa, non condividerla."
+
+es:
+  delivery:
+    eyebrow: "Entrega"
+    title: "Instrucciones para la entrega de la cuenta"
+    subtitle: "Por favor, lee esto atentamente antes de contactarme."
+    language: "Idioma"
+    step1:
+      title: "Contáctame"
+      intro: "Ponte en contacto conmigo a través de uno de los canales indicados abajo; Instagram es el método preferido."
+      social: "Instagram / Discord"
+      preferred: "preferido"
+      email: "Correo electrónico"
+      note: "¿No puedes enviar un mensaje por Discord o Instagram? Contáctame por correo electrónico."
+    step2:
+      title: "Incluye en tu mensaje"
+      order_id_html: "Tu <b>ID del pedido</b> (revisa tu correo electrónico)"
+      os_html: "Sistema operativo: <b>iOS</b> o <b>Android</b>"
+      google_html: "Una cuenta de Google con su <b>correo electrónico y contraseña</b> para vincularla. Crea una cuenta nueva y no utilices tu cuenta personal."
+    step3:
+      title: "Tiempo de respuesta"
+      body_html: "Intentamos vincular todas las cuentas inmediatamente después de la compra. Google suele solicitar una verificación de seguridad, por lo que <b>deberás estar en línea</b> para confirmarla."
+      note: "Espera hasta 10 horas para recibir una respuesta; es posible que estemos desconectados."
+    summary:
+      title: "Resumen rápido"
+      dm_html: "Envía un mensaje directo a <b>%{handle}</b> en Instagram"
+      order_os: "Envía tu ID del pedido + sistema operativo"
+      google: "Proporciona una cuenta de Google nueva"
+      online: "Mantente en línea para la verificación de seguridad"
+    response:
+      title: "Tiempo de respuesta"
+      status_html: "Normalmente <b>inmediato</b>"
+      note_html: "Espera hasta <b>10 horas</b>; es posible que estemos desconectados."
+    security:
+      title: "Aviso de seguridad"
+      body_html: "<b>Nunca</b> te pediremos la contraseña de tu cuenta personal <i>principal</i>. Si alguien lo hace, no la compartas."

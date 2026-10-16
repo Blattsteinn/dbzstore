@@ -160,11 +160,72 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     order = Order.last
     assert_equal discount.id, order.discount_id
     assert_equal 20, order.discount_percentage
+    # The use is taken when the checkout starts, not when it's paid.
+    assert_equal 4, discount.reload.remaining
 
     # 20% off a 1000 price variant -> 800, reflected both on the order item
     # and in the Stripe session line item.
     assert_equal 800, order.order_items.first.price
     assert_equal 800, captured[:line_items].first[:price_data][:unit_amount]
+  end
+
+  test "a single-use code only discounts the first of two simultaneous checkouts" do
+    discount = Discount.create!(code: "ONCE20", amount: 1, remaining: 1, percentage: 20)
+    fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
+
+    Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
+      2.times do
+        post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1, code: "ONCE20" }
+      end
+    end
+
+    first, second = Order.order(:id).last(2)
+    assert_equal discount.id, first.discount_id
+    assert_equal 800, first.order_items.first.price
+    assert_nil second.discount_id
+    assert_equal 1000, second.order_items.first.price
+    assert_equal 0, discount.reload.remaining
+  end
+
+  test "a Stripe error gives the discount use back" do
+    discount = Discount.create!(code: "SAVE20", amount: 10, remaining: 5, percentage: 20)
+
+    Stripe::Checkout::Session.stub :create, ->(params) { raise Stripe::APIConnectionError, "down" } do
+      assert_no_difference "Order.count" do
+        post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1, code: "SAVE20" }
+      end
+    end
+
+    assert_equal 5, discount.reload.remaining
+    # Stripe's own message stays in the log
+    assert_equal "Payment could not be started. Please try again in a moment.", flash[:alert]
+  end
+
+  test "checkout sessions expire after 30 minutes" do
+    fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
+    captured = nil
+
+    Stripe::Checkout::Session.stub :create, ->(params) { captured = params; fake_session } do
+      post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1 }
+    end
+
+    assert_in_delta 30.minutes.from_now.to_i, captured[:expires_at], 5
+  end
+
+  test "a missing email redirects instead of raising" do
+    assert_no_difference "Order.count" do
+      post orders_url, params: { variant_id: @variant.id, quantity: 1 }
+    end
+
+    assert_redirected_to products_path
+  end
+
+  test "an invalid quantity does not use up the discount code" do
+    discount = Discount.create!(code: "SAVE20", amount: 10, remaining: 5, percentage: 20)
+
+    post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 2, code: "SAVE20" }
+
+    assert_equal 5, discount.reload.remaining
   end
 
   test "an unknown discount code is ignored and the order keeps the full price" do
@@ -288,6 +349,76 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to game_products_path(@product.game_name)
     assert_equal "Payment was cancelled", flash[:alert]
+  end
+
+  test "cancel closes the Stripe session before destroying the order" do
+    order = Order.create!(email: @email, stripe_session_id: "cs_open")
+    OrderItem.create!(order: order, product: @product, variant: @variant, quantity: 1, price: @variant.price)
+    expired = nil
+
+    Stripe::Checkout::Session.stub :expire, ->(id) { expired = id } do
+      assert_difference "Order.count", -1 do
+        get cancel_stripe_checkout_order_url(public_id: order.public_id)
+      end
+    end
+
+    assert_equal "cs_open", expired
+    assert_redirected_to game_products_path(@product.game_name)
+  end
+
+  test "cancel keeps an order whose session was already paid" do
+    order = Order.create!(email: @email, stripe_session_id: "cs_paid")
+    OrderItem.create!(order: order, product: @product, variant: @variant, quantity: 1, price: @variant.price)
+    not_open = ->(id) { raise Stripe::InvalidRequestError.new("Only open sessions can be expired", nil) }
+    complete = Struct.new(:status).new("complete")
+
+    Stripe::Checkout::Session.stub :expire, not_open do
+      Stripe::Checkout::Session.stub :retrieve, ->(id) { complete } do
+        assert_no_difference "Order.count" do
+          get cancel_stripe_checkout_order_url(public_id: order.public_id)
+        end
+      end
+    end
+
+    assert_redirected_to instructions_url
+  end
+
+  test "cancel destroys an order whose session already expired" do
+    order = Order.create!(email: @email, stripe_session_id: "cs_expired")
+    OrderItem.create!(order: order, product: @product, variant: @variant, quantity: 1, price: @variant.price)
+    not_open = ->(id) { raise Stripe::InvalidRequestError.new("Only open sessions can be expired", nil) }
+
+    Stripe::Checkout::Session.stub :expire, not_open do
+      Stripe::Checkout::Session.stub :retrieve, ->(id) { Struct.new(:status).new("expired") } do
+        assert_difference "Order.count", -1 do
+          get cancel_stripe_checkout_order_url(public_id: order.public_id)
+        end
+      end
+    end
+  end
+
+  test "cancel keeps the order when Stripe can't be reached" do
+    order = Order.create!(email: @email, stripe_session_id: "cs_unknown")
+    OrderItem.create!(order: order, product: @product, variant: @variant, quantity: 1, price: @variant.price)
+
+    Stripe::Checkout::Session.stub :expire, ->(id) { raise Stripe::APIConnectionError, "down" } do
+      assert_no_difference "Order.count" do
+        get cancel_stripe_checkout_order_url(public_id: order.public_id)
+      end
+    end
+
+    assert_redirected_to game_products_path(@product.game_name)
+    assert_equal "Payment was cancelled", flash[:alert]
+  end
+
+  test "cancel gives the order's discount use back" do
+    discount = Discount.create!(code: "ONCE20", amount: 1, remaining: 0, percentage: 20)
+    order = Order.create!(email: @email, discount: discount, discount_percentage: 20)
+    OrderItem.create!(order: order, product: @product, variant: @variant, quantity: 1, price: 800)
+
+    get cancel_stripe_checkout_order_url(public_id: order.public_id)
+
+    assert_equal 1, discount.reload.remaining
   end
 
   test "cancel does not destroy a non-pending order" do

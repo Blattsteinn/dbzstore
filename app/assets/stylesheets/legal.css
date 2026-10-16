@@ -1,6 +1,7 @@
 /* ==========================================
    Terms of Service / Privacy Policy — design system "LegalPage":
-   one simple reading column, numbered sections, no boxes.
+   one reading column with a document switch, title + last-updated date,
+   a contents box and numbered sections. No boxes around sections.
    ========================================== */
 
 .legal {
@@ -8,80 +9,121 @@
   max-width: 720px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-8);
+}
+
+/* Terms / Privacy switch */
+.legal-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-6);
+}
+
+.legal-switch a {
+  font: 600 12px/1 var(--font-sans);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.legal-switch a:hover { color: var(--ink); }
+
+.legal-switch a.is-active {
+  background: var(--surface-200);
+  color: var(--ink);
+}
+
+.legal-switch a:focus-visible {
+  outline: 2px solid var(--ki);
+  outline-offset: 2px;
+}
+
+/* Document */
+.legal-doc {
   font-size: 15px;
   line-height: 25px;
   color: var(--ink-soft);
 }
 
-.legal-header {
-  margin-bottom: var(--space-6);
-}
-
-.legal-header h1 {
+.legal-doc h1 {
   margin: 0;
   font: 700 30px/1.2 var(--font-sans);
   color: var(--ink);
 }
 
-.legal-header p {
-  margin: 6px 0 0;
+.legal-doc .legal-date {
+  margin: 6px 0 var(--space-6);
   font-size: 13px;
   color: var(--ink-muted);
 }
 
-/* Each `.card` is one section of the document */
-.legal .card {
-  padding: 0;
-  margin: 0 0 var(--space-3);
-  background: none;
-  border: 0;
-}
-
-.legal .card h2 {
+.legal-doc h2 {
   margin: var(--space-8) 0 var(--space-2);
   font: 600 18px/1.3 var(--font-sans);
   color: var(--ink);
 }
 
-.legal .card h3 {
-  margin: var(--space-4) 0 var(--space-1);
-  font: 600 15px/1.4 var(--font-sans);
-  color: var(--ink);
+.legal-doc section {
+  scroll-margin-top: 72px; /* clear the sticky 56px site nav */
 }
 
-.legal .card p {
+.legal-doc p {
   margin: 0 0 var(--space-3);
 }
 
-.legal .card p:last-child {
-  margin-bottom: 0;
-}
-
-.legal .card strong {
+.legal-doc strong {
   color: var(--ink);
   font-weight: 600;
 }
 
-.legal .card a {
+.legal-doc section a {
   color: var(--ki);
 }
 
-.legal .card ul,
-.legal .card ol {
+.legal-doc section ul {
   margin: 0 0 var(--space-3);
   padding-left: 1.5rem;
-}
-
-.legal .card ul {
   list-style: disc;
 }
 
-.legal .card li {
+.legal-doc section li {
   margin-bottom: 6px;
 }
 
-.legal .card li::marker {
+.legal-doc section li::marker {
   color: var(--ink-muted);
+}
+
+/* Contents box */
+.legal-doc .legal-toc {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-100);
+  columns: 2;
+  column-gap: var(--space-8);
+  font-size: 14px;
+  list-style: decimal inside;
+}
+
+.legal-toc li {
+  padding: 3px 0;
+  break-inside: avoid;
+  color: var(--ink-muted);
+}
+
+.legal-toc a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.legal-toc a:hover,
+.legal-toc a:focus-visible {
+  color: var(--ki);
 }
 
 @media (max-width: 760px) {
@@ -89,7 +131,13 @@
     padding: var(--space-4) var(--space-4) var(--space-6);
   }
 
-  .legal-header h1 {
+  .legal-doc h1 {
     font-size: 26px;
+  }
+}
+
+@media (max-width: 640px) {
+  .legal-doc .legal-toc {
+    columns: 1;
   }
 }

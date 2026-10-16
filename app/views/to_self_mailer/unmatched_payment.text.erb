@@ -1,0 +1,15 @@
+PAYMENT RECEIVED WITHOUT A MATCHING ORDER
+=====================================
+
+Stripe reports a completed checkout, but no order in the shop matches it,
+so nothing was delivered and the customer got no confirmation email.
+
+  Stripe session: <%= @session_id %>
+  Customer email: <%= @customer_email || "unknown (see Stripe)" %>
+<% if @amount %>
+  Amount:         <%= format("%.2f", @amount / 100.0) %> <%= @currency %>
+<% end %>
+
+ACTION NEEDED: open this session in the Stripe dashboard (Payments → search
+the session id) and either refund it or contact the customer and deliver
+manually.

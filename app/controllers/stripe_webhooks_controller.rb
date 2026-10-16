@@ -19,10 +19,29 @@ class StripeWebhooksController < ApplicationController
 
     if event.type == "checkout.session.completed"
       order = Order.find_by(stripe_session_id: event.data.object.id)
-      return unless order
-      return if order.paid?
+      unless order
+        # Money was taken but we have no order for it — tell the owner so it can be
+        # fulfilled or refunded from the Stripe dashboard instead of going unnoticed.
+        session = event.data.object
+        Rails.logger.error("[Stripe] checkout.session.completed with no matching order: #{session.id}")
+        # Plain values only: deliver_later can't serialize a Stripe object.
+        ToSelfMailer.unmatched_payment(
+          session.id,
+          session.try(:customer_details).try(:email) || session.try(:customer_email),
+          session.try(:amount_total),
+          session.try(:currency)
+        ).deliver_later
+        render plain: "OK", status: :ok and return
+      end
 
-      Order.transaction do
+      # Stripe can deliver the same event more than once (even concurrently), so
+      # lock the row and only process an order that is still pending — never one
+      # the admin already moved to processing/delivered/refunded/cancelled.
+      # The order's discount code use was already taken at checkout (OrdersController#set_discount).
+      discount = nil
+      order.with_lock do
+        next unless order.status == "pending"
+
         order.order_items.includes(:variant).find_each do |item|
           if item.variant.stock >= item.quantity
             item.variant.decrement!(:stock, item.quantity)
@@ -33,18 +52,19 @@ class StripeWebhooksController < ApplicationController
           end
         end
         order.update!(status: "paid")
-      end
 
-      # The thank-you code is locked to the game just purchased and expires
-      # three months from now (see Discount#default_expires_at).
-      discount = Discount.create!(
-        code: SecureRandom.alphanumeric(10).upcase,
-        amount: 1, remaining: 1, percentage: 20,
-        game_name: order.order_items.first&.product&.game_name
-      );
+        # The thank-you code is locked to the game just purchased and expires
+        # three months from now (see Discount#default_expires_at).
+        discount = Discount.create!(
+          code: SecureRandom.alphanumeric(10).upcase,
+          amount: 1, remaining: 1, percentage: 20,
+          game_name: order.order_items.first&.product&.game_name
+        )
+      end
+      return unless discount # duplicate delivery — already processed
+
       PurchaseSuccessMailer.successful_purchase(order, discount).deliver_later
       ToSelfMailer.mail_self(order).deliver_later
-      order.discount&.redeem!
 
       # Dashboard aggregates are cached; drop them so the sale shows up promptly.
       DashboardController.invalidate_stats!
@@ -52,8 +72,7 @@ class StripeWebhooksController < ApplicationController
     elsif event.type == "checkout.session.expired"
       order = Order.find_by(stripe_session_id: event.data.object.id)
       return unless order
-      return unless order.status == "pending"
-      order.destroy
+      order.destroy_if_pending
     end
 
     render plain: "OK", status: :ok

@@ -11,6 +11,12 @@ module AccountRift
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # Railway's edge proxy connects from 100.64.0.0/10 (shared address space), which Rails
+    # doesn't trust by default, so request.remote_ip was the proxy (100.64.0.x), not the
+    # visitor. Trusting it makes remote_ip the real client from X-Forwarded-For.
+    config.action_dispatch.trusted_proxies =
+      ActionDispatch::RemoteIp::TRUSTED_PROXIES + [ IPAddr.new("100.64.0.0/10") ]
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

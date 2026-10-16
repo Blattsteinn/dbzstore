@@ -1,8 +1,8 @@
+# Visit IPs come from Ahoy's default, request.remote_ip — the real visitor now that
+# Railway's proxy range is trusted (config/application.rb). The old override took the
+# first X-Forwarded-For entry, which the client controls. IPs are masked after
+# PrunePersonalDataJob::IP_RETENTION (see docs/security-vulnerabilities.md #14).
 class Ahoy::Store < Ahoy::DatabaseStore
-  def track_visit(data)
-    data[:ip] = request.headers["X-Forwarded-For"]&.split(",")&.first&.strip.presence || request.remote_ip
-    super(data)
-  end
 end
 
 # set to true for JavaScript tracking
