@@ -8,6 +8,7 @@
   <div class="discount-input-row">
     <%= form.text_field :code, class: "discount-input",
         placeholder: "Enter code",
+        autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: false,
         data: { discount_target: "input" } %>
 
     <%= form.submit "Apply", class: "discount-submit ev-btn ev-btn--sm",

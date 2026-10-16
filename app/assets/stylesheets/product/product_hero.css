@@ -588,6 +588,13 @@
 
 @keyframes discount-spin { to { transform: rotate(360deg); } }
 
+/* iOS Safari zooms into any focused input under 16px; keep phones at 16px */
+@media (max-width: 760px), (pointer: coarse) {
+  .hero-purchase-form input[type="email"],
+  .hero-purchase-form input[type="text"],
+  .hero-purchase-panel .discount-input { font-size: 16px; }
+}
+
 /* ---- Stripe redirect overlay (checkout_form_controller.js) ---- */
 .stripe-loading-overlay {
   display: none; /* shown on submit */

@@ -31,9 +31,6 @@
         <h1><%= @game.official_name %> accounts</h1>
         <p>Skip the grind. Ready-to-play accounts, delivered by email.</p>
         <div class="ev-hero-cta">
-          <% if @all_products.any? %>
-            <a href="#accounts" class="ev-btn ev-btn--primary">Choose an account</a>
-          <% end %>
           <% if lowest_price %>
             <span class="ev-stat"><b>from <%= euro(lowest_price) %></b></span>
           <% end %>
@@ -52,43 +49,53 @@
     </div>
   </section>
 
-  <section id="accounts" aria-labelledby="accounts-heading">
+  <%# Tier chips filter client-side (tier_filter_controller.js); the links are
+      the no-JS fallback (first visit runs no JS — see AGENTS.md Gotchas #18).
+      Every card is rendered; cards outside the active tier are `hidden`. %>
+  <section id="accounts" aria-labelledby="accounts-heading"
+           data-controller="tier-filter">
     <div class="ev-section-head">
       <div>
-        <h2 id="accounts-heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
-        <p><%= pluralize(@products.size, "account") %></p>
+        <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
+        <p data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></p>
       </div>
 
       <% if @tier_counts.size > 1 || @tier %>
         <nav class="ev-filters" aria-label="Filter by tier">
           <%= link_to "All", game_products_path(@game.name, anchor: "accounts"),
-                class: ["ev-chip", ("is-active" unless @tier)], "aria-current": (@tier ? nil : "page") %>
+                class: ["ev-chip", ("is-active" unless @tier)], "aria-current": (@tier ? nil : "page"),
+                data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: "" } %>
           <% Product::TIERS.reverse_each do |tier| %>
             <% next unless @tier_counts[tier] %>
             <%= link_to tier.capitalize, game_products_path(@game.name, tier: tier, anchor: "accounts"),
-                  class: ["ev-chip", ("is-active" if @tier == tier)], "aria-current": (@tier == tier ? "page" : nil) %>
+                  class: ["ev-chip", ("is-active" if @tier == tier)], "aria-current": (@tier == tier ? "page" : nil),
+                  data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: tier } %>
           <% end %>
         </nav>
       <% end %>
     </div>
 
-    <% if @products.empty? %>
+    <% if @all_products.empty? %>
       <div class="empty-state">
-        <% if @tier %>
-          <p class="empty-state-text">No <%= @tier %> accounts right now</p>
-          <p class="empty-state-hint"><%= link_to "Show all accounts", game_products_path(@game.name, anchor: "accounts") %></p>
-        <% else %>
-          <p class="empty-state-text">No accounts yet</p>
-          <p class="empty-state-hint">Check back soon — new accounts are on the way!</p>
-        <% end %>
+        <p class="empty-state-text">No accounts yet</p>
+        <p class="empty-state-hint">Check back soon — new accounts are on the way!</p>
       </div>
     <% else %>
+      <%# Only reachable server-side (?tier= with no matches); JS chips always have products. %>
+      <div class="empty-state" data-tier-filter-target="empty" <%= "hidden" if @products.any? %>>
+        <p class="empty-state-text">No <%= @tier %> accounts right now</p>
+        <p class="empty-state-hint"><%= link_to "Show all accounts", game_products_path(@game.name, anchor: "accounts"),
+              data: { action: "tier-filter#select", tier_filter_tier_param: "" } %></p>
+      </div>
+
       <div id="product-container">
-        <% @products.each do |product| %>
+        <% @all_products.each do |product| %>
           <% sold_out = sold_out?(product) %>
-          <%# AccountCard plain: neutral frame, tier shown by the badge; epic gets the gold BUY %>
+          <%# AccountCard plain: neutral frame, tier shown by the badge; BUY is always gold %>
           <%= link_to game_product_path(@game.name, product),
-                class: ["product-box", "ev-card", "ev-card--#{product.tier}", "ev-card--plain", ("is-sold-out" if sold_out)] do %>
+                class: ["product-box", "ev-card", "ev-card--#{product.tier}", "ev-card--plain", ("is-sold-out" if sold_out)],
+                hidden: (@tier && product.tier != @tier),
+                data: { tier_filter_target: "card", tier: product.tier } do %>
             <div class="ev-card-art">
               <% if product.primary_image %>
                 <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title, loading: "lazy",
@@ -123,7 +130,7 @@
                 <% if sold_out %>
                   <span class="ev-btn ev-btn--sm is-disabled">Sold out</span>
                 <% else %>
-                  <span class="ev-btn ev-btn--sm<%= " ev-btn--primary" if product.epic? %>">Buy</span>
+                  <span class="ev-btn ev-btn--sm ev-btn--primary">Buy</span>
                 <% end %>
               </div>
             </div>
