@@ -74,7 +74,7 @@ erDiagram
 ### `products` / `variants`
 - `products.visibility`: `"live"` (shown on storefront) or `"hidden"` (admin only). Toggled via `ProductsController#product_visibility`.
 - `products.priority` — storefront sort order (asc).
-- `products.tier` — `"common"` (default), `"rare"` or `"epic"` (`Product::TIERS`, validated). Shown as the RarityBadge on storefront cards and the product banner; epic cards get the gold BUY button; `/:game/products?tier=` filters by it. Replaced the old `hot` boolean (migration `20261016130000` moved `hot: true` → `epic`).
+- `products.tier` — `"common"` (default), `"rare"` or `"epic"` (`Product::TIERS`, validated). Shown as the RarityBadge on storefront cards and the product banner; every card has the gold BUY button; `/:game/products?tier=` filters by it (the chips filter client-side via `tier_filter_controller.js`, the param is the no-JS fallback). Replaced the old `hot` boolean (migration `20261016130000` moved `hot: true` → `epic`).
 - `variants.price` (cents) + `variants.stock`; stock is decremented in the Stripe webhook on payment.
 
 ### `games`

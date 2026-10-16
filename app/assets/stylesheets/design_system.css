@@ -438,6 +438,9 @@
   .ev-hud-body { grid-template-columns: 1fr; }
   .ev-hero--select { padding: var(--space-6) var(--space-4); }
   .ev-hero--hud { padding: var(--space-4) var(--space-4) var(--space-6); }
+  .ev-hero--hud .ev-hud-top { margin-bottom: var(--space-4); }
+  /* "How it works" makes the hero too tall on phones */
+  .ev-hero--hud .ev-mission { display: none; }
   .ev-hero h1,
   .ev-hero--hud h1 { font-size: 30px; }
   .ev-roster { gap: var(--space-2); }
