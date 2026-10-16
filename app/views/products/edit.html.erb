@@ -46,11 +46,8 @@
           </div>
 
           <div class="edit-v2-field">
-            <%= form.label :hot, "Hot tag" %>
-            <label>
-              <%= form.check_box :hot %>
-              Show "Hot" tag on storefront
-            </label>
+            <%= form.label :tier, "Tier" %>
+            <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] } %>
           </div>
         </div>
 
@@ -201,7 +198,7 @@
                   New image
                 </div>
                 <div class="edit-v2-image-body">
-                  <%= image_form.file_field :image, accept: 'image/png,image/gif,image/jpeg' %>
+                  <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(",") %>
                   <div class="ef-mt-6">
                     <label>Priority</label>
                     <%= image_form.number_field :priority, value: 1 %>
@@ -214,7 +211,7 @@
           <div class="edit-v2-images" data-insert-image-target="container">
             <%= form.fields_for :product_images do |image_form| %>
               <div class="edit-v2-image-card">
-                <% if image_form.object.image.attached? %>
+                <% if image_form.object.stored_image? %>
                   <%= image_tag image_form.object.image, class: "edit-v2-image-preview" %>
                 <% else %>
                   <div class="edit-v2-image-placeholder">
@@ -225,7 +222,7 @@
 
                 <div class="edit-v2-image-body">
                   <%= image_form.label :image, "Replace image" %>
-                  <%= image_form.file_field :image, accept: 'image/png,image/gif,image/jpeg' %>
+                  <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(",") %>
                   <div class="ef-mt-6">
                     <label>Priority</label>
                     <%= image_form.number_field :priority, value: image_form.object.priority || 1 %>
@@ -271,7 +268,7 @@
     <div class="edit-v2-preview-label">Store preview</div>
     <div class="edit-v2-preview-card">
       <% preview_image = @product.product_images.min_by(&:priority) %>
-      <% if preview_image&.image&.attached? %>
+      <% if preview_image&.stored_image? %>
         <%= image_tag preview_image.image, class: "edit-v2-preview-img" %>
       <% else %>
         <div class="edit-v2-preview-img-placeholder">No image</div>

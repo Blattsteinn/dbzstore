@@ -75,6 +75,12 @@ class DashboardController < ApplicationController
         render "dashboard/feedback/feedback_show"
     end
 
+    def games_index
+        @games = Game.with_attached_image.order(:created_at)
+        @product_counts = Product.group(:game_name).count
+        render "dashboard/game/games_index"
+    end
+
     def faq_index
         @faqs = Faq.all
         render "dashboard/faq/faq_index"

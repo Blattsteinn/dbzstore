@@ -3,17 +3,21 @@ class ProductsController < ApplicationController
     before_action :set_game, only: [:index, :show]
 
     def index
-        @products = Product.visible.includes(:variants, product_images: { image_attachment: :blob })
+        @all_products = Product.visible.includes(:variants, :tags, product_images: { image_attachment: :blob })
             .where(game_name: params[:game])
             .order(priority: :asc)
+            .to_a
 
-        
+        # Tier filter chips (All / Epic / Rare / Common); unknown values show all.
+        @tier = params[:tier].presence_in(Product::TIERS)
+        @tier_counts = @all_products.map(&:tier).tally
+        @products = @tier ? @all_products.select { |product| product.tier == @tier } : @all_products
 
         ahoy.track "Viewed products", game: @game&.name
     end
 
     def show
-        @product = Product.includes(:variants,
+        @product = Product.includes(:variants, :tags,
                 localized_descriptions: :language,
                 product_images: { image_attachment: :blob })
             .find(params[:id])
@@ -62,7 +66,7 @@ class ProductsController < ApplicationController
             flash[:successful_edit] = "Saved successfully."
             redirect_to dashboard_products_path
         else
-            flash.now[:fail_edit] = "Failed to save successfully."
+            flash.now[:fail_edit] = "Failed to save: #{@product.errors.full_messages.to_sentence}."
             render :edit, status: :unprocessable_entity
         end
     end
@@ -150,7 +154,7 @@ class ProductsController < ApplicationController
     def product_params
         # Nested attributes include :id, because they are used only within product#edit/update
         # Destroy is an optimal parameter that marks for destruction.
-        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :hot,
+        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
         variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id]],

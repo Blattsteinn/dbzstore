@@ -1,4 +1,8 @@
 class Product < ApplicationRecord
+    # Rarity tier shown as a badge on storefront cards (common < rare < epic).
+    # Epic cards get the gold BUY button.
+    TIERS = %w[common rare epic].freeze
+
     scope :visible, -> { where(visibility: "live") }
 
     scope :dokkan, -> {where(game_name: "dokkan")}
@@ -27,6 +31,7 @@ class Product < ApplicationRecord
     validates :payment_type,    presence: true
     validates :title,           presence: true
     validates :visibility,      presence: true
+    validates :tier,            inclusion: { in: TIERS }
 
     def primary_image
         product_images.first&.image
@@ -36,8 +41,16 @@ class Product < ApplicationRecord
       product_images.first&.thumbnail
     end
 
+    def display_image
+      product_images.first&.display
+    end
+
     def hero_image
       product_images.first&.hero
+    end
+
+    def epic?
+      tier == "epic"
     end
 
     # Tags available to attach in the editor: the ones belonging to this product's game.

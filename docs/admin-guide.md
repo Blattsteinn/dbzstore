@@ -21,13 +21,22 @@ If you're not an admin you'll be bounced back to the storefront with *"You must 
 - **Recent orders** — last 8 (not windowed)
 - **Dashboard → Analytics** (`/dashboard/analytics`) is the merged page for traffic, product views and sales — click the "Views (7d)" stat or the sidebar "Analytics" link.
 
+## Managing games
+
+**Dashboard → Games** (`/dashboard/games`).
+
+- The list shows each game's cover image, display name, URL slug and product count.
+- **New game** — set the *Display name* (e.g. "DBZ Dokkan Battle"), the *URL slug* (lowercase letters, digits, dashes; the store page becomes `/slug/products`) and optionally a *Cover image* (PNG/JPEG/WebP/GIF, landscape ~16:9). The game shows up on the games page and in the nav right away.
+- **Edit** — change the name, slug or image, or tick *Remove image*. Changing the slug moves that game's products and discount codes to the new slug, but old links stop working. Games without an uploaded image fall back to the built-in `<slug>.jpg` art (currently Dokkan and Legends), then to a placeholder.
+- **Delete** — only offered for games with no products (move or delete the products first). Deleting a game also deletes its tags.
+
 ## Managing products
 
 **Dashboard → Products** (`/dashboard/productss` — yes, three s's, that's the real URL).
 
-- The list shows each product as *Edit* + name, its **visibility** (green *Live* dot, gray *Hidden* dot), lowest price, total stock, priority, and a *Duplicate* action.
+- The list shows each product as *Edit* + name, its **visibility** (green *Live* dot, gray *Hidden* dot), **tier**, lowest price, total stock, priority, and a *Duplicate* action.
 - **Create** — via the product form (title, description, game, visibility, priority, deliverables, payment type, images, variants, localized descriptions). Add multiple variants/rows with the *Add variant / Add image* buttons.
-- **Edit** — click *Edit* next to a product name to open the editor. Visibility is set in the *General* section; localized descriptions start collapsed. Hidden products don't appear on the storefront but keep their URL.
+- **Edit** — click *Edit* next to a product name to open the editor. Visibility and **Tier** (Common / Rare / Epic — the badge shoppers see on the card; Epic also gets the gold BUY button) are set in the *General* section; tags attached in the *Tags* section show on the storefront as stat chips (a leading number becomes the chip value, e.g. "14,000 stones"; names containing "stone" get the gold gem); localized descriptions start collapsed. Hidden products don't appear on the storefront but keep their URL.
 - **Duplicate** — makes a copy including all variants (title gets `" Copy"` appended) so you can clone a product and tweak it.
 - **Delete** — from the editor's **Danger zone** at the bottom; removes the product, its variants and images, and confirms first. **Past orders are preserved** (order items keep a price snapshot).
 

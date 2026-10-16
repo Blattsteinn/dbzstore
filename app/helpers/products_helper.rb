@@ -15,14 +15,71 @@ module ProductsHelper
         sanitize(MARKDOWN_RENDERER.render(text))
     end
 
+    # Storefront price, symbol first: 3999 → "€39.99".
+    def euro(cents)
+        number_to_currency(cents.to_i / 100.0, unit: "€", format: "%u%n", delimiter: ",")
+    end
+
+    def sold_out?(product)
+        product.variants.none? { |variant| variant.stock.to_i > 0 }
+    end
+
+    # RarityBadge: diamond-pip tier tag (common / rare / epic).
+    def rarity_badge(tier)
+        tier = Product::TIERS.include?(tier) ? tier : "common"
+        tag.span(tier.capitalize, class: "ev-rarity ev-rarity--#{tier}")
+    end
+
+    # Product tags shown as StatChips, stone counts first.
+    def stat_tags(product, limit: nil)
+        tags = product.tags.sort_by { |t| [stone_tag?(t) ? 0 : 1, t.name.downcase] }
+        limit ? tags.first(limit) : tags
+    end
+
+    # StatChip for a tag: a leading count is the chip's number ("14,000 stones"
+    # → 14,000 + "stones"); a tag without one ("Global") is all label text.
+    # Stone tags get the gold gem.
+    def stat_chip(product_tag)
+        name = product_tag.name
+        value, label = name.match(/\A([+\-]?\d[\d.,]*[kKmM]?\+?)\s+(.+)\z/)&.captures || [nil, name]
+        stone = stone_tag?(product_tag)
+
+        tag.span(class: ["ev-stat", ("ev-stat--stone" if stone)]) do
+            safe_join([
+                (tag.span(class: "ev-gem", "aria-hidden": true) if stone),
+                (tag.b(value) if value),
+                (tag.span(label) if label)
+            ].compact)
+        end
+    end
+
+    # Spec-sheet description: a paragraph that is only bold text
+    # ("**Cards:**") is a section heading, styled like h2/h3.
+    def spec_sheet(html)
+        fragment = Nokogiri::HTML5.fragment(html)
+        fragment.css("p").each do |p|
+            children = p.element_children.reject { |child| child.name == "br" }
+            next unless children.size == 1 && children.first.name == "strong"
+            next unless p.text.strip == children.first.text.strip
+
+            p["class"] = "md-h"
+        end
+        fragment.to_html
+    end
+
     # Admin-authored markdown descriptions may use level-1 headings (#), but
     # product pages already have one h1 (the product title). Demote every
     # heading in the rendered HTML by one level so pages keep a single h1.
     def demote_headings(html)
-        html.gsub(%r{<(/?)h(\d)([ >])}) do |match|
-            level = [match[2].to_i + 1, 6].min
-            "<#{match[1]}h#{level}#{match[3]}"
+        html.gsub(%r{<(/?)h([1-6])([ >])}) do
+            slash, level, rest = Regexp.last_match.captures
+            "<#{slash}h#{[level.to_i + 1, 6].min}#{rest}"
         end
     end
 
+    private
+
+    def stone_tag?(product_tag)
+        product_tag.name.match?(/stone/i)
+    end
 end

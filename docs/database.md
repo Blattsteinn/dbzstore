@@ -29,6 +29,7 @@ erDiagram
     PRODUCTS { text description }
     PRODUCTS { string visibility "live | hidden" }
     PRODUCTS { integer priority }
+    PRODUCTS { string tier "common | rare | epic" }
     PRODUCTS { string payment_type "single_payment" }
     PRODUCTS { string deliverables "static_value" }
     TAGS { string name "unique per game" }
@@ -73,7 +74,13 @@ erDiagram
 ### `products` / `variants`
 - `products.visibility`: `"live"` (shown on storefront) or `"hidden"` (admin only). Toggled via `ProductsController#product_visibility`.
 - `products.priority` — storefront sort order (asc).
+- `products.tier` — `"common"` (default), `"rare"` or `"epic"` (`Product::TIERS`, validated). Shown as the RarityBadge on storefront cards and the product banner; epic cards get the gold BUY button; `/:game/products?tier=` filters by it. Replaced the old `hot` boolean (migration `20261016130000` moved `hot: true` → `epic`).
 - `variants.price` (cents) + `variants.stock`; stock is decremented in the Stripe webhook on payment.
+
+### `games`
+- `name` — URL slug and the value stored in `products.game_name` / `discounts.game_name`; validated lowercase `[a-z0-9-]`, unique. Renaming it rewrites those columns (`Game#rename_game_references`). A game with products can't be destroyed.
+- `official_name` — display name (required).
+- `image` — Active Storage attachment (`has_one_attached`, preprocessed webp `:tile` variant, 1200px). Managed from `/dashboard/games`; falls back to `app/assets/images/<name>.jpg`.
 
 ### `tags` / `product_tags`
 - `tags` — per-game labels (e.g. "14,000 stones", "144 Z-medals", "10 LRs"). `game_id` is a real FK (unlike `products.game_name`); `name` unique per game (unique index on `[game_id, name]`, case-insensitive check in the model). Created/deleted from the Tags card on the products dashboard.

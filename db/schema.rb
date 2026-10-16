@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_16_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -204,9 +204,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
     t.datetime "created_at", null: false
     t.string "deliverables", default: "static_value", null: false
     t.string "game_name"
-    t.boolean "hot", default: false, null: false
     t.string "payment_type", default: "single_payment", null: false
     t.integer "priority", default: 1
+    t.string "tier", default: "common", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.string "visibility", default: "hidden", null: false

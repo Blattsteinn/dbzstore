@@ -72,7 +72,7 @@ export default class extends Controller {
       option.classList.add('is-discounted')
       const priceEl = option.querySelector('.hero-variant-price-discounted')
       priceEl.hidden = false
-      priceEl.textContent = discounted.toFixed(2) + '€'
+      priceEl.textContent = '€' + discounted.toFixed(2)
     })
     document.querySelector('.hero-variant-picker')?.dispatchEvent(new Event('variant-prices-updated'))
   }

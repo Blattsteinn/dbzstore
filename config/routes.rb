@@ -13,7 +13,7 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   get ":game/products", to: "products#index", as: :game_products
   get ":game/products/:id", to: "products#show", as: :game_product
-  get "games", to: "games#index", as: :games
+  resources :games, only: [:index, :new, :create, :edit, :update, :destroy]
   resources :products do
     member do
       patch :product_visibility
@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   get "dashboard/feedback_show/:id", to: "dashboard#feedback_show", as: "dashboard_feedback_show"
 
   get "dashboard/faq_index", to: "dashboard#faq_index", as: "dashboard_faqs"
+  get "dashboard/games", to: "dashboard#games_index", as: "dashboard_games"
 
   get "dashboard/visitors", to: "dashboard#visitors", as: "dashboard_visitors"
   get "dashboard/product_views", to: "dashboard#product_views", as: "dashboard_product_views"
