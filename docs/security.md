@@ -40,7 +40,7 @@ The hidden field `contact_me_by_fax_only` is rendered off-screen in the purchase
 
 ## Rate limiting (Rack::Attack)
 
-`config/initializers/rack_attack.rb` throttles abusive traffic per IP (and per email for orders):
+`config/initializers/rack_attack.rb` throttles abusive traffic per IP (and per email for orders and admin sign-in / password reset). Counters live in `Rails.cache` (Solid Cache in production; `:null_store` in test, so `test/integration/rack_attack_test.rb` swaps in a memory store). A throttled request gets Rack::Attack's default `429 Retry later`.
 
 | Throttle | Limit | Period | Trigger |
 |---|---|---|---|
@@ -48,7 +48,11 @@ The hidden field `contact_me_by_fax_only` is rendered off-screen in the purchase
 | `orders/email` | 10 | 1 hour | `POST /orders` per email (downcased) — *"10 bcz stripe can be glitchy"* |
 | `feedbacks/ip` | 5 | 1 hour | `POST /feedbacks` per IP |
 | `support_messages/ip` | 3 | 1 hour | `POST /support_messages` per IP |
-| `discount/check_discount` | 2 | 1 hour | `GET /discounts/check_discount` per IP — anti code-enumeration (AJAX) |
+| `discount/check_discount` | 50 | 1 hour | `GET /discounts/check_discount` per IP — anti code-enumeration (AJAX). Docs used to say 2; the code says 50 |
+| `logins/email` | 5 | 15 min | `POST /users/sign_in` per `user[email]` (downcased + stripped, matching Devise) — brute force on one account |
+| `logins/ip` | 10 | 15 min | `POST /users/sign_in` per IP — credential stuffing across many emails |
+| `password_resets/email` | 3 | 1 hour | `POST /users/password` per `user[email]` — reset-email flooding |
+| `password_resets/ip` | 5 | 1 hour | `POST /users/password` per IP |
 
 The `discount/check_discount` throttle matches `req.path == "/discounts/check_discount" && req.get?` (it's a **GET** endpoint, so `req.post?` would never fire). The frontend (`discount` Stimulus controller) treats any non-`ok` response as "too many attempts" and surfaces that to the shopper instead of silently failing.
 
@@ -74,6 +78,7 @@ This is the **only unauthenticated state-changing endpoint** in the app — keep
 
 ## Known security-adjacent notes
 
-- `resources :discounts` exposes public `check_discount` (read-only, no decrement) — rate-limited to 2/hour/IP to deter code brute-forcing.
+- `resources :discounts` exposes public `check_discount` (read-only, no decrement) — rate-limited to 50/hour/IP to deter code brute-forcing.
 - The `admin` flag has no audit trail or escalation path; granting admin requires DB access anyway.
-- No rate limit on admin sign-in beyond Devise defaults (no `lockable`).
+- Admin sign-in is rate-limited by email and IP (see table above), but there is still no Devise `lockable` and no 2FA. The per-email throttle means anyone who knows the admin email can lock it out of sign-in for up to 15 minutes. That trade-off is accepted.
+- Open risks and recommended fixes are tracked in [Security vulnerabilities](security-vulnerabilities.md).

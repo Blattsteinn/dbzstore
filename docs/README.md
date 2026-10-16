@@ -13,6 +13,7 @@ Start with [`../AGENTS.md`](../AGENTS.md) — it's the orientation map. These pa
 | [Flows](flows.md) | Checkout, Stripe webhook, order lifecycle, discounts — with diagrams |
 | [Admin guide](admin-guide.md) | How to run the shop day-to-day (for humans) |
 | [Security](security.md) | Auth model, rate limiting, spam protection |
+| [Security vulnerabilities](security-vulnerabilities.md) | Known/likely vulnerabilities, ranked by severity, with fixes |
 | [Deployment](deployment.md) | Kamal, Docker, production configuration |
 | [Testing](testing.md) | How to run and write tests |
 

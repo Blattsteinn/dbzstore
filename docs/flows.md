@@ -116,7 +116,7 @@ flowchart LR
     E --> F[Thank-you code created<br/>locked to purchased game<br/>expires in 3 months]
 ```
 
-- `DiscountsController#check_discount` (`GET /discounts/check_discount?code=&game=`) — public, returns `{valid: true, percentage: n}` if the code exists, is `available?` (`remaining.positive?` **and** not expired), **and** is `valid_for_game?(game)`, else `{valid: false}`. The Stimulus controller sends the current product's `game` (from `data-discount-game`). Rate-limited to 2/hour/IP (see `security.md`).
+- `DiscountsController#check_discount` (`GET /discounts/check_discount?code=&game=`) — public, returns `{valid: true, percentage: n}` if the code exists, is `available?` (`remaining.positive?` **and** not expired), **and** is `valid_for_game?(game)`, else `{valid: false}`. The Stimulus controller sends the current product's `game` (from `data-discount-game`). Rate-limited to 50/hour/IP (see `security.md`).
 - `OrdersController#set_discount(code, game_name)` **re-checks** `available?` and `valid_for_game?` at order time — an exhausted, expired, or wrong-game code is treated as no discount (`[nil, 0]`) even if submitted directly to `POST /orders`, so the UI check can't be bypassed by crafting the request.
 - Redemption is **deferred to payment success** — a code that's redeemed-then-cancelled doesn't burn a use, and `remaining` is only decremented once a sale actually completes.
 - `redeem!` guards against over-redemption (`return false unless available?`).
