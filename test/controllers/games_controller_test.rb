@@ -8,11 +8,11 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ---------------------------------------------------------------
-  # GET /games (index)
+  # GET / (games index)
   # ---------------------------------------------------------------
 
   test "index is publicly accessible and lists games" do
-    get games_url
+    get root_url
 
     assert_response :ok
     assert_select ".game-card", 2
@@ -20,8 +20,15 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     assert_match /DRAGON BALL LEGENDS/, response.body
   end
 
+  test "legacy /games permanently redirects to the home page" do
+    get "/games"
+
+    assert_response :moved_permanently
+    assert_redirected_to root_path
+  end
+
   test "index links each game to its products page" do
-    get games_url
+    get root_url
 
     assert_response :ok
     assert_select "a.game-card[href=?]", game_products_path("dokkan")
@@ -31,7 +38,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
   test "index renders an empty state when there are no games" do
     Game.delete_all
 
-    get games_url
+    get root_url
 
     assert_response :ok
     assert_select ".empty-state"
@@ -40,7 +47,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
   test "index shows an uploaded game image" do
     @dokkan.image.attach(fixture_file_upload("game.png", "image/png"))
 
-    get games_url
+    get root_url
 
     assert_response :ok
     assert_select "a.game-card[href=?] img.ev-art-img[srcset*='600w'][srcset*='1200w']", game_products_path("dokkan")
@@ -94,7 +101,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     game = Game.find_by!(name: "optc")
     assert game.image.attached?
 
-    get games_url
+    get root_url
     assert_select "a.game-card[href=?] img.ev-art-img", game_products_path("optc")
   end
 

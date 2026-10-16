@@ -21,7 +21,7 @@ class OrdersController < ApplicationController
         @variant  = Variant.includes(:product).find_by(id: params[:variant_id].to_i)
 
         unless @variant
-            redirect_to games_path, alert: "Invalid product"
+            redirect_to root_path, alert: "Invalid product"
             return
         end
 
@@ -32,7 +32,7 @@ class OrdersController < ApplicationController
         # It sure does add more headache now, but it's easier to keep it 
         # that way if we ever want to make a cart or whatever functionality
         if @quantity != 1
-            redirect_to games_path, alert: "Invalid quantity"
+            redirect_to root_path, alert: "Invalid quantity"
             return
         end
 

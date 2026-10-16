@@ -34,7 +34,7 @@
   <body class="<%= controller_name %>-<%= action_name %>">
 
     <nav class="site-nav" data-controller="nav" aria-label="Main navigation">
-      <%= link_to "ACCOUNT RIFT", games_path, class: "nav-brand", aria: { label: "Account Rift home" } %>
+      <%= link_to "ACCOUNT RIFT", root_path, class: "nav-brand", aria: { label: "Account Rift home" } %>
 
       <button type="button" class="nav-toggle" data-action="nav#toggleMenu" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="site-nav-links">
         <span class="nav-toggle-bar"></span>
@@ -49,14 +49,14 @@
             <svg class="nav-caret" width="8" height="8" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="nav-dropdown-menu" data-nav-target="dropdownMenu" role="menu">
-            <%= link_to "All Games", games_path, class: "nav-dropdown-item#{params[:game].blank? ? " is-active" : ""}" %>
+            <%= link_to "All Games", root_path, class: "nav-dropdown-item#{params[:game].blank? ? " is-active" : ""}" %>
             <% navigation_games.each do |game| %>
               <%= link_to game.official_name.presence || game.name.capitalize, game_products_path(game.name), class: "nav-dropdown-item#{params[:game] == game.name ? " is-active" : ""}" %>
             <% end %>
           </div>
         </div>
 
-        <%= link_to "Products", (params[:game].present? ? game_products_path(params[:game]) : games_path), class: "nav-link#{nav_active?("products") ? " is-active" : ""}" %>
+        <%= link_to "Products", (params[:game].present? ? game_products_path(params[:game]) : root_path), class: "nav-link#{nav_active?("products") ? " is-active" : ""}" %>
         <%= link_to "FAQ", faqs_path, class: "nav-link#{nav_active?("faqs") ? " is-active" : ""}" %>
 
         <% if user_signed_in? && current_user.admin? %>
@@ -94,7 +94,7 @@
 
     <footer class="site-footer">
       <span>&copy; <%= Time.current.year %> Account Rift</span>
-      <%= link_to "Games", games_path, class: ("is-active" if nav_active?("games")) %>
+      <%= link_to "Games", root_path, class: ("is-active" if nav_active?("games")) %>
       <%= link_to "FAQ", faqs_path, class: ("is-active" if nav_active?("faqs")) %>
       <%= link_to "Support", new_support_message_path, class: ("is-active" if nav_active?("support_messages")) %>
       <%= link_to "Delivery", instructions_path, class: ("is-active" if nav_active?("instructions")) %>
