@@ -15,7 +15,7 @@
           <span class="v-name" data-variant-picker-target="title">Select variant</span>
         </span>
         <span class="hero-variant-pricing">
-          <span class="hero-variant-price" data-variant-picker-target="price"></span>
+          <span class="hero-variant-price ev-amount" data-variant-picker-target="price"></span>
         </span>
       </summary>
       <div class="hero-variant-list" role="radiogroup" aria-label="Choose a variant">
@@ -31,8 +31,8 @@
             </span>
             <span class="hero-variant-pricing">
               <span class="hero-variant-price-row">
-                <span class="hero-variant-price"><%= euro(variant.price) %></span>
-                <span class="hero-variant-price-discounted" hidden></span>
+                <span class="hero-variant-price ev-amount"><%= split_euro(variant.price) %></span>
+                <span class="hero-variant-price-discounted ev-amount" hidden></span>
               </span>
               <% if out_of_stock %>
                 <span class="hero-variant-stock">Out of stock</span>

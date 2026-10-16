@@ -20,6 +20,14 @@ module ProductsHelper
         number_to_currency(cents.to_i / 100.0, unit: "€", format: "%u%n", delimiter: ",")
     end
 
+    # PriceConcepts "B": big euros, small raised € and cents — 3999 →
+    # <span class="ev-cur">€</span>39<span class="ev-ct">.99</span>.
+    # Sizing comes from the wrapping .ev-amount (parts are em-relative).
+    def split_euro(cents)
+        euros, cts = format("%.2f", cents.to_i / 100.0).split(".")
+        safe_join([tag.span("€", class: "ev-cur"), number_with_delimiter(euros.to_i), tag.span(".#{cts}", class: "ev-ct")])
+    end
+
     def sold_out?(product)
         product.variants.none? { |variant| variant.stock.to_i > 0 }
     end
