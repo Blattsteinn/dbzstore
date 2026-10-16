@@ -26,7 +26,7 @@ The store is organized around **games**. A game is just a row in `games` (`name`
 GET /:game/products      → ProductsController#index   (e.g. /dokkan/products)
 GET /:game/products/:id  → ProductsController#show    (e.g. /dokkan/products/5)
 GET /games               → GamesController#index
-root                     → redirect("/dokkan/products")
+root                     → games#index (home page; GET /games 301s here)
 ```
 
 `ProductsController#index` finds `Game.find_by!(name: params[:game])` (404 if unknown) then queries `Product.visible.where(game_name: params[:game])`. Because of this string-based coupling, renaming a game requires updating `products.game_name` values too.

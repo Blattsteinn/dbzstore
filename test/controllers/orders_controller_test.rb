@@ -84,7 +84,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 2 }
     end
 
-    assert_redirected_to games_path
+    assert_redirected_to root_path
     assert_equal "Invalid quantity", flash[:alert]
   end
 
@@ -93,7 +93,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 0 }
     end
 
-    assert_redirected_to games_path
+    assert_redirected_to root_path
     assert_equal "Invalid quantity", flash[:alert]
   end
 
@@ -102,7 +102,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       post orders_url, params: { email: @email, variant_id: 999_999, quantity: 1 }
     end
 
-    assert_redirected_to games_path
+    assert_redirected_to root_path
     assert_equal "Invalid product", flash[:alert]
   end
 

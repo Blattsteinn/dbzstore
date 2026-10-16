@@ -13,7 +13,9 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   get ":game/products", to: "products#index", as: :game_products
   get ":game/products/:id", to: "products#show", as: :game_product
-  resources :games, only: [:index, :new, :create, :edit, :update, :destroy]
+  # The games page is the home page; old /games links get a permanent redirect.
+  get "games", to: redirect("/", status: 301)
+  resources :games, only: [:new, :create, :edit, :update, :destroy]
   resources :products do
     member do
       patch :product_visibility
@@ -53,7 +55,8 @@ Rails.application.routes.draw do
 
   # -----------------------------
 
-  root to: redirect("/dokkan/products")
+  # Served directly (no redirect) so the landing page needs no extra round trip.
+  root "games#index"
 
 
   get "instructions", to: "instructions#instructions", as: "instructions"

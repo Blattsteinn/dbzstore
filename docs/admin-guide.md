@@ -6,7 +6,7 @@ How to run the shop day-to-day. Written for a human (the owner or a trusted frie
 
 ## Logging in
 
-1. Visit the site root (redirects to the storefront, e.g. `/dokkan/products`).
+1. Visit the site root (the games page; pick a game to reach e.g. `/dokkan/products`).
 2. Go to `/dashboard` — you'll be asked to sign in (Devise).
 3. Sign in with your account email + password.
 
