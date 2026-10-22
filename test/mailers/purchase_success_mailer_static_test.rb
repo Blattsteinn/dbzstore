@@ -1,6 +1,6 @@
 require "test_helper"
 
-class PurchaseSuccessMailerTest < ActionMailer::TestCase
+class PurchaseSuccessMailerStaticTest < ActionMailer::TestCase
   # test "the truth" do
   #   assert true
   # end

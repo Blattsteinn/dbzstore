@@ -6,9 +6,11 @@
     <span class="edit-v2-serials-count"><%= pluralize(variant.object.live_serials_count, "code") %> = stock</span>
   </div>
 
-  <% if variant.object.serials.any? %>
+  <%# Sold serials (available = false) stay on their order, not in the editor. %>
+  <% available_serials = variant.object.available_serials %>
+  <% if available_serials.any? %>
     <div class="edit-v2-serials-list">
-      <%= variant.fields_for :serials do |serial| %>
+      <%= variant.fields_for :serials, available_serials do |serial| %>
         <div class="edit-v2-serial">
           <%= serial.text_field :code, autocomplete: "off", spellcheck: false, aria: { label: "Serial code" } %>
           <label class="edit-v2-image-check">
@@ -25,5 +27,5 @@
     <%= variant.textarea :new_serial_codes, rows: 4, autocomplete: "off", spellcheck: false,
         placeholder: "XXXX-XXXX-XXXX\nYYYY-YYYY-YYYY" %>
   </div>
-  <p class="edit-v2-hint">Each code is one unit of stock. Duplicates and blank lines are skipped.</p>
+  <p class="edit-v2-hint">Each line is one unit of stock (the same code can be added more than once). Blank lines are skipped.</p>
 <% end %>

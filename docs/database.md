@@ -9,6 +9,7 @@ erDiagram
     GAMES ||--o{ PRODUCTS : "by game_name string"
     PRODUCTS ||--o{ VARIANTS : ""
     VARIANTS ||--o{ SERIALS : "destroy"
+    ORDER_ITEMS ||--o| SERIALS : "delivered code, nullify"
     PRODUCTS ||--o{ PRODUCT_IMAGES : ""
     GAMES ||--o{ TAGS : "game_id FK, destroy"
     PRODUCTS ||--o{ PRODUCT_TAGS : "destroy"
@@ -37,7 +38,8 @@ erDiagram
     VARIANTS { string title }
     VARIANTS { integer price "cents" }
     VARIANTS { integer stock }
-    SERIALS { text code "unique per variant" }
+    SERIALS { text code "repeats allowed" }
+    SERIALS { boolean available "default true, false once sold" }
     ORDERS { string public_id "20 chars, unique" }
     ORDERS { string email }
     ORDERS { string discord }
@@ -79,7 +81,7 @@ erDiagram
 - `products.tier` — `"common"` (default), `"rare"` or `"epic"` (`Product::TIERS`, validated). Shown as the RarityBadge on storefront cards and the product banner; every card has the gold BUY button; `/:game/products?tier=` filters by it (the chips filter client-side via `tier_filter_controller.js`, the param is the no-JS fallback). Replaced the old `hot` boolean (migration `20261016130000` moved `hot: true` → `epic`).
 - `variants.price` (cents) + `variants.stock`; stock is decremented in the Stripe webhook on payment.
 - `products.deliverables` — `"static"` (default; same delivery for every buyer) or `"serial"` (`Product::DELIVERABLES`, validated). Migration `20261022120001` changed the old `"static_value"` default and normalized every non-serial row to `"static"`.
-- `serials` (`variant_id` FK, `code` text, unique `[variant_id, code]`) — for `serial` products each serial is one unit of stock: `Product` syncs each variant's `stock` to its serial count before validation. Added in the product editor (one code per line). Checkout/webhook/emails don't consume serials yet.
+- `serials` (`variant_id` FK, `code` text — not unique, the same code may be added several times, `available` boolean default true, `order_item_id` nullable FK) — for `serial` products each **available** serial is one unit of stock: `Product` syncs each variant's `stock` to its available serial count before validation. Added in the product editor (one code per line, repeats allowed; the editor lists available ones only). On payment the webhook claims the oldest available serial (`Variant#claim_serial!`): it becomes `available: false` and is linked to the order item — sold codes are kept, never deleted.
 
 ### `games`
 - `name` — URL slug and the value stored in `products.game_name` / `discounts.game_name`; validated lowercase `[a-z0-9-]`, unique. Renaming it rewrites those columns (`Game#rename_game_references`). A game with products can't be destroyed.

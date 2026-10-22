@@ -1,0 +1,6 @@
+ORDER SUMMARY
+-------------
+<% order.order_items.each do |item| %>
+- <%= item.product.title %> — <%= item.variant.title %> × <%= item.quantity %> — €<%= format("%.2f", item.price / 100.0) %>
+<% end %>
+Total: €<%= format("%.2f", order.order_items.sum(:price) / 100.0) %>

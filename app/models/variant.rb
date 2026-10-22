@@ -9,12 +9,11 @@ class Variant < ApplicationRecord
 
     validates :stock, numericality: true
 
-    # Bulk add from the product editor: one code per line. Blank lines and codes
-    # this variant already has are skipped.
+    # Bulk add from the product editor: one code per line, blank lines skipped.
+    # Repeated codes are kept — each line is one unit of stock.
     def new_serial_codes=(text)
-        existing = serials.map(&:code)
-        text.to_s.lines.map(&:strip).compact_blank.uniq.each do |code|
-            serials.build(code: code) unless existing.include?(code)
+        text.to_s.lines.map(&:strip).compact_blank.each do |code|
+            serials.build(code: code)
         end
     end
 
@@ -22,7 +21,24 @@ class Variant < ApplicationRecord
         nil
     end
 
+    # Serials still for sale (stock of a serial variant).
+    def available_serials
+        serials.select { |serial| serial.available? && !serial.marked_for_destruction? }
+    end
+
     def live_serials_count
-        serials.reject(&:marked_for_destruction?).size
+        available_serials.size
+    end
+
+    # Takes the oldest available serial for a paid order item and keeps stock in
+    # sync. Returns nil when none is left. Call inside a transaction: the row lock
+    # stops two concurrent payments from getting the same code.
+    def claim_serial!(order_item)
+        serial = serials.available.oldest_first.lock.first
+        return unless serial
+
+        serial.update!(available: false, order_item: order_item)
+        update!(stock: serials.available.count)
+        serial
     end
 end

@@ -1,0 +1,16 @@
+<!-- Next-Purchase Discount -->
+<div class="card" style="background: #1a1a1b; border: 0.5px solid #3a3a3c; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px;">
+  <h2 style="font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: #888; margin: 0 0 12px 0;">Your next-purchase discount</h2>
+  <p class="sm" style="font-size: 15px; color: #ddd; margin: 0 0 8px 0;">Thanks again! As a thank-you, you received a <strong style="color: #f0f0f0;"><%= discount.percentage %>% off</strong> discount on your <strong style="color: #f0f0f0;">next purchase</strong>.</p>
+  <div style="background: #111112; border: 0.5px solid #3a3a3c; border-radius: 8px; padding: 10px 12px; margin-top: 8px;">
+    <p class="xs" style="font-size: 13px; color: #888; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.07em;">Discount code</p>
+    <p class="code-box" style="font-size: 18px; color: #f0f0f0; font-weight: 600; margin: 0; letter-spacing: 0.05em;"><%= discount.code %></p>
+  </div>
+  <% if discount.game_name.present? %>
+    <p class="xs" style="font-size: 13px; color: #777; margin: 10px 0 0 0;">Valid on <strong style="color: #ddd;"><%= discount.game_name.titleize %></strong> accounts only — it can't be used on another game.</p>
+  <% end %>
+  <% if discount.expires_at.present? %>
+    <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">Expires <strong style="color: #ddd;"><%= discount.expires_at.strftime("%b %d, %Y") %></strong> (3 months from your purchase).</p>
+  <% end %>
+  <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">Enter this code at checkout on your next order to apply the discount (one-time use).</p>
+</div>

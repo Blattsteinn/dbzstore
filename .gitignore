@@ -46,3 +46,6 @@
 /.ripgreprc
 /.zprofile
 /.zshrc
+
+# Local implementation plans (Claude Code)
+/plans/

@@ -1,0 +1,42 @@
+<!-- Header -->
+<div style="margin-bottom: 1.5rem;">
+  <h1 class="h1" style="font-size: 22px; font-weight: 500; margin: 0 0 6px 0; color: #f0f0f0;">Order Confirmed</h1>
+  <p class="sm" style="font-size: 14px; color: #999; margin: 0;">Thanks for your purchase. Your order <strong style="color: #f0f0f0;">#<%= @order.public_id %></strong> has been received and payment confirmed.</p>
+</div>
+
+<!-- Serial code -->
+<div class="card" style="background: #1a1a1b; border: 0.5px solid #3a3a3c; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px;">
+  <h2 style="font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: #888; margin: 0 0 12px 0;">Your code</h2>
+  <% if @serial %>
+    <div style="background: #111112; border: 0.5px solid #3a3a3c; border-radius: 8px; padding: 12px;">
+      <p class="code-box" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace; font-size: 18px; color: #f0f0f0; font-weight: 600; margin: 0; letter-spacing: 0.05em; word-break: break-all;"><%= @serial.code %></p>
+    </div>
+    <p class="xs" style="font-size: 13px; color: #777; margin: 10px 0 0 0;">Keep this email — this code is yours and won't be shown again on the site.</p>
+  <% else %>
+    <p class="sm" style="font-size: 15px; color: #ddd; margin: 0;">Your code will be sent to you manually shortly — <strong style="color: #f0f0f0;">no need to contact us</strong>.</p>
+  <% end %>
+</div>
+
+<%= render "purchase_success_mailers/order_summary", order: @order %>
+
+<%= render "purchase_success_mailers/discount", discount: @discount %>
+
+<!-- Support -->
+<div class="card" style="background: #1a1a1b; border: 0.5px solid #3a3a3c; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px;">
+  <h2 style="font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: #888; margin: 0 0 12px 0;">Problem with your code?</h2>
+  <p class="sm" style="font-size: 15px; color: #ddd; margin: 0 0 8px 0;">Contact us with your order ID <span style="color: #f0f0f0; font-weight: 500;">#<%= @order.public_id %></span>:</p>
+  <table class="stack" style="width: 100%; border-collapse: collapse;" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td class="xs" style="padding: 8px 0; border-bottom: 0.5px solid #2a2a2c; font-size: 13px; color: #888;">Instagram</td>
+      <td class="sm" style="padding: 8px 0; border-bottom: 0.5px solid #2a2a2c; font-size: 15px; color: #f0f0f0; font-weight: 500;">@dokkanarnis</td>
+    </tr>
+    <tr>
+      <td class="xs" style="padding: 8px 0; border-bottom: 0.5px solid #2a2a2c; font-size: 13px; color: #888;">Discord</td>
+      <td class="sm" style="padding: 8px 0; border-bottom: 0.5px solid #2a2a2c; font-size: 15px; color: #f0f0f0; font-weight: 500;">@dokkanarnis</td>
+    </tr>
+    <tr>
+      <td class="xs" style="padding: 8px 0; font-size: 13px; color: #888;">Email</td>
+      <td class="sm" style="padding: 8px 0; font-size: 15px; color: #f0f0f0; font-weight: 500;">dokkanriftmanagement@tuta.com</td>
+    </tr>
+  </table>
+</div>

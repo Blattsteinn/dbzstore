@@ -1,0 +1,14 @@
+NO SERIAL LEFT FOR A PAID ORDER
+===============================
+
+A serial product was paid, but its variant had no available code left,
+so the customer did NOT receive a code. Their email says it will be sent
+manually shortly.
+
+  Order:    #<%= @order.public_id %>
+  Customer: <%= @order.email %>
+  Product:  <%= @item&.product&.title || "—" %>
+  Variant:  <%= @item&.variant&.title || "—" %>
+
+ACTION NEEDED: send the customer a code manually, or refund the order in
+the Stripe dashboard.

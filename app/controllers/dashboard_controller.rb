@@ -61,7 +61,7 @@ class DashboardController < ApplicationController
     end
 
     def order_show
-        @order = Order.includes(order_items: [:product, :variant]).find(params[:id])
+        @order = Order.includes(order_items: [:product, :variant, :serial]).find(params[:id])
         render "dashboard/order/order_show"
     end
 

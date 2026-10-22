@@ -48,9 +48,9 @@ sequenceDiagram
     S-->>W: webhook checkout.session.completed
     W->>W: verify signature (STRIPE_WEBHOOK_SECRET)
     W->>W: order = Order.find_by(stripe_session_id) ; order.with_lock ; skip unless still pending
-    W->>W: decrement each variant stock; order.update!(status: "paid")
+    W->>W: static: decrement variant stock / serial: claim oldest available serial; order.update!(status: "paid")
     W->>W: create thank-you Discount (locked to purchased game, expires in 3 months)
-    W->>W: PurchaseSuccessMailer + ToSelfMailer (deliver_later)
+    W->>W: PurchaseSuccessMailerStatic or PurchaseSuccessMailerSerial + ToSelfMailer (deliver_later)
     U->>S: success → redirect to success_url (instructions page)
 ```
 
@@ -102,10 +102,10 @@ Stripe also sends `checkout.session.expired` — the webhook destroys pending or
 3. Dispatch on `event.type`:
    - **`checkout.session.completed`**
      - Find order by `stripe_session_id`; return unless found. Everything below runs inside `order.with_lock` and **only if the order is still `pending`**, so duplicate or concurrent deliveries — and late events for orders already `processing`/`delivered`/`refunded`/`cancelled` — change nothing (no stock, status, code, or email).
-     - `item.variant.decrement!(:stock, item.quantity)` for each order item.
+     - For each order item: **static** product → `item.variant.decrement!(:stock, item.quantity)` (only while stock suffices). **Serial** product → `item.variant.claim_serial!(item)`: row-locks the oldest `available` serial, sets `available: false` + `order_item_id`, and sets stock to the remaining available count. No code left → `nil` (logged). A claimed serial with the code **`NOCODE`** (`Serial::NO_CODE_TEST`) is also treated as `nil` — a test code for the no-code path.
      - `order.update!(status: "paid")`.
      - Create the one-time thank-you `Discount` (`amount: 1, remaining: 1, percentage: 20`) **locked to the purchased game** (`game_name`) with `expires_at` defaulting to 3 months out.
-     - Send `PurchaseSuccessMailer.successful_purchase(order, discount)` (customer) and `ToSelfMailer.mail_self(order)` (owner) — `deliver_later` (retried by `mailer_retries.rb`).
+     - Send the customer email — `PurchaseSuccessMailerStatic.successful_purchase(order, discount)`, or for serial products `PurchaseSuccessMailerSerial.successful_purchase(order, discount, serial)` (with `serial` nil it says the code follows manually, and `ToSelfMailer.missing_serial(order)` alerts the owner) — plus `ToSelfMailer.mail_self(order)` (owner). All `deliver_later` (retried by `mailer_retries.rb`).
    - **`checkout.session.expired`**
      - Find order by `stripe_session_id`; if found and still `pending`, destroy it (`Order#after_destroy` gives its discount use back).
 4. Respond `200 "OK"` (a duplicate `completed` event or an unknown session gets an empty `204`).

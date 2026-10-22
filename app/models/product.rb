@@ -18,7 +18,7 @@ class Product < ApplicationRecord
 
     has_many :order_items, dependent: :nullify
 
-    has_many :variants, dependent: :destroy
+    has_many :variants, -> { order(:id) }, dependent: :destroy
     accepts_nested_attributes_for :variants, allow_destroy: true, reject_if: :all_blank
 
     has_many :localized_descriptions, dependent: :destroy

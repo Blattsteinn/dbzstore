@@ -1,0 +1,24 @@
+ORDER CONFIRMED
+===============
+Thanks for your purchase. Your order #<%= @order.public_id %> has been received and payment confirmed.
+
+YOUR CODE
+---------
+<% if @serial %>
+<%= @serial.code %>
+
+Keep this email — this code is yours and won't be shown again on the site.
+<% else %>
+Your code will be sent to you manually shortly — no need to contact us.
+<% end %>
+
+<%= render "purchase_success_mailers/order_summary", order: @order %>
+
+<%= render "purchase_success_mailers/discount", discount: @discount %>
+
+PROBLEM WITH YOUR CODE?
+-----------------------
+Contact us with your order ID #<%= @order.public_id %>:
+  Instagram: @dokkanarnis
+  Discord: @dokkanarnis
+  Email: dokkanriftmanagement@tuta.com
