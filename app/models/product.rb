@@ -3,6 +3,10 @@ class Product < ApplicationRecord
     # Epic cards get the gold BUY button.
     TIERS = %w[common rare epic].freeze
 
+    # How the purchase is delivered. "static": the same delivery for every buyer.
+    # "serial": each unit of a variant's stock is a unique Serial code.
+    DELIVERABLES = %w[static serial].freeze
+
     scope :visible, -> { where(visibility: "live") }
 
     scope :dokkan, -> {where(game_name: "dokkan")}
@@ -25,9 +29,9 @@ class Product < ApplicationRecord
     has_many :product_tags, dependent: :destroy
     has_many :tags, through: :product_tags
     after_update :drop_tags_from_other_games, if: :saved_change_to_game_name?
-    
+    before_validation :sync_stock_with_serials, if: :serial?
 
-    validates :deliverables,    presence: true
+    validates :deliverables,    inclusion: { in: DELIVERABLES }
     validates :payment_type,    presence: true
     validates :title,           presence: true
     validates :visibility,      presence: true
@@ -53,12 +57,23 @@ class Product < ApplicationRecord
       tier == "epic"
     end
 
+    def serial?
+      deliverables == "serial"
+    end
+
     # Tags available to attach in the editor: the ones belonging to this product's game.
     def available_tags
       Tag.for_game_name(game_name).order(:name)
     end
 
     private
+
+    # A serial product's stock is the number of serials each variant holds.
+    def sync_stock_with_serials
+      variants.each do |variant|
+        variant.stock = variant.live_serials_count unless variant.marked_for_destruction?
+      end
+    end
 
     def drop_tags_from_other_games
       product_tags.where.not(tag_id: available_tags.select(:id)).destroy_all

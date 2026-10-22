@@ -8,7 +8,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   setup do
     @product = Product.create!(
       title: "Test Product",
-      deliverables: "static_value",
+      deliverables: "static",
       payment_type: "single_payment",
       visibility: "live",
       game_name: "dokkan"

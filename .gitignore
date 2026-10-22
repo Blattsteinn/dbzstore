@@ -34,3 +34,15 @@
 /config/*.key
 
 .claude/worktrees/
+
+# Empty placeholder files the Claude Code sandbox creates in the project root
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.mcp.json
+/.profile
+/.ripgreprc
+/.zprofile
+/.zshrc

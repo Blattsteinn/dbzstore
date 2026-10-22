@@ -1,0 +1,29 @@
+<%# Serial codes of one variant (product editor). Shown only while the deliverable type is "serial";
+    the stock of a serial variant is the number of codes it holds. %>
+<%= tag.div class: "edit-v2-serials", hidden: !@product.serial?, data: { deliverables_target: "serialOnly" } do %>
+  <div class="edit-v2-serials-head">
+    <span>Serials</span>
+    <span class="edit-v2-serials-count"><%= pluralize(variant.object.live_serials_count, "code") %> = stock</span>
+  </div>
+
+  <% if variant.object.serials.any? %>
+    <div class="edit-v2-serials-list">
+      <%= variant.fields_for :serials do |serial| %>
+        <div class="edit-v2-serial">
+          <%= serial.text_field :code, autocomplete: "off", spellcheck: false, aria: { label: "Serial code" } %>
+          <label class="edit-v2-image-check">
+            <%= serial.check_box :_destroy %>
+            Remove
+          </label>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="edit-v2-field">
+    <%= variant.label :new_serial_codes, "Add serials (one per line)" %>
+    <%= variant.textarea :new_serial_codes, rows: 4, autocomplete: "off", spellcheck: false,
+        placeholder: "XXXX-XXXX-XXXX\nYYYY-YYYY-YYYY" %>
+  </div>
+  <p class="edit-v2-hint">Each code is one unit of stock. Duplicates and blank lines are skipped.</p>
+<% end %>

@@ -8,6 +8,7 @@ Schema reference and model rules. Source of truth: `db/schema.rb` (PostgreSQL). 
 erDiagram
     GAMES ||--o{ PRODUCTS : "by game_name string"
     PRODUCTS ||--o{ VARIANTS : ""
+    VARIANTS ||--o{ SERIALS : "destroy"
     PRODUCTS ||--o{ PRODUCT_IMAGES : ""
     GAMES ||--o{ TAGS : "game_id FK, destroy"
     PRODUCTS ||--o{ PRODUCT_TAGS : "destroy"
@@ -31,11 +32,12 @@ erDiagram
     PRODUCTS { integer priority }
     PRODUCTS { string tier "common | rare | epic" }
     PRODUCTS { string payment_type "single_payment" }
-    PRODUCTS { string deliverables "static_value" }
+    PRODUCTS { string deliverables "static | serial" }
     TAGS { string name "unique per game" }
     VARIANTS { string title }
     VARIANTS { integer price "cents" }
     VARIANTS { integer stock }
+    SERIALS { text code "unique per variant" }
     ORDERS { string public_id "20 chars, unique" }
     ORDERS { string email }
     ORDERS { string discord }
@@ -76,6 +78,8 @@ erDiagram
 - `products.priority` — storefront sort order (asc).
 - `products.tier` — `"common"` (default), `"rare"` or `"epic"` (`Product::TIERS`, validated). Shown as the RarityBadge on storefront cards and the product banner; every card has the gold BUY button; `/:game/products?tier=` filters by it (the chips filter client-side via `tier_filter_controller.js`, the param is the no-JS fallback). Replaced the old `hot` boolean (migration `20261016130000` moved `hot: true` → `epic`).
 - `variants.price` (cents) + `variants.stock`; stock is decremented in the Stripe webhook on payment.
+- `products.deliverables` — `"static"` (default; same delivery for every buyer) or `"serial"` (`Product::DELIVERABLES`, validated). Migration `20261022120001` changed the old `"static_value"` default and normalized every non-serial row to `"static"`.
+- `serials` (`variant_id` FK, `code` text, unique `[variant_id, code]`) — for `serial` products each serial is one unit of stock: `Product` syncs each variant's `stock` to its serial count before validation. Added in the product editor (one code per line). Checkout/webhook/emails don't consume serials yet.
 
 ### `games`
 - `name` — URL slug and the value stored in `products.game_name` / `discounts.game_name`; validated lowercase `[a-z0-9-]`, unique. Renaming it rewrites those columns (`Game#rename_game_references`). A game with products can't be destroyed.

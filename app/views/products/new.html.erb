@@ -31,6 +31,11 @@
         <%= form.label :tier, "Tier (badge on storefront cards)" %>
         <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] } %>
       </div>
+
+      <div class="field">
+        <%= form.label :deliverables, "Deliverable type" %>
+        <%= form.select :deliverables, deliverable_options %>
+      </div>
     </div>
 
     <div class="card" hidden>
@@ -41,14 +46,6 @@
           [ ["Single Payment", "single_payment"],
             ["Subscription", "subscription"],
             ["Pay What You Want", "any"] ] %>
-      </div>
-
-      <div class="field">
-        <%= form.label :deliverables %>
-        <%= form.select :deliverables,
-          [ ["Static Value", "static"],
-            ["License Key", "licence"],
-            ["Unique Codes & Serials", "serial"] ] %>
       </div>
     </div>
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_16_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_22_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -202,7 +202,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_130000) do
 
   create_table "products", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.string "deliverables", default: "static_value", null: false
+    t.string "deliverables", default: "static", null: false
     t.string "game_name"
     t.string "payment_type", default: "single_payment", null: false
     t.integer "priority", default: 1
@@ -213,6 +213,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_130000) do
     t.index ["game_name"], name: "index_products_on_game_name"
     t.index ["priority"], name: "index_products_on_priority"
     t.index ["visibility"], name: "index_products_on_visibility"
+  end
+
+  create_table "serials", force: :cascade do |t|
+    t.text "code", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "variant_id", null: false
+    t.index ["variant_id", "code"], name: "index_serials_on_variant_id_and_code", unique: true
+    t.index ["variant_id"], name: "index_serials_on_variant_id"
   end
 
   create_table "support_messages", force: :cascade do |t|
@@ -284,6 +293,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_130000) do
   add_foreign_key "product_images", "products"
   add_foreign_key "product_tags", "products"
   add_foreign_key "product_tags", "tags"
+  add_foreign_key "serials", "variants"
   add_foreign_key "support_messages", "orders"
   add_foreign_key "tags", "games"
   add_foreign_key "variants", "products"

@@ -32,6 +32,11 @@ module ProductsHelper
         product.variants.none? { |variant| variant.stock.to_i > 0 }
     end
 
+    # Deliverable type choices for the product new/edit forms (Product::DELIVERABLES).
+    def deliverable_options
+        [["Static", "static"], ["Serial — a unique code per unit of stock", "serial"]]
+    end
+
     # RarityBadge: diamond-pip tier tag (common / rare / epic).
     def rarity_badge(tier)
         tier = Product::TIERS.include?(tier) ? tier : "common"
