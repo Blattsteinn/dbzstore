@@ -80,9 +80,6 @@ class StripeWebhooksController < ApplicationController
       end
       ToSelfMailer.mail_self(order).deliver_later
 
-      # Dashboard aggregates are cached; drop them so the sale shows up promptly.
-      DashboardController.invalidate_stats!
-
     elsif event.type == "checkout.session.expired"
       order = Order.find_by(stripe_session_id: event.data.object.id)
       return unless order
