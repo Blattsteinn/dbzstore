@@ -483,3 +483,64 @@
     position: static;
   }
 }
+
+/* ── Variant serials (deliverable type "serial") ── */
+.edit-v2-serials {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #2a2a2c;
+}
+.edit-v2-serials[hidden] { display: none; }
+
+.edit-v2-serials-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #bbb;
+}
+.edit-v2-serials-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: #777;
+}
+
+.edit-v2-serials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.edit-v2-serial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.edit-v2-serial input[type="text"],
+.edit-v2-serials textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.edit-v2-serial input[type="text"] {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 13px;
+  background: #111113;
+  border: 1px solid #2a2a2c;
+  border-radius: 7px;
+  color: #ddd;
+  outline: none;
+}
+.edit-v2-serial input[type="text"]:focus { border-color: #6366f1; }
+.edit-v2-serial .edit-v2-image-check { margin-top: 0; }
+
+.edit-v2-field .edit-v2-serials textarea,
+.edit-v2-serials .edit-v2-field textarea {
+  min-height: 90px;
+}
+
+.edit-v2-field input[readonly] {
+  color: #777;
+  cursor: not-allowed;
+}

@@ -16,7 +16,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     Game.find_or_create_by!(name: "dokkan") { |game| game.official_name = "DBZ Dokkan Battle" }
     @product = Product.create!(
       title: "Test Product",
-      deliverables: "static_value",
+      deliverables: "static",
       payment_type: "single_payment",
       visibility: "live",
       game_name: "dokkan"
@@ -41,7 +41,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
   test "index cards show the product's tier badge" do
     Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "Account", payment_type: "stripe", tier: "epic")
+                    deliverables: "static", payment_type: "stripe", tier: "epic")
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
@@ -52,7 +52,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
   test "every card gets the gold BUY button regardless of tier" do
     Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "Account", payment_type: "stripe", tier: "epic")
+                    deliverables: "static", payment_type: "stripe", tier: "epic")
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
@@ -62,7 +62,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
   test "index filters products by tier" do
     Product.create!(title: "Rare Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "Account", payment_type: "stripe", tier: "rare")
+                    deliverables: "static", payment_type: "stripe", tier: "rare")
 
     get game_products_url("dokkan", tier: "rare"), headers: { "User-Agent" => BROWSER_UA }
 
@@ -78,7 +78,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
   test "an unknown tier filter shows every product" do
     Product.create!(title: "Rare Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "Account", payment_type: "stripe", tier: "rare")
+                    deliverables: "static", payment_type: "stripe", tier: "rare")
 
     get game_products_url("dokkan", tier: "legendary"), headers: { "User-Agent" => BROWSER_UA }
 

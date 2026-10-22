@@ -77,7 +77,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
 
   test "admin sees the games dashboard" do
     sign_in_as_admin
-    Product.create!(title: "Acc", game_name: "dokkan", visibility: "live", deliverables: "Account", payment_type: "stripe")
+    Product.create!(title: "Acc", game_name: "dokkan", visibility: "live", deliverables: "static", payment_type: "stripe")
 
     get dashboard_games_url
 
@@ -145,7 +145,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
 
   test "renaming a slug moves products and discount codes with it" do
     sign_in_as_admin
-    product = Product.create!(title: "Acc", game_name: "legends", visibility: "live", deliverables: "Account", payment_type: "stripe")
+    product = Product.create!(title: "Acc", game_name: "legends", visibility: "live", deliverables: "static", payment_type: "stripe")
     discount = Discount.create!(code: "LEG10", percentage: 10, amount: 5, remaining: 5, game_name: "legends")
 
     patch game_url(@legends), params: { game: { name: "db-legends" } }
@@ -164,7 +164,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
 
   test "a game with products can't be deleted" do
     sign_in_as_admin
-    Product.create!(title: "Acc", game_name: "dokkan", visibility: "live", deliverables: "Account", payment_type: "stripe")
+    Product.create!(title: "Acc", game_name: "dokkan", visibility: "live", deliverables: "static", payment_type: "stripe")
 
     assert_no_difference("Game.count") { delete game_url(@dokkan) }
     assert_redirected_to dashboard_games_path

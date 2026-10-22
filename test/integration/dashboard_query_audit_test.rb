@@ -11,7 +11,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     products = 12.times.map do |i|
       Product.create!(
         title: "Audit Product #{i}", visibility: "live", game_name: "dokkan",
-        deliverables: "Account", payment_type: "stripe"
+        deliverables: "static", payment_type: "stripe"
       ).tap do |p|
         2.times { |j| Variant.create!(product: p, title: "V#{j}", price: 5000 + i * 100, stock: 10) }
       end

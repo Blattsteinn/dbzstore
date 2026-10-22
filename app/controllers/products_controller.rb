@@ -51,7 +51,7 @@ class ProductsController < ApplicationController
     end
 
     def edit
-        @product = Product.includes(:variants, :product_tags, product_images: :image_attachment).find(params[:id])
+        @product = Product.includes(:product_tags, variants: :serials, product_images: :image_attachment).find(params[:id])
         @languages = Language.all
     end
 
@@ -105,8 +105,11 @@ class ProductsController < ApplicationController
         @product = Product.create!(@original_p.attributes.except("id","created_at","updated_at"))
         @product.update!(title: @product.title + " Copy", tag_ids: @original_p.product_tags.map(&:tag_id))
 
+        # Serial codes are unique, so they aren't copied; a serial copy starts with no stock.
         @original_v.each do |variant|
-            v = Variant.create!(variant.attributes.except("id", "created_at","updated_at"))
+            attributes = variant.attributes.except("id", "created_at","updated_at")
+            attributes["stock"] = 0 if @product.serial?
+            v = Variant.create!(attributes)
             v.update!(product_id: @product.id)
         end
 
@@ -157,7 +160,8 @@ class ProductsController < ApplicationController
         params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
-        variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id]],
+        variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id, :new_serial_codes,
+            serials_attributes: [[:code, :_destroy, :id]]]],
         tag_ids: []
         ])
     end

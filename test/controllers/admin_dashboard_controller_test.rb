@@ -8,7 +8,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     @user  = User.create!(email: "user@example.com", password: "password123")
 
     @product = Product.create!(title: "Dash Product", visibility: "live", game_name: "dokkan",
-                               deliverables: "Account", payment_type: "stripe")
+                               deliverables: "static", payment_type: "stripe")
     @variant = Variant.create!(product: @product, title: "Basic", price: 1000, stock: 5)
     @order = Order.create!(email: "buyer@example.com", status: "paid", discord: "discordname")
     @order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
@@ -112,7 +112,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
   test "dashboard products defaults to dokkan" do
     Product.create!(title: "Other Game Product", visibility: "live", game_name: "legends",
-                    deliverables: "Account", payment_type: "stripe")
+                    deliverables: "static", payment_type: "stripe")
     sign_in @admin
     get dashboard_products_url
 
@@ -123,7 +123,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
   test "dashboard products filter excludes other games" do
     Product.create!(title: "Other Game Product", visibility: "live", game_name: "legends",
-                    deliverables: "Account", payment_type: "stripe")
+                    deliverables: "static", payment_type: "stripe")
     sign_in @admin
     get dashboard_products_url, params: { game_name: "dokkan" }
 

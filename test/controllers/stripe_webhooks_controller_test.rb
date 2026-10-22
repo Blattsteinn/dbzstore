@@ -5,7 +5,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
   setup do
     @product = Product.create!(
       title: "Webhook Product", visibility: "live", game_name: "dokkan",
-      deliverables: "Account", payment_type: "stripe"
+      deliverables: "static", payment_type: "stripe"
     )
     @variant = Variant.create!(product: @product, title: "Basic", price: 1000, stock: 5)
     @discount = Discount.create!(code: "WELCOME", amount: 5, percentage: 10, remaining: 2)

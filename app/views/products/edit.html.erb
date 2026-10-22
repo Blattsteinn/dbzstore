@@ -16,7 +16,7 @@
       <div class="edit-v2-flash edit-v2-flash-error"><%= flash[:fail_edit] %></div>
     <% end %>
 
-    <%= form_with model: @product, multipart: true, id: "edit-product-form" do |form| %>
+    <%= form_with model: @product, multipart: true, id: "edit-product-form", data: { controller: "deliverables" } do |form| %>
 
       <%# ── General ── %>
       <div class="edit-v2-section">
@@ -51,9 +51,17 @@
           </div>
         </div>
 
-        <div class="edit-v2-field">
-          <%= form.label :game_name, "Game" %>
-          <%= form.select :game_name, Game.all.map { |game| [game.official_name, game.name]} %>
+        <div class="edit-v2-row">
+          <div class="edit-v2-field">
+            <%= form.label :game_name, "Game" %>
+            <%= form.select :game_name, Game.all.map { |game| [game.official_name, game.name]} %>
+          </div>
+
+          <div class="edit-v2-field">
+            <%= form.label :deliverables, "Deliverable type" %>
+            <%= form.select :deliverables, deliverable_options,
+                {}, data: { deliverables_target: "select", action: "deliverables#toggle" } %>
+          </div>
         </div>
 
       </div>
@@ -136,9 +144,10 @@
                   </div>
                   <div class="edit-v2-field ef-max-80">
                     <%= variant.label :stock %>
-                    <%= variant.number_field :stock, min: 0 %>
+                    <%= variant.number_field :stock, min: 0, readonly: @product.serial?, data: { deliverables_target: "stock" } %>
                   </div>
                 </div>
+                <%= render "products/variant_serials", variant: variant %>
               </div>
             <% end %>
           </template>
@@ -169,13 +178,14 @@
                   </div>
                   <div class="edit-v2-field ef-max-80">
                     <%= variant.label :stock %>
-                    <%= variant.number_field :stock, min: 0 %>
+                    <%= variant.number_field :stock, min: 0, readonly: @product.serial?, data: { deliverables_target: "stock" } %>
                   </div>
                 </div>
                 <div class="edit-v2-field ef-max-200">
                   <%= variant.label :description %>
                   <%= variant.text_field :description, placeholder: "Short note" %>
                 </div>
+                <%= render "products/variant_serials", variant: variant %>
               </div>
             <% end %>
           </div>
