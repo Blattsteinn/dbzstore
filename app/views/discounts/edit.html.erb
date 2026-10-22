@@ -1,52 +1,31 @@
-<% content_for :head do %>
-  <%= stylesheet_link_tag "discounts" %>
-<% end %>
+<% content_for :title, "Edit discount" %>
+<% saved_code = @discount.code_in_database %>
 
-<%= render "shared/errors", object: @discount %>
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Discounts", dashboard_discounts_path %><%= ar_icon("chevron") %><span class="ar-mono"><%= saved_code %></span>
+</nav>
 
-<div class="discount-form">
-  <div class="discount-header">
-    <h1>Edit Discount</h1>
-    <p><%= link_to "← back to all", dashboard_discounts_path %></p>
+<div class="ar-pagehead">
+  <div>
+    <h1>Edit discount</h1>
+    <div class="ar-pagehead__meta">
+      <span class="ar-mono"><%= saved_code %></span> ·
+      <%= @discount.amount_in_database.to_i - @discount.remaining_in_database.to_i %> of <%= @discount.amount_in_database.to_i %> used
+    </div>
   </div>
+</div>
 
-  <%= form_with model: @discount do |form| %>
-    <div class="card">
-      <div class="field">
-        <%= form.label :code %>
-        <%= form.text_field :code %>
-      </div>
+<div class="ar-stack">
+  <%= render "form", discount: @discount %>
 
-      <div class="field">
-        <%= form.label :amount %>
-        <%= form.number_field :amount %>
-      </div>
-
-      <div class="field">
-        <%= form.label :remaining %>
-        <%= form.number_field :remaining %>
-      </div>
-
-      <div class="field">
-        <%= form.label :percentage %>
-        <%= form.number_field :percentage %>
-      </div>
-
-      <div class="field">
-        <%= form.label :game_name, "Game (locks the code to one game)" %>
-        <%= form.select :game_name,
-            Game.all.map { |game| [game.official_name, game.name] },
-            { include_blank: "Any game" } %>
-      </div>
-
-      <div class="field">
-        <%= form.label :expires_at, "Expires at (defaults to 3 months)" %>
-        <%= form.datetime_field :expires_at %>
-      </div>
+  <div class="ar-danger-zone ar-form">
+    <div>
+      <h3>Delete this discount</h3>
+      <p>Customers can no longer use the code. Orders that already used it keep their price.</p>
     </div>
-
-    <div class="submit-row">
-      <%= form.submit "Update Discount" %>
-    </div>
-  <% end %>
+    <%= button_to "Delete discount…", discount_path(@discount), method: :delete, class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+        data: { turbo_confirm: "Delete discount “#{saved_code}”?",
+                confirm_body: "Customers can no longer use this code. This can’t be undone.",
+                confirm_button: "Delete discount" } %>
+  </div>
 </div>

@@ -1,66 +1,53 @@
+<% content_for :title, "New product" %>
 
-<% content_for :head do %>
-  <%= stylesheet_link_tag "product/product_form" %>
-<% end %>
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Products", dashboard_products_path %><%= ar_icon("chevron") %><span>New product</span>
+</nav>
 
-<div class="pf">
-  <div class="pf-header">
+<div class="ar-pagehead">
+  <div>
     <h1>New product</h1>
-    <p>Create a new listing.</p>
+    <div class="ar-pagehead__meta">Start with the basics; variants, codes, tags and images are added in the editor next.</div>
   </div>
-
-  <%= form_with model: @product, multipart: true do |form| %>
-
-    <div class="card">
-      <h2>General</h2>
-      <div class="field">
-        <%= form.label :title %>
-        <%= form.text_field :title %>
-      </div>
-
-      <div class="field">
-        <%= form.label :visibility %>
-        <%= form.select :visibility,
-          [["Live", "live"],
-           ["Hidden", "hidden"],
-           ["Private", "private"],
-           ["On Hold", "on_hold"]] %>
-      </div>
-
-      <div class="field">
-        <%= form.label :tier, "Tier (badge on storefront cards)" %>
-        <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] } %>
-      </div>
-
-      <div class="field">
-        <%= form.label :deliverables, "Deliverable type" %>
-        <%= form.select :deliverables, deliverable_options %>
-      </div>
-    </div>
-
-    <div class="card" hidden>
-      <h2>Checkout</h2>
-      <div class="field">
-        <%= form.label :payment_type %>
-        <%= form.select :payment_type,
-          [ ["Single Payment", "single_payment"],
-            ["Subscription", "subscription"],
-            ["Pay What You Want", "any"] ] %>
-      </div>
-    </div>
-
-    <div class="field" id="edit-description">
-          <%= form.label :game_name %>
-          <%= form.select :game_name,
-            Game.all.map { |game| [game.official_name, game.name]}
-          %>
-    </div>
-
-    <div class="submit-card">
-      <%= form.submit %>
-    </div>
-
-    
-
-  <% end %>
 </div>
+
+<%= form_with model: @product, multipart: true, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: @product %>
+
+  <section class="ar-section">
+    <header><div><h2>General</h2></div></header>
+    <div class="body">
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :title, class: "ar-label" %>
+          <%= form.text_field :title, class: "ar-input", required: true, placeholder: "e.g. 8,000 Dragon Stones account" %>
+        </div>
+        <div class="ar-field">
+          <%= form.label :game_name, "Game", class: "ar-label" %>
+          <%= form.select :game_name, navigation_games.map { |game| [game.official_name, game.name] }, {}, class: "ar-select" %>
+        </div>
+      </div>
+      <div class="ar-grid ar-grid--3">
+        <div class="ar-field">
+          <%= form.label :visibility, class: "ar-label" %>
+          <%= form.select :visibility, [["Live — shown in store", "live"], ["Hidden", "hidden"], ["Private", "private"], ["On hold", "on_hold"]],
+              { selected: @product.visibility.presence || "hidden" }, class: "ar-select" %>
+        </div>
+        <div class="ar-field">
+          <%= form.label :tier, class: "ar-label" %>
+          <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] }, {}, class: "ar-select" %>
+          <span class="ar-help">Badge on store cards; Epic gets the gold button.</span>
+        </div>
+        <div class="ar-field">
+          <%= form.label :deliverables, "Delivery", class: "ar-label" %>
+          <%= form.select :deliverables, [["Same delivery for every buyer", "static"], ["Unique code per unit", "serial"]], {}, class: "ar-select" %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_products_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit "Create product", class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

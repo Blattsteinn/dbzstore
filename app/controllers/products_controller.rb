@@ -43,8 +43,9 @@ class ProductsController < ApplicationController
 
     def create
         @product = Product.new(product_params)
-        if @product.save 
-            redirect_to dashboard_products_path
+        if @product.save
+            # Straight into the editor: variants, codes, tags and images are added there.
+            redirect_to edit_product_path(@product), notice: "Product created. Add variants and images, then save."
         else
             render :new, status: :unprocessable_entity
         end
@@ -53,6 +54,7 @@ class ProductsController < ApplicationController
     def edit
         @product = Product.includes(:product_tags, variants: :serials, product_images: :image_attachment).find(params[:id])
         @languages = Language.all
+        @sold_count = sold_count(@product)
     end
 
     def update
@@ -67,6 +69,7 @@ class ProductsController < ApplicationController
             redirect_to dashboard_products_path
         else
             flash.now[:fail_edit] = "Failed to save: #{@product.errors.full_messages.to_sentence}."
+            @sold_count = sold_count(@product)
             render :edit, status: :unprocessable_entity
         end
     end
@@ -93,7 +96,12 @@ class ProductsController < ApplicationController
         end
 
         flash[:notice] = "No order changes to save." if updated.zero?
-        redirect_back fallback_location: dashboard_products_path
+        # Reorder mode posts the game it was showing; go back to the normal list for it.
+        if params.key?(:game_name)
+            redirect_to dashboard_products_path(game_name: params[:game_name].to_s)
+        else
+            redirect_back fallback_location: dashboard_products_path
+        end
     end
 
 
@@ -160,10 +168,17 @@ class ProductsController < ApplicationController
         params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
-        variants_attributes: [[:stock, :price, :title, :description, :_destroy, :id, :new_serial_codes,
+        variants_attributes: [[:stock, :price, :price_euros, :title, :description, :_destroy, :id, :new_serial_codes,
             serials_attributes: [[:code, :_destroy, :id]]]],
         tag_ids: []
         ])
+    end
+
+    # Units sold of this product across completed orders (editor side column).
+    def sold_count(product)
+        OrderItem.joins(:order)
+            .where(product_id: product.id, orders: { status: Order::PURCHASED_STATUSES })
+            .sum(:quantity)
     end
 
     def set_game

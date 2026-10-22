@@ -1,136 +1,231 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<% content_for :title, "Products" %>
+<% game_label = @game_name.present? ? ar_game_name(@game_name) : "all games" %>
+<% game_options = [["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] } %>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <div>
-        <h1>Products</h1>
-        <p class="text-muted"><%= @products.count %> products</p>
-      </div>
-      <%= link_to "+ New Product", new_product_path, class: "btn-primary" %>
-    </header>
-
-    <div class="toolbar-controls">
-      <%= form_with url: dashboard_products_path, method: :get, class: "filter-bar" do |form| %>
-        <div class="filter-field">
-          <label class="filter-label" for="game_name">Game</label>
-          <%= form.select :game_name,
-              [["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] },
-              { selected: @game_name },
-              class: "form-select filter-select" %>
-        </div>
-
-        <div class="filter-actions">
-          <%= form.submit "Apply", class: "btn-sm" %>
-          <%= link_to "Reset", dashboard_products_path(game_name: ""), class: "btn-sm btn-sm-muted" %>
-        </div>
-      <% end %>
-
-      <%= form_with url: update_priorities_products_path, method: :patch, id: "bulk-priority-form" do |form| %>
-        <%= form.submit "Change order", class: "btn-sm" %>
+<div class="ar-pagehead">
+  <div>
+    <h1>Products</h1>
+    <div class="ar-pagehead__meta">
+      <% if @tab == "tags" %>
+        <%= pluralize(@tags.size, "tag") %> in <%= game_label %>
+      <% else %>
+        <%= pluralize(@products.size, "product") %> in <%= game_label %>
       <% end %>
     </div>
-    <br>
-    <div class="dashboard-card">
-      <div class="card-body card-body--flush">
-        <table class="dash-table dash-table--products">
+  </div>
+  <% if @tab == "products" && !@reorder %>
+    <div class="ar-pagehead__actions">
+      <%= link_to dashboard_products_path(game_name: @game_name.to_s, reorder: 1), class: "ar-btn ar-btn--secondary" do %>
+        <%= ar_icon("grip") %>Reorder
+      <% end %>
+      <%= link_to new_product_path, class: "ar-btn ar-btn--primary" do %>
+        <%= ar_icon("plus") %>New product
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<nav class="ar-tabs" aria-label="Products">
+  <%= link_to "Products", dashboard_products_path(game_name: @game_name.to_s), aria: { current: (@tab == "products" ? "page" : nil) } %>
+  <%= link_to "Tags", dashboard_products_path(game_name: @game_name.to_s, tab: "tags"), aria: { current: (@tab == "tags" ? "page" : nil) } %>
+</nav>
+
+<% if @tab == "tags" %>
+  <%# ── Tags (per game; attached to products in the product editor) ── %>
+  <div class="ar-card">
+    <div class="ar-toolbar">
+      <%= form_with url: dashboard_products_path, method: :get, data: { controller: "auto-submit", turbo_action: "replace" } do %>
+        <%= hidden_field_tag :tab, "tags", id: nil %>
+        <%= select_tag :game_name, options_for_select(game_options, @game_name.to_s),
+            class: "ar-select", "aria-label": "Game", data: { action: "change->auto-submit#submit" } %>
+      <% end %>
+      <span class="ar-toolbar__spacer"></span>
+      <%= form_with model: Tag.new, class: "ar-range" do |form| %>
+        <%= form.select :game_id,
+            navigation_games.map { |game| [game.official_name, game.id] },
+            { selected: navigation_games.find { |g| g.name == @game_name }&.id },
+            class: "ar-select", "aria-label": "Game for the new tag" %>
+        <%= form.text_field :name, placeholder: "e.g. 14,000 stones", required: true,
+            class: "ar-input", "aria-label": "Tag name" %>
+        <%= button_tag type: "submit", class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>Add tag<% end %>
+      <% end %>
+    </div>
+
+    <% if @tags.any? %>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
           <thead>
             <tr>
-              <th>Product</th>
-              <th>Visibility</th>
-              <th>Tier</th>
-              <th>Price</th>
-              <th>Stock</th>
-              <th>Priority</th>
-              <th class="text-right">Actions</th>
+              <th>Tag</th>
+              <th>Game</th>
+              <th class="is-num">Products</th>
+              <th class="is-action"><span class="ar-sr">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            <% @products.each do |product| %>
+            <% @tags.each do |tag| %>
+              <% uses = tag.product_tags.size %>
               <tr>
-                <td>
-                  <div class="product-cell">
-                    <%= link_to "Edit", edit_product_path(product), class: "row-action" %>
-                    <%= link_to product.title, game_product_path(product.game_name, product), target: "_blank", rel: "noopener", class: "product-link" %>
-                  </div>
-                </td>
-                <td>
-                  <% live = product.visibility == "live" %>
-                  <span class="status-vis status-vis-<%= live ? 'live' : 'hidden' %>">
-                    <%= live ? "Live" : "Hidden" %>
-                  </span>
-                </td>
-                <td>
-                  <span class="status-tier status-tier-<%= product.tier %>"><%= product.tier.capitalize %></span>
-                </td>
-                <td class="mono nowrap"><%= product.variants.filter_map(&:price).min&.then { |p| convert_from_cents(p) } || "—" %> €</td>
-                <td class="mono"><%= product.variants.sum(&:stock) %></td>
-                <td class="mono">
-                  <%= number_field_tag "priorities[#{product.id}]", product.priority,
-                      id: "product_#{product.id}_priority",
-                      min: 0, step: 1,
-                      class: "input-priority",
-                      form: "bulk-priority-form",
-                      "aria-label": "Priority for #{product.title}" %>
-                </td>
-                <td class="text-right">
-                  <%= button_to "Duplicate", duplicate_product_product_path(product),
-                      method: :post, class: "btn-sm btn-sm-muted", form_class: "inline-form" %>
+                <td><span class="ar-tag"><%= tag.name %></span></td>
+                <td><%= tag.game.official_name %></td>
+                <td class="is-num"><%= uses %></td>
+                <td class="is-action">
+                  <%= ar_row_menu do %>
+                    <%= ar_menu_delete "Delete tag", tag_path(tag),
+                        confirm_title: "Delete tag “#{tag.name}”?",
+                        confirm_body: "It is removed from #{pluralize(uses, 'product')}. This can’t be undone." %>
+                  <% end %>
                 </td>
               </tr>
             <% end %>
           </tbody>
         </table>
-        <% if @products.empty? %>
-          <p class="empty-state">No products yet. <%= link_to "Create one", new_product_path %>.</p>
-        <% end %>
       </div>
-    </div>
+    <% else %>
+      <div class="ar-empty">
+        <%= ar_icon("tag") %>
+        <h3>No tags yet</h3>
+        <p>Add one above, then attach it to products from the product editor.</p>
+      </div>
+    <% end %>
+  </div>
 
-    <%# ── Tags (per game; attached to products in the product editor) ── %>
-    <div class="dashboard-card tags-card">
-      <div class="card-header card-header--toolbar">
-        <h3>Tags<%= " — #{navigation_games.find { |g| g.name == @game_name }&.official_name}" if @game_name.present? %></h3>
-        <%= form_with model: Tag.new, class: "tag-form" do |form| %>
-          <%= form.select :game_id,
-              navigation_games.map { |game| [game.official_name, game.id] },
-              { selected: navigation_games.find { |g| g.name == @game_name }&.id },
-              class: "form-select", "aria-label": "Game" %>
-          <%= form.text_field :name, placeholder: "e.g. 14,000 stones", required: true,
-              class: "form-input", "aria-label": "Tag name" %>
-          <%= form.submit "Add tag", class: "btn-sm" %>
-        <% end %>
+<% elsif @reorder %>
+  <%# ── Reorder mode: drag rows (or arrow keys on the grip), then save ── %>
+  <div class="ar-card" data-controller="sortable">
+    <%= form_with url: update_priorities_products_path, method: :patch do %>
+      <%= hidden_field_tag :game_name, @game_name.to_s, id: nil %>
+      <div class="ar-card__head">
+        <div>
+          <h2 class="ar-card__title">Reorder <%= game_label %></h2>
+          <div class="ar-card__meta">Drag a row by its handle, or focus the handle and use the arrow keys. The top product shows first in the store.</div>
+        </div>
+        <div class="ar-card__actions">
+          <%= link_to "Cancel", dashboard_products_path(game_name: @game_name.to_s), class: "ar-btn ar-btn--secondary" %>
+          <%= submit_tag "Save order", class: "ar-btn ar-btn--primary", data: { sortable_target: "save" } %>
+        </div>
       </div>
-      <div class="card-body card-body--flush">
-        <% if @tags.any? %>
-          <table class="dash-table">
-            <thead>
-              <tr>
-                <th>Tag</th>
-                <th>Game</th>
-                <th>Products</th>
-                <th class="text-right">Actions</th>
+      <% if @products.any? %>
+        <ul class="ar-sortable">
+          <% @products.each do |product| %>
+            <li draggable="true" data-sortable-target="item"
+                data-action="dragstart->sortable#start dragover->sortable#over drop->sortable#drop dragend->sortable#end">
+              <button type="button" class="ar-btn ar-btn--ghost ar-btn--icon ar-btn--sm grip"
+                      aria-label="Move <%= product.title %>" data-action="keydown->sortable#key"><%= ar_icon("grip") %></button>
+              <span class="pos" data-sortable-target="position"></span>
+              <span class="title"><%= product.title %></span>
+              <%= ar_status_badge(product.visibility) %>
+              <%= hidden_field_tag "priorities[#{product.id}]", product.priority, id: nil, data: { sortable_target: "input" } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="ar-empty"><p>No products to reorder.</p></div>
+      <% end %>
+    <% end %>
+  </div>
+
+<% else %>
+  <div class="ar-card">
+    <%= form_with url: dashboard_products_path, method: :get, class: "ar-toolbar",
+        data: { controller: "auto-submit", turbo_action: "replace" } do %>
+      <label class="ar-search">
+        <%= ar_icon("search") %>
+        <span class="ar-sr">Search products</span>
+        <%= search_field_tag :q, @q, class: "ar-input", placeholder: "Search products", autocomplete: "off",
+            autofocus: @q.present?, data: { action: "input->auto-submit#debounced" } %>
+      </label>
+      <%= select_tag :game_name, options_for_select(game_options, @game_name.to_s),
+          class: "ar-select", "aria-label": "Game", data: { action: "change->auto-submit#submit" } %>
+      <%= select_tag :visibility,
+          options_for_select([["Any visibility", ""]] + DashboardController::VISIBILITIES.map { |v| [v.humanize, v] }, @visibility),
+          class: "ar-select", "aria-label": "Visibility", data: { action: "change->auto-submit#submit" } %>
+    <% end %>
+
+    <% if @q.present? || @visibility %>
+      <div class="ar-chips">
+        <% if @q.present? %>
+          <%= link_to dashboard_products_path(game_name: @game_name.to_s, visibility: @visibility), class: "ar-chip", aria: { label: "Remove search filter" } do %>
+            “<%= @q %>”<%= ar_icon("x") %>
+          <% end %>
+        <% end %>
+        <% if @visibility %>
+          <%= link_to dashboard_products_path(game_name: @game_name.to_s, q: @q.presence), class: "ar-chip", aria: { label: "Remove visibility filter" } do %>
+            <%= @visibility.humanize %><%= ar_icon("x") %>
+          <% end %>
+        <% end %>
+        <%= link_to "Clear", dashboard_products_path(game_name: @game_name.to_s), class: "ar-btn ar-btn--ghost ar-btn--sm" %>
+      </div>
+    <% end %>
+
+    <% if @products.any? %>
+      <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Visibility</th>
+              <th>Tier</th>
+              <th class="is-num">Price</th>
+              <th class="is-num">Stock</th>
+              <th class="is-action"><span class="ar-sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @products.each do |product| %>
+              <% low = product.variants.select { |variant| variant.stock.to_i <= DashboardHelper::LOW_STOCK } %>
+              <tr data-href="<%= edit_product_path(product) %>">
+                <td>
+                  <%= link_to product.title, edit_product_path(product), class: "ar-rowlink" %>
+                  <span class="sub">
+                    <%= pluralize(product.variants.size, "variant") %><%= " · #{product.tags.map(&:name).join(', ')}" if product.tags.any? %><%= " · #{ar_game_name(product.game_name)}" if @game_name.blank? %>
+                  </span>
+                </td>
+                <td><%= ar_status_badge(product.visibility) %></td>
+                <td><span class="ar-tag"><%= product.tier.capitalize %></span></td>
+                <td class="is-num is-ink"><%= ar_money_range(product.variants.map(&:price)) %></td>
+                <td class="is-num">
+                  <% stock = product.variants.sum { |variant| variant.stock.to_i } %>
+                  <% if low.any? %>
+                    <span class="warn" title="<%= low.map { |v| "#{v.title}: #{v.stock} left" }.join(', ') %>"><%= number_with_delimiter(stock) %> · Low</span>
+                  <% else %>
+                    <%= number_with_delimiter(stock) %>
+                  <% end %>
+                </td>
+                <td class="is-action">
+                  <%= ar_row_menu do %>
+                    <%= link_to edit_product_path(product), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                    <%= button_to duplicate_product_product_path(product), method: :post, class: "ar-menu__item", form_class: "ar-inline-form" do %>
+                      <%= ar_icon("copy") %>Duplicate
+                    <% end %>
+                    <% if product.visibility == "live" %>
+                      <%= link_to game_product_path(product.game_name, product), class: "ar-menu__item", target: "_blank", rel: "noopener" do %>
+                        <%= ar_icon("external") %>View in store
+                      <% end %>
+                    <% end %>
+                    <div class="ar-menu__sep"></div>
+                    <%= ar_menu_delete "Delete product", product_path(product),
+                        confirm_title: "Delete “#{product.title}”?",
+                        confirm_body: "The product, its #{pluralize(product.variants.size, 'variant')} and images are removed. Existing orders keep their details. This can’t be undone." %>
+                  <% end %>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              <% @tags.each do |tag| %>
-                <tr>
-                  <td><span class="tag-chip"><%= tag.name %></span></td>
-                  <td><%= tag.game.official_name %></td>
-                  <td class="mono"><%= tag.product_tags.size %></td>
-                  <td class="text-right">
-                    <%= button_to "Delete", tag_path(tag), method: :delete,
-                        class: "btn-sm btn-sm-danger", form_class: "inline-form",
-                        data: { turbo_confirm: "Delete tag \"#{tag.name}\"? It will be removed from #{pluralize(tag.product_tags.size, 'product')}." } %>
-                  </td>
-                </tr>
-              <% end %>
-            </tbody>
-          </table>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="ar-empty">
+        <%= ar_icon("products") %>
+        <% if @q.present? || @visibility %>
+          <h3>No products match these filters</h3>
+          <p><%= link_to "Clear filters", dashboard_products_path(game_name: @game_name.to_s), class: "ar-link" %></p>
         <% else %>
-          <p class="empty-state">No tags yet. Add one above, then attach it to products from the product editor.</p>
+          <h3>No products yet</h3>
+          <p>Products you create show up here and, once live, in the store.</p>
+          <%= link_to new_product_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New product<% end %>
         <% end %>
       </div>
-    </div>
-  </main>
-</div>
+    <% end %>
+  </div>
+<% end %>

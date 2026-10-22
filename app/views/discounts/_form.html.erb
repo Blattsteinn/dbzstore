@@ -1,0 +1,61 @@
+<%# Discount form (new + edit), inside the admin shell. %>
+<%= form_with model: discount, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: discount %>
+
+  <section class="ar-section">
+    <header><div><h2>Code</h2></div></header>
+    <div class="body">
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :code, class: "ar-label" %>
+          <%= form.text_field :code, class: "ar-input ar-mono", required: true, autocomplete: "off", placeholder: "e.g. SUMMER20" %>
+          <span class="ar-help">What customers type at checkout. Must be unique.</span>
+        </div>
+        <div class="ar-field">
+          <%= form.label :percentage, "Discount (%)", class: "ar-label" %>
+          <div class="ar-affix">
+            <%= form.number_field :percentage, class: "ar-input ar-num", min: 0, max: Discount::MAX_PERCENTAGE, step: 1, required: true %>
+            <span>%</span>
+          </div>
+          <span class="ar-help">Up to <%= Discount::MAX_PERCENTAGE %>%.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ar-section">
+    <header><div><h2>Limits</h2></div></header>
+    <div class="body">
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :amount, "Usage limit", class: "ar-label" %>
+          <%= form.number_field :amount, class: "ar-input ar-num", min: 0, step: 1, required: true %>
+          <span class="ar-help">How many checkouts can use this code in total.</span>
+        </div>
+        <% if discount.persisted? %>
+          <div class="ar-field">
+            <%= form.label :remaining, "Uses left", class: "ar-label" %>
+            <%= form.number_field :remaining, class: "ar-input ar-num", min: 0, step: 1 %>
+            <span class="ar-help">A use is taken when a checkout starts and given back if it’s abandoned.</span>
+          </div>
+        <% end %>
+        <div class="ar-field">
+          <%= form.label :game_name, "Game", class: "ar-label" %>
+          <%= form.select :game_name, navigation_games.map { |game| [game.official_name, game.name] },
+              { include_blank: "Any game" }, class: "ar-select" %>
+          <span class="ar-help">Lock the code to one game, or leave it on Any game.</span>
+        </div>
+        <div class="ar-field">
+          <%= form.label :expires_at, "Expires", class: "ar-label" %>
+          <%= form.datetime_field :expires_at, class: "ar-input" %>
+          <span class="ar-help">New codes expire after 3 months unless you pick another date.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_discounts_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit (discount.persisted? ? "Save changes" : "Create discount"), class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

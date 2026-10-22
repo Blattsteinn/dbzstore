@@ -1,27 +1,24 @@
-<% content_for :head do %>
-  <%= stylesheet_link_tag "faqs" %>
-<% end %>
+<% content_for :title, "Edit question" %>
 
-<div class="faq-form">
-  <div class="faq-header">
-    <h1>Edit FAQ</h1>
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "FAQ", dashboard_faqs_path %><%= ar_icon("chevron") %><span><%= truncate(@faq.question_in_database.to_s, length: 60) %></span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>Edit question</h1></div>
+</div>
+
+<div class="ar-stack">
+  <%= render "form", faq: @faq %>
+
+  <div class="ar-danger-zone ar-form">
+    <div>
+      <h3>Delete this question</h3>
+      <p>It disappears from the store’s FAQ page.</p>
+    </div>
+    <%= button_to "Delete question…", faq_path(@faq), method: :delete, class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+        data: { turbo_confirm: "Delete “#{truncate(@faq.question_in_database.to_s, length: 60)}”?",
+                confirm_body: "It disappears from the store’s FAQ page. This can’t be undone.",
+                confirm_button: "Delete question" } %>
   </div>
-
-  <%= form_with model: @faq do |form| %>
-    <div class="card">
-      <div class="field">
-        <%= form.label :question %>
-        <%= form.text_field :question %>
-      </div>
-
-      <div class="field">
-        <%= form.label :answer %>
-        <%= form.textarea :answer %>
-      </div>
-    </div>
-
-    <div class="submit-row">
-      <%= form.submit "Update FAQ" %>
-    </div>
-  <% end %>
 </div>

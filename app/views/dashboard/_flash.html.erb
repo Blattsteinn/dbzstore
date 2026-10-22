@@ -1,0 +1,16 @@
+<%# Admin flash messages. Keys vary per feature (:notice, :alert, :successful_edit, :fail_edit …);
+    anything that reads like a failure renders as an error callout. Editors that show
+    :fail_edit inline (the product editor) set content_for(:flash_inline) so it isn't shown twice. %>
+<% if flash.any? %>
+  <div class="ar-flash" role="status">
+    <% flash.each do |type, message| %>
+      <% next if message.blank? || !message.is_a?(String) %>
+      <% next if type.to_s == "fail_edit" && content_for?(:flash_inline) %>
+      <% error = %w[alert error fail_edit].include?(type.to_s) %>
+      <div class="ar-callout<%= error ? " ar-callout--error" : " ar-callout--success" %>">
+        <%= ar_icon(error ? "alert" : "check") %>
+        <div><%= message %></div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

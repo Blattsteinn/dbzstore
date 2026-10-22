@@ -82,7 +82,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     get dashboard_games_url
 
     assert_response :ok
-    assert_select "td strong", text: "DBZ Dokkan Battle"
+    assert_select "td a.ar-rowlink", text: "DBZ Dokkan Battle"
     assert_select "a[href=?]", edit_game_path(@dokkan)
     # Games with products can't be deleted, so only legends gets a Delete button.
     assert_select "form[action=?]", game_path(@dokkan), count: 0

@@ -1,97 +1,118 @@
+<% content_for :title, "Orders" %>
 
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<div class="ar-pagehead">
+  <div>
+    <h1>Orders</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(number_with_delimiter(@total_count), "order") %><%= " matching “#{@q}”" if @q.present? %></div>
+  </div>
+</div>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <h1>Orders</h1>
-    </header>
-
-    <div class="dashboard-card">
-      <%== @pagy.series_nav %>
-      <%== @pagy.info_tag %>
-      <div class="card-header card-header--toolbar">
-        <h3>All Orders</h3>
-        <div class="toolbar-controls">
-          <details class="filter-dropdown">
-            <summary class="btn-sm btn-sm-muted">Filter by Status</summary>
-            <div class="filter-panel">
-              <%= form_with url: dashboard_orders_path, method: :get do |form| %>
-                <% [["Pending", "pending"], ["Paid", "paid"], ["Delivered", "delivered"], ["Cancelled", "cancelled"], ["Refunded", "refunded"]].each do |label, value| %>
-                  <label class="filter-option">
-                    <%= check_box_tag "status[]", value, params[:status]&.include?(value) %>
-                    <span class="status-badge status-<%= value %>"><%= label %></span>
-                  </label>
-                <% end %>
-                <div class="filter-actions">
-                  <%= form.submit "Apply", class: "btn-sm" %>
-                  <%= link_to "Reset", dashboard_orders_path, class: "btn-sm btn-sm-muted" %>
-                </div>
-              <% end %>
-            </div>
-          </details>
-        </div>
-      </div>
-      <div class="card-body" style="padding: 0;">
-        <% if @orders.any? %>
-          <table class="dash-table">
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Email</th>
-                <th>Product</th>
-                <!--<th>OS </th>-->
-                <th>Status</th>
-                <th>Total</th>
-                <th>Date</th>
-                <th>Discord / Insta</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <% @orders.each do |order| %>
-                <%
-                  copy_line = [
-                    "##{order.public_id}",
-                    order.email,
-                    order.order_items.first&.product&.title,
-                    order.order_items.first&.variant&.title,
-                    order.status,
-                    "#{convert_from_cents(order.order_items.sum { |item| item.price * item.quantity })}",
-                    order.created_at.strftime("%Y-%m-%d %H:%M"),
-                    order.discord
-                  ].join("\t")
-                %>
-                <tr>
-                  <td>
-                    <%= link_to dashboard_order_path(order), class: "mono-link" do %>
-                      #<%= order.public_id&.first(12) %>
-                    <% end %>
-                  </td>
-                  <td class="cell-truncate"><%= order.email %></td>
-                  <%# LMAO THE LENGTH %>
-                  <td class="cell-truncate"><%= order.order_items.first&.product&.title || "—" %></td>
-                  <td><span class="status-badge status-<%= order.status %>"><%= order.status %></span></td>
-                  <td class="mono"><%= convert_from_cents(order.order_items.sum { |item| item.price * item.quantity }) %>€</td>
-                  <td class="status-date-font"><%= order.created_at.strftime("%Y-%m-%d %H:%M") %></td>
-                  <td class="cell-truncate"><%= order.discord %></td>
-                  <td>
-                    <button class="btn-sm btn-sm-muted"
-                            data-controller="clipboard"
-                            data-clipboard-text-value="<%= j copy_line %>"
-                            data-action="click->clipboard#copy"
-                            title="Copy row for Excel">
-                      📋
-                    </button>
-                  </td>
-                </tr>
-              <% end %>
-            </tbody>
-          </table>
-        <% else %>
-          <p class="empty-state">No orders found.</p>
+<div class="ar-card">
+  <%= form_with url: dashboard_orders_path, method: :get, class: "ar-toolbar",
+      data: { controller: "auto-submit", turbo_action: "replace" } do %>
+    <nav class="ar-seg" aria-label="Status">
+      <%= link_to dashboard_orders_path(q: @q.presence), aria: { current: @status.empty?.to_s } do %>
+        All <span class="count"><%= number_with_delimiter(@total_count) %></span>
+      <% end %>
+      <% @status_tabs.each do |status| %>
+        <%= link_to dashboard_orders_path(status: status, q: @q.presence), aria: { current: (@status == [status]).to_s } do %>
+          <%= status.humanize %> <span class="count"><%= number_with_delimiter(@status_counts.fetch(status, 0)) %></span>
         <% end %>
-      </div>
+      <% end %>
+    </nav>
+    <span class="ar-toolbar__spacer"></span>
+    <% @status.each do |status| %>
+      <%= hidden_field_tag "status[]", status, id: nil %>
+    <% end %>
+    <label class="ar-search">
+      <%= ar_icon("search") %>
+      <span class="ar-sr">Search orders</span>
+      <%= search_field_tag :q, @q, class: "ar-input", placeholder: "Search e-mail, handle or order ID",
+          autocomplete: "off", autofocus: @q.present?, data: { action: "input->auto-submit#debounced" } %>
+    </label>
+  <% end %>
+
+  <% if @orders.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th>Status</th>
+            <th class="is-num">Total</th>
+            <th>Date</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @orders.each do |order| %>
+            <%
+              item  = order.order_items.first
+              total = order.order_items.sum { |line| line.price.to_i * line.quantity.to_i }
+              copy_line = [
+                order.public_id,
+                order.email,
+                item&.product&.title,
+                item&.variant&.title,
+                order.status,
+                ar_money(total),
+                ar_datetime(order.created_at),
+                order.discord
+              ].join("\t")
+            %>
+            <tr data-href="<%= dashboard_order_path(order) %>">
+              <td>
+                <span class="ar-copy">
+                  <%= link_to order.public_id, dashboard_order_path(order), class: "ar-rowlink ar-mono" %>
+                  <button type="button" aria-label="Copy order ID" title="Copy order ID"
+                          data-controller="clipboard" data-clipboard-text-value="<%= order.public_id %>"
+                          data-action="click->clipboard#copy"><%= ar_icon("copy") %></button>
+                </span>
+              </td>
+              <td class="is-trunc" title="<%= order.email %>">
+                <span class="is-primary"><%= order.email %></span>
+                <% if order.discord.present? %><span class="sub"><%= order.discord %></span><% end %>
+              </td>
+              <% product_title = [item&.product&.title, item&.variant&.title].compact.join(" · ") %>
+              <td class="is-trunc" title="<%= product_title %>"><%= product_title.presence || "—" %></td>
+              <td><%= ar_status_badge(order.status) %></td>
+              <td class="is-num is-ink"><%= ar_money(total) %></td>
+              <td class="ar-num"><%= ar_datetime(order.created_at) %></td>
+              <td class="is-action">
+                <div class="ar-row-actions">
+                <button type="button" class="ar-btn ar-btn--ghost ar-btn--icon ar-btn--sm"
+                        title="Copy row for Excel" aria-label="Copy row for Excel"
+                        data-controller="clipboard" data-clipboard-text-value="<%= copy_line %>"
+                        data-action="click->clipboard#copy"><%= ar_icon("copy") %></button>
+                <%= ar_row_menu do %>
+                  <%= link_to dashboard_order_path(order), class: "ar-menu__item" do %><%= ar_icon("eye") %>Open order<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete order", order_path(order),
+                      confirm_title: "Delete order #{order.public_id}?",
+                      confirm_body: "The order and its line items are removed. This can’t be undone." %>
+                <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-  </main>
+    <%= ar_pager(@pagy) %>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("orders") %>
+      <h3>No orders found</h3>
+      <p>
+        <% if @q.present? || @status.any? %>
+          Nothing matches these filters.
+          <%= link_to "Clear filters", dashboard_orders_path, class: "ar-link" %>
+        <% else %>
+          Orders appear here as soon as a customer starts a checkout.
+        <% end %>
+      </p>
+    </div>
+  <% end %>
 </div>

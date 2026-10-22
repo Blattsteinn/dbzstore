@@ -1,69 +1,63 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<% content_for :title, "Discounts" %>
+<% active_count = @discounts.count(&:available?) %>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <div>
-        <h1>Discounts</h1>
-        <p class="text-muted"><%= @discounts.count %> entries</p>
-      </div>
-      <%= link_to "+ New Discount", new_discount_path, class: "btn-primary" %>
-    </header>
+<div class="ar-pagehead">
+  <div>
+    <h1>Discounts</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(@discounts.size, "code") %> · <%= active_count %> active</div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <%= link_to new_discount_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New discount<% end %>
+  </div>
+</div>
 
-    <div class="dashboard-card">
-      <div class="card-body" style="padding: 0;">
-        <% if @discounts.any? %>
-          <table class="dash-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Amount</th>
-                <th>Remaining</th>
-                <th>Percentage ( % )</th>
-                <th>Game</th>
-                <th>Expires</th>
-                <th>Created</th>
-                <th class="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% @discounts.each do |discount| %>
-                <tr>
-                  <td><strong><%= discount.code %></strong></td>
-                  <td><%= discount.amount %></td>
-                  <td>
-                    <span class="status-badge <%= discount.remaining.positive? ? "status-open" : "status-closed" %>">
-                      <%= discount.remaining %>
-                    </span>
-                  </td>
-                  <td><%= discount.percentage %></td>
-                  <td><%= discount.game_name.presence&.titleize || "Any" %></td>
-                  <td>
-                    <% if discount.expires_at.present? %>
-                      <span class="status-badge <%= discount.expired? ? "status-closed" : "status-open" %>">
-                        <%= discount.expires_at.strftime("%Y-%m-%d") %>
-                      </span>
-                    <% else %>
-                      —
-                    <% end %>
-                  </td>
-                  <td><%= discount.created_at.strftime("%Y-%m-%d") %></td>
-                  <td>
-                    <div class="action-group">
-                      <%= link_to "Edit", edit_discount_path(discount), class: "btn-sm" %>
-                      <%= button_to "Delete", discount_path(discount), method: :delete,
-                          class: "btn-sm btn-sm-danger", form_class: "inline-form",
-                          data: { turbo_confirm: "Delete this discount?" } %>
-                    </div>
-                  </td>
-                </tr>
-              <% end %>
-            </tbody>
-          </table>
-        <% else %>
-          <p class="empty-state">No discounts yet. <%= link_to "Create one", new_discount_path %>.</p>
-        <% end %>
-      </div>
+<div class="ar-card">
+  <% if @discounts.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th class="is-num">Discount</th>
+            <th>Uses</th>
+            <th>Game</th>
+            <th>Expires</th>
+            <th>Status</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @discounts.each do |discount| %>
+            <% state, state_label = ar_discount_state(discount) %>
+            <tr data-href="<%= edit_discount_path(discount) %>">
+              <td><%= link_to discount.code, edit_discount_path(discount), class: "ar-rowlink ar-mono" %></td>
+              <td class="is-num is-ink"><%= discount.percentage %>%</td>
+              <td><%= ar_usage(discount.amount.to_i - discount.remaining.to_i, discount.amount.to_i) %></td>
+              <td><%= ar_game_name(discount.game_name) %></td>
+              <td class="ar-num<%= " ar-subtle" unless discount.expires_at %>"><%= discount.expires_at ? ar_date(discount.expires_at) : "No expiry" %></td>
+              <td><%= ar_status_badge(state, state_label) %></td>
+              <td class="is-action">
+                <%= ar_row_menu do %>
+                  <%= link_to edit_discount_path(discount), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <button type="button" class="ar-menu__item" data-controller="clipboard"
+                          data-clipboard-text-value="<%= discount.code %>" data-action="click->clipboard#copy"><%= ar_icon("copy") %>Copy code</button>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete discount", discount_path(discount),
+                      confirm_title: "Delete discount “#{discount.code}”?",
+                      confirm_body: "Customers can no longer use this code. Orders that already used it keep their price. This can’t be undone." %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-  </main>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("discounts") %>
+      <h3>No discount codes yet</h3>
+      <p>Codes take a percentage off at checkout. Each purchase also creates a one-time thank-you code here.</p>
+      <%= link_to new_discount_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New discount<% end %>
+    </div>
+  <% end %>
 </div>

@@ -147,7 +147,7 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
     patch discount_url(@discount), params: { discount: { code: "", amount: -1 } }
 
     assert_response :unprocessable_entity
-    assert_select "h1", "Edit Discount"
+    assert_select "h1", "Edit discount"
     assert_equal "WELCOME10", @discount.reload.code
   end
 
@@ -177,7 +177,7 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
       delete discount_url(@discount)
     end
 
-    assert_redirected_to discounts_path
+    assert_redirected_to dashboard_discounts_path
   end
 
   # ---------------------------------------------------------------

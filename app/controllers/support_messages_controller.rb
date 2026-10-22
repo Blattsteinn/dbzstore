@@ -3,7 +3,7 @@ class SupportMessagesController < ApplicationController
     before_action :honeypot_check, only: [:create]
     
     def index
-        @support_messages = SupportMessage.all.includes(:order)
+        @support_messages = SupportMessage.includes(:order).order(created_at: :desc)
     end
 
     def show

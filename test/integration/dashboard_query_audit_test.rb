@@ -46,7 +46,9 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     # Note: /dashboard/visitors and /dashboard/product_views now redirect to
     # /dashboard/analytics, so the analytics tabs are audited instead.
     ceilings = {
-      "overview"       => ["/dashboard", 20],
+      # The overview's stat cards (totals, previous period, sparklines) are ~14 queries,
+      # cached for 5 minutes in production; the test env uses :null_store.
+      "overview"       => ["/dashboard", 28],
       "orders_index"   => ["/dashboard/orders", 20],
       "order_show"     => ["/dashboard/orders/#{@order.id}", 12],
       "order_orphan"   => ["/dashboard/orders/#{@orphan_order.id}", 10],
