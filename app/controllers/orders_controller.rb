@@ -44,7 +44,6 @@ class OrdersController < ApplicationController
         # -- The volume of this website is not that huge for it to actually matter.
         @order = Order.create!(email: @email, discord: @discord,
                     discount_id: @discount_id, discount_percentage: @percentage)
-        DashboardController.invalidate_stats!
         
         discount_multiplier = (100 - @percentage) / 100.0
         discounted_price =  @variant.price * discount_multiplier
@@ -105,7 +104,6 @@ class OrdersController < ApplicationController
                 return
             when :closed
                 @order.destroy_if_pending
-                DashboardController.invalidate_stats!
             end
             # :unknown (Stripe unreachable) keeps the order: if they still pay, the webhook
             # finds it; if not, the session's own expiry webhook deletes it.
@@ -119,14 +117,12 @@ class OrdersController < ApplicationController
     def update
         @order = Order.find(params[:id])
         @order.update!(update_params)
-        DashboardController.invalidate_stats!
         redirect_to dashboard_order_path(@order)
     end
 
     def destroy
         @order = Order.find(params[:id])
         @order.destroy
-        DashboardController.invalidate_stats!
         redirect_to dashboard_orders_path
     end
 

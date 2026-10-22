@@ -16,7 +16,7 @@ If you're not an admin you'll be bounced back to the storefront with *"You must 
 
 The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, Analytics), **Catalog** (Products, Games, Discounts) and **Content** (FAQ, Feedback, Support). The Orders item shows how many orders are pending; Support shows open messages. *View store* at the bottom goes back to the storefront.
 
-`/dashboard` reports the **last 7 days** by default; switch to 30 days or 12 months in the top right (stats cached ~5 min):
+`/dashboard` reports the **last 7 days** by default; switch to 30 days or 12 months in the top right:
 - **Revenue** — sum of paid order items placed in the period, with the change vs the previous period and a small trend line
 - **Orders**, **Visitors**, **Product views** — same idea; Product views also names the most viewed product
 - **Latest orders** — orders in the period; if there were none it says so and shows the most recent ones instead

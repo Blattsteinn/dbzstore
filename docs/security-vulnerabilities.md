@@ -143,7 +143,7 @@ Feedback (and support messages) are accepted for **any** order `public_id`, what
 
 ## 9. Pending-order spam — Low
 
-Each `POST /orders` creates a DB row, a Stripe session, and busts the dashboard stats cache. With rotating IPs and emails, an attacker can bloat `orders` and the dashboard. The honeypot plus 10/hr IP/email throttles cover casual bots. Pending orders are cleaned up when Stripe sends `checkout.session.expired`.
+Each `POST /orders` creates a DB row and a Stripe session. With rotating IPs and emails, an attacker can bloat `orders` and the dashboard. The honeypot plus 10/hr IP/email throttles cover casual bots. Pending orders are cleaned up when Stripe sends `checkout.session.expired`.
 
 ✅ Fixed 2026-10-16: Stripe Checkout sessions now expire after **30 minutes** (Stripe's minimum, `expires_at` in `OrdersController#create`) instead of 24 h, so the expiry webhook removes abandoned orders, and frees their discount uses, much sooner. `PurgeAbandonedOrdersJob` (hourly, `config/recurring.yml`) destroys any order still `pending` after 25 h, past Stripe's maximum session lifetime, so it can never strand a payment. It catches the cases where the expiry webhook never arrived. The IP throttles now see real client IPs (#6).
 

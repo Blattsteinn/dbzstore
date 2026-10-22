@@ -9,8 +9,6 @@ class DashboardController < ApplicationController
     }.freeze
     STATS_WINDOW = PERIODS.fetch("7d").first # default overview window, in days
 
-    CACHE_KEYS = PERIODS.keys.map { |period| "dashboard_stats_#{period}" }.freeze
-
     # Order statuses that represent a completed sale (money actually earned).
     # Deliberately excludes pending / cancelled / refunded.
     SOLD_STATUSES = Order::PURCHASED_STATUSES
@@ -21,11 +19,6 @@ class DashboardController < ApplicationController
     LEGACY_STATUSES = %w[processing cancelled].freeze
     VISIBILITIES   = %w[live hidden private on_hold].freeze
 
-    def self.invalidate_stats!
-      # delete_multi normalizes keys with map!, so pass a mutable copy.
-      Rails.cache.delete_multi(CACHE_KEYS.dup)
-    end
-
     def index
         @period = PERIODS.key?(params[:period]) ? params[:period] : "7d"
         days, @period_label = PERIODS.fetch(@period)
@@ -35,9 +28,7 @@ class DashboardController < ApplicationController
         @window_end   = Time.current.end_of_day
         window = @window_start..@window_end
 
-        @stats = Rails.cache.fetch("dashboard_stats_#{@period}", expires_in: 5.minutes) do
-            overview_stats(window, days)
-        end
+        @stats = overview_stats(window, days)
 
         latest = Order.includes(order_items: :product).order(created_at: :desc).limit(6)
         @latest_orders = latest.where(created_at: window).to_a

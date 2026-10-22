@@ -269,20 +269,4 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_match /DASH10/, response.body
   end
-
-  # ---------------------------------------------------------------
-  # DashboardController.invalidate_stats!
-  # ---------------------------------------------------------------
-
-  test "invalidate_stats! clears the dashboard cache keys without error" do
-    # Test env uses a :null_store cache, so this is a smoke test — it exercises
-    # delete_multi over every CACHE_KEYS entry and would catch typos/regressions.
-    assert_nothing_raised do
-      DashboardController.invalidate_stats!
-    end
-
-    DashboardController::CACHE_KEYS.each do |key|
-      assert_nil Rails.cache.read(key)
-    end
-  end
 end
