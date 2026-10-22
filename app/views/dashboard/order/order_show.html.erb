@@ -103,7 +103,12 @@
             <% @order.order_items.each do |item| %>
               <tr>
                 <td><%= item.product&.title || "—" %></td>
-                <td><%= item.variant&.title || "—" %></td>
+                <td>
+                  <%= item.variant&.title || "—" %>
+                  <% if item.serial %>
+                    <div class="mono">Serial: <%= item.serial.code %></div>
+                  <% end %>
+                </td>
                 <td class="mono"><%= item.quantity %></td>
                 <td class="mono"><%= convert_from_cents(item.price) %> €</td>
                 <td class="mono"><%= convert_from_cents(item.price * item.quantity) %> €</td>

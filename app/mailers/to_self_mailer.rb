@@ -19,4 +19,14 @@ class ToSelfMailer < ApplicationMailer
 
         mail(to: OWNER_EMAIL, subject: "ACTION NEEDED: payment without an order (#{@session_id})")
     end
+
+    # A serial product was paid but its variant had no available serial left
+    # (e.g. two buyers took the last code at once). The customer was told the
+    # code follows manually.
+    def missing_serial(order)
+        @order = order
+        @item = order.order_items.first
+
+        mail(to: OWNER_EMAIL, subject: "ACTION NEEDED: no serial left for order #{@order.public_id}")
+    end
 end

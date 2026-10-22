@@ -40,6 +40,92 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_in_delta 3.months.from_now, generated.expires_at, 5.seconds
   end
 
+  # [mailer, action] of every email enqueued so far.
+  def enqueued_mails
+    enqueued_jobs.select { |job| job[:job] == ActionMailer::MailDeliveryJob }.map { |job| job[:args].first(2) }
+  end
+
+  def make_serial_product(codes)
+    @product.update!(deliverables: "serial", variants_attributes: [{ id: @variant.id, new_serial_codes: codes.join("\n") }])
+    @variant.reload
+  end
+
+  test "a static product gets the static purchase email" do
+    Stripe::Webhook.stub :construct_event, completed_event do
+      post stripe_webhooks_url
+    end
+
+    assert_includes enqueued_mails, ["PurchaseSuccessMailerStatic", "successful_purchase"]
+    assert_not_includes enqueued_mails, ["PurchaseSuccessMailerSerial", "successful_purchase"]
+  end
+
+  test "a serial product claims the oldest available serial and emails it" do
+    make_serial_product(%w[OLDEST NEWER])
+    oldest, newer = @variant.serials.oldest_first.to_a
+    item = @order.order_items.first
+
+    Stripe::Webhook.stub :construct_event, completed_event do
+      assert_enqueued_email_with PurchaseSuccessMailerSerial, :successful_purchase, args: ->(args) { args.last == oldest } do
+        post stripe_webhooks_url
+      end
+    end
+
+    assert_response :ok
+    assert @order.reload.paid?
+    assert_not oldest.reload.available?
+    assert_equal item, oldest.order_item
+    assert newer.reload.available?
+    assert_nil newer.order_item
+    assert_equal 1, @variant.reload.stock
+    assert_includes enqueued_mails, ["ToSelfMailer", "mail_self"]
+    assert_not_includes enqueued_mails, ["PurchaseSuccessMailerStatic", "successful_purchase"]
+  end
+
+  test "a serial product with no serial left still gets paid and alerts the owner" do
+    make_serial_product([])
+
+    Stripe::Webhook.stub :construct_event, completed_event do
+      assert_enqueued_email_with PurchaseSuccessMailerSerial, :successful_purchase, args: ->(args) { args.last.nil? } do
+        assert_enqueued_email_with ToSelfMailer, :missing_serial, args: [@order] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert @order.reload.paid?
+    assert_equal 0, @variant.reload.stock
+  end
+
+  test "the NOCODE test serial is used up but sends the without-code email" do
+    make_serial_product(%w[NOCODE REAL])
+    test_serial = @variant.serials.find_by!(code: "NOCODE")
+
+    Stripe::Webhook.stub :construct_event, completed_event do
+      assert_enqueued_email_with PurchaseSuccessMailerSerial, :successful_purchase, args: ->(args) { args.last.nil? } do
+        assert_enqueued_email_with ToSelfMailer, :missing_serial, args: [@order] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_not test_serial.reload.available?
+    assert_equal @order.order_items.first, test_serial.order_item
+    assert @variant.serials.find_by!(code: "REAL").available?
+  end
+
+  test "a duplicate completed event does not claim a second serial" do
+    make_serial_product(%w[FIRST SECOND])
+
+    Stripe::Webhook.stub :construct_event, completed_event do
+      post stripe_webhooks_url
+      assert_no_difference -> { @variant.serials.available.count } do
+        post stripe_webhooks_url
+      end
+    end
+
+    assert_equal 1, @variant.serials.available.count
+  end
+
   test "completed checkout never decrements stock below zero" do
     @variant.update!(stock: 0)
 

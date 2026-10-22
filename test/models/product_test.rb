@@ -12,14 +12,14 @@ class ProductTest < ActiveSupport::TestCase
     assert_not build_product(deliverables: "licence").valid?
   end
 
-  test "a serial product's stock is the number of serials, ignoring duplicates and blank lines" do
+  test "a serial product's stock is the number of serials; repeated codes count, blank lines don't" do
     product = build_product(deliverables: "serial",
                             variants_attributes: [{ title: "V", price: 100, stock: 9, new_serial_codes: "AAA\n BBB \n\nAAA\n" }])
     product.save!
 
     variant = product.variants.first.reload
-    assert_equal %w[AAA BBB], variant.serials.pluck(:code)
-    assert_equal 2, variant.stock
+    assert_equal %w[AAA BBB AAA], variant.serials.pluck(:code)
+    assert_equal 3, variant.stock
   end
 
   test "removing and adding serials updates stock" do
@@ -41,5 +41,26 @@ class ProductTest < ActiveSupport::TestCase
     product.save!
 
     assert_equal 7, product.variants.first.reload.stock
+  end
+
+  test "stock counts only available serials and a sold code can be added again" do
+    product = build_product(deliverables: "serial", variants_attributes: [{ title: "V", new_serial_codes: "AAA\nBBB" }])
+    product.save!
+    variant = product.variants.first
+    variant.serials.find_by!(code: "AAA").update!(available: false)
+
+    product.update!(variants_attributes: [{ id: variant.id, new_serial_codes: "AAA\nCCC" }])
+
+    variant.reload
+    assert_equal %w[AAA BBB AAA CCC], variant.serials.pluck(:code)
+    assert_equal 3, variant.stock
+  end
+
+  test "variants are ordered by id" do
+    product = build_product(deliverables: "static", variants_attributes: [{ title: "First" }, { title: "Second" }])
+    product.save!
+    product.variants.first.update!(title: "First (edited)")
+
+    assert_equal ["First (edited)", "Second"], product.reload.variants.map(&:title)
   end
 end

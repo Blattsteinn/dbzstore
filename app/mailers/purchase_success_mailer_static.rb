@@ -1,4 +1,4 @@
-class PurchaseSuccessMailer < ApplicationMailer
+class PurchaseSuccessMailerStatic < ApplicationMailer
   def successful_purchase(order, discount)
     @order = order
     @email = order.email

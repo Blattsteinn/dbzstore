@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_22_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -216,11 +216,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_120001) do
   end
 
   create_table "serials", force: :cascade do |t|
+    t.boolean "available", default: true, null: false
     t.text "code", null: false
     t.datetime "created_at", null: false
+    t.bigint "order_item_id"
     t.datetime "updated_at", null: false
     t.bigint "variant_id", null: false
-    t.index ["variant_id", "code"], name: "index_serials_on_variant_id_and_code", unique: true
+    t.index ["order_item_id"], name: "index_serials_on_order_item_id"
+    t.index ["variant_id", "available", "id"], name: "index_serials_on_variant_id_and_available_and_id"
     t.index ["variant_id"], name: "index_serials_on_variant_id"
   end
 
@@ -293,6 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_120001) do
   add_foreign_key "product_images", "products"
   add_foreign_key "product_tags", "products"
   add_foreign_key "product_tags", "tags"
+  add_foreign_key "serials", "order_items"
   add_foreign_key "serials", "variants"
   add_foreign_key "support_messages", "orders"
   add_foreign_key "tags", "games"
