@@ -1,49 +1,53 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
-  
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <div>
-        <h1>FAQs</h1>
-        <p class="text-muted"><%= @faqs.count %> entries</p>
-      </div>
-      <%= link_to "+ New FAQ", new_faq_path, class: "btn-primary" %>
-    </header>
+<% content_for :title, "FAQ" %>
 
-    <div class="dashboard-card">
-      <div class="card-body" style="padding: 0;">
-        <% if @faqs.any? %>
-          <table class="dash-table">
-            <thead>
-              <tr>
-                <th>Question</th>
-                <th>Answer</th>
-                <th>Created</th>
-                <th class="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% @faqs.each do |faq| %>
-                <tr>
-                  <td><strong><%= faq.question %></strong></td>
-                  <td><%= truncate(faq.answer, length: 80) %></td>
-                  <td><%= faq.created_at.strftime("%Y-%m-%d") %></td>
-                  <td>
-                    <div class="action-group">
-                      <%= link_to "Edit", edit_faq_path(faq), class: "btn-sm" %>
-                      <%= button_to "Delete", faq_path(faq), method: :delete,
-                          class: "btn-sm btn-sm-danger", form_class: "inline-form",
-                          data: { turbo_confirm: "Delete this FAQ?" } %>
-                    </div>
-                  </td>
-                </tr>
-              <% end %>
-            </tbody>
-          </table>
-        <% else %>
-          <p class="empty-state">No FAQs yet. <%= link_to "Create one", new_faq_path %>.</p>
-        <% end %>
-      </div>
+<div class="ar-pagehead">
+  <div>
+    <h1>FAQ</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(@faqs.size, "question") %> on the store’s FAQ page</div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <%= link_to faqs_path, class: "ar-btn ar-btn--ghost", target: "_blank", rel: "noopener" do %><%= ar_icon("external") %>View page<% end %>
+    <%= link_to new_faq_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New question<% end %>
+  </div>
+</div>
+
+<div class="ar-card">
+  <% if @faqs.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Question</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @faqs.each do |faq| %>
+            <tr data-href="<%= edit_faq_path(faq) %>">
+              <td class="is-wrap">
+                <%= link_to faq.question, edit_faq_path(faq), class: "ar-rowlink" %>
+                <span class="sub"><%= truncate(faq.answer.to_s.squish, length: 140) %></span>
+              </td>
+              <td class="is-action">
+                <%= ar_row_menu do %>
+                  <%= link_to edit_faq_path(faq), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete question", faq_path(faq),
+                      confirm_title: "Delete “#{truncate(faq.question, length: 60)}”?",
+                      confirm_body: "It disappears from the store’s FAQ page. This can’t be undone." %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-  </main>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("faq") %>
+      <h3>No questions yet</h3>
+      <p>Questions you add here show on the store’s FAQ page.</p>
+      <%= link_to new_faq_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New question<% end %>
+    </div>
+  <% end %>
 </div>

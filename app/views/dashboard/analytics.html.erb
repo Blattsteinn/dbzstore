@@ -1,392 +1,314 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<% content_for :title, "Analytics" %>
+<%
+  days = (@end_date - @start_date).to_i + 1
+  days_label = days == 1 ? "day" : "#{days} days"
+  presets = {
+    "Today"     => Date.current,
+    "7 days"    => Date.current - 6,
+    "30 days"   => Date.current - 29,
+    "12 months" => Date.current - 364
+  }
+  preset_active = @end_date == Date.current ? presets.key(@start_date) : nil
+  range_label = @start_date == @end_date ? ar_date(@start_date) : "#{ar_date(@start_date)} – #{ar_date(@end_date)}"
+  range_params = { start_date: (params[:start_date] if params[:start_date].present?), end_date: (params[:end_date] if params[:end_date].present?) }
+%>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <div>
-        <h1>Analytics</h1>
-        <p class="text-muted">
-          <% case @section %>
-          <% when "sales" %>
-            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
-          <% when "product_views" %>
-            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
-          <% else %>
-            <%= @start_date.strftime("%Y-%m-%d") %> – <%= @end_date.strftime("%Y-%m-%d") %>
-            · compared with the previous <%= pluralize((@end_date - @start_date).to_i + 1, "day") %>
-          <% end %>
-        </p>
-      </div>
-    </header>
-
-    <nav class="analytics-tabs" role="tablist" aria-label="Analytics sections">
-      <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product Views"]].each do |key, label| %>
-        <%= link_to label,
-                    dashboard_analytics_path(
-                      section: key,
-                      start_date: (params[:start_date] if params[:start_date].present?),
-                      end_date: (params[:end_date] if params[:end_date].present?),
-                      granularity: (@granularity if key == @section || params[:granularity].present?)
-                    ),
-                    class: "analytics-tab#{' active' if @section == key}",
-                    role: "tab",
-                    aria: { selected: (@section == key).to_s } %>
+<div class="ar-pagehead">
+  <div>
+    <h1>Analytics</h1>
+    <div class="ar-pagehead__meta">
+      <%= range_label %><%= " · compared with the previous #{days_label}" if @section == "traffic" %>
+    </div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <nav class="ar-seg" aria-label="Date range">
+      <% presets.each do |label, start_on| %>
+        <%= link_to label, dashboard_analytics_path(section: @section, start_date: start_on, end_date: Date.current),
+            aria: { current: (preset_active == label).to_s } %>
       <% end %>
     </nav>
-
-    <div class="dashboard-card visitors-filter">
-        <div class="card-body">
-          <% quick_ranges = { "Today" => Date.current, "Week" => 6.days.ago.to_date, "Month" => 1.month.ago.to_date, "Year" => 1.year.ago.to_date } %>
-          <div class="range-chips" role="group" aria-label="Quick date ranges">
-            <% quick_ranges.each do |label, start_on| %>
-              <%= link_to label,
-                          dashboard_analytics_path(section: @section, start_date: start_on, end_date: Date.current),
-                          class: "range-chip#{' active' if @start_date == start_on && @end_date == Date.current}" %>
-            <% end %>
-          </div>
-
-          <%= form_with url: dashboard_analytics_path, method: :get, class: "visitors-filter-form" do %>
-            <div class="filter-field">
-              <label class="filter-label" for="start_date">Start date</label>
-              <%= date_field_tag :start_date, @start_date, id: "start_date", class: "form-input" %>
-            </div>
-            <div class="filter-field">
-              <label class="filter-label" for="end_date">End date</label>
-              <%= date_field_tag :end_date, @end_date, id: "end_date", class: "form-input" %>
-            </div>
-            <%= hidden_field_tag :section, @section %>
-            <%= hidden_field_tag :granularity, @granularity %>
-            <div class="filter-actions">
-              <%= submit_tag "Apply", class: "btn-sm" %>
-              <%= link_to "Reset", dashboard_analytics_path(section: @section), class: "btn-sm btn-sm-muted" %>
-            </div>
-          <% end %>
-        </div>
-      </div>
-
-    <% if @section == "traffic" %>
-      <%# ------------------------------- Traffic ------------------------------- %>
-      <div id="dashboard-statistics">
-        <div class="stat-card stat-visitors">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Unique Visitors</span>
-            <span class="stat-value"><%= number_with_delimiter(@unique_visitors) %></span>
-            <span class="stat-delta">vs prev. period <%= comparison_badge(@unique_visitors, @prev_unique_visitors) %></span>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="dashboard-card">
-        <div class="card-header card-header--toolbar">
-          <h3>Unique visitors over time</h3>
-          <div class="segmented" role="group" aria-label="Time granularity">
-            <% DashboardController::GRANULARITIES.each do |granularity| %>
-              <%= link_to granularity.titleize,
-                          dashboard_analytics_path(section: "traffic", start_date: @start_date, end_date: @end_date, granularity: granularity),
-                          class: "segmented-btn#{' active' if @granularity == granularity}" %>
-            <% end %>
-          </div>
-        </div>
-        <div class="card-body">
-          <%= visitors_chart(@series) %>
-          <div class="chart-legend">
-            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--uniques"></span> Unique visitors</span>
-          </div>
-          <% if @granularity_adjusted %>
-            <p class="text-muted chart-note">
-              Hourly/daily buckets are capped for readability — showing <%= @granularity %> buckets for this range.
-            </p>
-          <% end %>
-        </div>
-      </div>
-
-      <div class="breakdown-grid">
-        <%= breakdown_card("Top Referrers", @top_referrers) %>
-        <%= breakdown_card("Browsers", @top_browsers) %>
-        <%= breakdown_card("Devices", @top_devices) %>
-        <%= breakdown_card("Operating Systems", @top_os) %>
-        <%= breakdown_card("Countries", @top_countries) %>
-      </div>
-
-      <div class="dashboard-card">
-        <%== @pagy.series_nav %>
-        <%== @pagy.info_tag %>
-        <div class="card-header">
-          <h3>Latest Visits</h3>
-          <span class="text-muted"><%= @visits.size %> shown · within selected range</span>
-        </div>
-        <div class="card-body">
-          <% if @visits.any? %>
-            <div class="table-scroll">
-              <table class="dash-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Country</th>
-                    <th>Device</th>
-                    <th>Browser</th>
-                    <th>OS</th>
-                    <th>Referrer</th>
-                    <th>Landing Page</th>
-                    <th>IP</th>
-                    <th>Events</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <% @visits.each do |visit| %>
-                    <tr>
-                      <td title="<%= visit.started_at&.strftime("%Y-%m-%d %H:%M UTC") %>">
-                        <%= visit.started_at&.strftime("%Y-%m-%d") %>
-                      </td>
-                      <td>
-                        <% if visit.country.present? %>
-                          <%= visit.country %>
-                        <% else %>
-                          <span class="text-muted">—</span>
-                        <% end %>
-                      </td>
-                      <td>
-                        <% if visit.device_type.present? %>
-                          <%= visit.device_type.titleize %>
-                        <% else %>
-                          <span class="text-muted">—</span>
-                        <% end %>
-                      </td>
-                      <td><%= visit.browser || "—" %></td>
-                      <td><%= visit.os || "—" %></td>
-                      <td>
-                        <% if visit.referring_domain.present? %>
-                          <%= visit.referring_domain %>
-                        <% else %>
-                          <span class="text-muted">Direct</span>
-                        <% end %>
-                      </td>
-                      <td class="cell-truncate">
-                        <% if visit.landing_page.present? %>
-                          <%= link_to visit.landing_page.truncate(40), visit.landing_page, target: "_blank", rel: "noopener" %>
-                        <% else %>
-                          <span class="text-muted">—</span>
-                        <% end %>
-                      </td>
-                      <td><%= visit.ip %></td>
-                      <td><%= visit.events_count %></td>
-                    </tr>
-                  <% end %>
-                </tbody>
-              </table>
-            </div>
-          <% else %>
-            <p class="empty-state">No visits recorded in this range.</p>
-          <% end %>
-        </div>
-      </div>
-
-    <% elsif @section == "product_views" %>
-      <%# ---------------------------- Product views ---------------------------- %>
-      <div class="dashboard-card">
-        <div class="card-header">
-          <h3>Most Viewed Products</h3>
-          <span class="text-muted">Top <%= @top_counts.size %> · within selected range</span>
-        </div>
-        <div class="card-body">
-          <% if @top_counts.any? %>
-            <table class="dash-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Product</th>
-                  <th>Game</th>
-                  <th>Views</th>
-                </tr>
-              </thead>
-              <tbody>
-                <% @top_counts.each_with_index do |(product_id, count), i| %>
-                  <% product = @top_products[product_id.to_i] %>
-                  <tr>
-                    <td><%= i + 1 %></td>
-                    <td>
-                      <% if product %>
-                        <%= link_to product.title, game_product_path(product.game_name, product), target: "_blank", rel: "noopener" %>
-                      <% else %>
-                        <span class="text-muted">Deleted product #<%= product_id %></span>
-                      <% end %>
-                    </td>
-                    <td><%= product&.game_name || "—" %></td>
-                    <td><strong><%= count %></strong></td>
-                  </tr>
-                <% end %>
-              </tbody>
-            </table>
-          <% else %>
-            <p class="empty-state">No product views in this range.</p>
-          <% end %>
-        </div>
-      </div>
-
-      <div class="dashboard-card">
-        <%== @pagy_views.series_nav %>
-        <%== @pagy_views.info_tag %>
-        <div class="card-header">
-          <h3>Latest Product Views</h3>
-          <span class="text-muted"><%= @views.size %> shown · within selected range</span>
-        </div>
-        <div class="card-body">
-          <% if @views.any? %>
-            <div class="table-scroll">
-              <table class="dash-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Product</th>
-                    <th>Game</th>
-                    <th>Country</th>
-                    <th>Device</th>
-                    <th>Browser</th>
-                    <th>IP</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <% @views.each do |event| %>
-                    <% props = event.properties || {} %>
-                    <% product = @page_products[props["product"].to_i] %>
-                    <tr>
-                      <td title="<%= event.time&.strftime("%Y-%m-%d %H:%M UTC") %>">
-                        <%= event.time&.strftime("%Y-%m-%d") %>
-                      </td>
-                      <td>
-                        <% if product %>
-                          <%= link_to (props["title"].presence || product.title), game_product_path(product.game_name, product), target: "_blank", rel: "noopener" %>
-                        <% else %>
-                          <%= props["title"].presence || "Deleted product ##{props['product']}" %>
-                        <% end %>
-                      </td>
-                      <td><%= props["game"].presence || "—" %></td>
-                      <td>
-                        <% if event.visit&.country.present? %>
-                          <%= event.visit.country %>
-                        <% else %>
-                          <span class="text-muted">—</span>
-                        <% end %>
-                      </td>
-                      <td><%= event.visit&.device_type&.titleize || "—" %></td>
-                      <td><%= event.visit&.browser || "—" %></td>
-                      <td><%= event.visit&.ip || "—" %></td>
-                    </tr>
-                  <% end %>
-                </tbody>
-              </table>
-            </div>
-          <% else %>
-            <p class="empty-state">No product views in this range.</p>
-          <% end %>
-        </div>
-      </div>
-
-    <% else %>
-      <%# -------------------------------- Sales -------------------------------- %>
-      <div id="dashboard-statistics">
-        <div class="stat-card stat-revenue">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Total Revenue</span>
-            <span class="stat-value"><%= convert_from_cents(@total_revenue_cents) %> €</span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-orders">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Sales</span>
-            <span class="stat-value"><%= number_with_delimiter(@sales_count) %></span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-paid">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Products Sold</span>
-            <span class="stat-value"><%= @products_sold %></span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-views">
-          <div class="stat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 3"/><path d="M7 5H4a3 3 0 0 0 3 3"/></svg></div>
-          <div class="stat-info">
-            <span class="stat-label">Top Product</span>
-            <span class="stat-value stat-value-sm"><%= @best_seller&.product_title || "—" %></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="dashboard-card">
-        <div class="card-header card-header--toolbar">
-          <h3>Sales over time</h3>
-          <div class="segmented" role="group" aria-label="Time granularity">
-            <% DashboardController::GRANULARITIES.each do |granularity| %>
-              <%= link_to granularity.titleize,
-                          dashboard_analytics_path(section: "sales", start_date: @start_date, end_date: @end_date, granularity: granularity),
-                          class: "segmented-btn#{' active' if @granularity == granularity}" %>
-            <% end %>
-          </div>
-        </div>
-        <div class="card-body">
-          <%= sales_chart(@sales_series) %>
-          <div class="chart-legend">
-            <span class="chart-legend-item"><span class="chart-swatch chart-swatch--revenue"></span> Revenue</span>
-          </div>
-          <% if @granularity_adjusted %>
-            <p class="text-muted chart-note">
-              Buckets are coarsened for readability — showing <%= @granularity %> buckets for this range.
-            </p>
-          <% end %>
-        </div>
-      </div>
-
-      <div class="dashboard-card">
-        <div class="card-header">
-          <h3>Revenue by product</h3>
-          <span class="text-muted"><%= @sales.size %> products</span>
-        </div>
-        <div class="card-body card-body--flush">
-          <% if @sales.any? %>
-            <table class="dash-table dash-table--products">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th class="text-right">Sold</th>
-                  <th class="text-right">Revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                <% @sales.each do |row| %>
-                  <tr>
-                    <td>
-                      <% if row.product_id.present? && row.game_name.present? %>
-                        <%= link_to row.product_title, game_product_path(row.game_name, row.product_id), target: "_blank", class: "product-link" %>
-                      <% else %>
-                        <span class="text-muted"><%= row.product_title || "Deleted product" %></span>
-                      <% end %>
-                    </td>
-                    <td class="mono text-right"><%= row.sold_count %></td>
-                    <td class="mono text-right"><%= convert_from_cents(row.revenue_cents) %> €</td>
-                  </tr>
-                <% end %>
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td>Total</td>
-                  <td class="mono text-right"><%= @total_sold %></td>
-                  <td class="mono text-right"><%= convert_from_cents(@total_revenue_cents) %> €</td>
-                </tr>
-              </tfoot>
-            </table>
-          <% else %>
-            <p class="empty-state">No sales yet.</p>
-          <% end %>
-        </div>
-      </div>
+    <%= form_with url: dashboard_analytics_path, method: :get, class: "ar-range",
+        data: { controller: "auto-submit", turbo_action: "replace" } do %>
+      <%= hidden_field_tag :section, @section, id: nil %>
+      <%= date_field_tag :start_date, @start_date, id: "start_date", class: "ar-input", "aria-label": "Start date",
+          max: Date.current, data: { action: "change->auto-submit#submit" } %>
+      <span class="ar-subtle">–</span>
+      <%= date_field_tag :end_date, @end_date, id: "end_date", class: "ar-input", "aria-label": "End date",
+          max: Date.current, data: { action: "change->auto-submit#submit" } %>
     <% end %>
-  </main>
+  </div>
 </div>
+
+<nav class="ar-tabs" aria-label="Analytics sections">
+  <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product views"]].each do |key, label| %>
+    <%= link_to label, dashboard_analytics_path(section: key, **range_params), aria: { current: (@section == key ? "page" : nil) } %>
+  <% end %>
+</nav>
+
+<% granularity_switch = capture do %>
+  <nav class="ar-seg" aria-label="Interval">
+    <% DashboardController::GRANULARITIES.each do |granularity| %>
+      <%= link_to granularity.titleize,
+          dashboard_analytics_path(section: @section, start_date: @start_date, end_date: @end_date, granularity: granularity),
+          aria: { current: (@granularity == granularity).to_s } %>
+    <% end %>
+  </nav>
+<% end %>
+
+<% if @section == "traffic" %>
+  <%# ------------------------------- Traffic ------------------------------- %>
+  <div class="ar-stats">
+    <div class="ar-stat">
+      <div class="ar-stat__label">Unique visitors</div>
+      <div class="ar-stat__value"><%= number_with_delimiter(@unique_visitors) %></div>
+      <div class="ar-stat__delta"><%= ar_delta(@unique_visitors, @prev_unique_visitors, days_label) %></div>
+    </div>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Unique visitors over time</h2>
+      <div class="ar-card__actions">
+        <div class="ar-legend"><span><i></i>Unique visitors</span></div>
+        <%= granularity_switch %>
+      </div>
+    </div>
+    <div class="ar-card__body">
+      <%= visitors_chart(@series) %>
+      <% if @granularity_adjusted %>
+        <p class="ar-help">Showing <%= @granularity %> buckets — finer ones would be too many for this range.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="ar-breakdowns">
+    <%= breakdown_card("Referrers", @top_referrers) %>
+    <%= breakdown_card("Countries", @top_countries) %>
+    <%= breakdown_card("Devices", @top_devices) %>
+    <%= breakdown_card("Browsers", @top_browsers) %>
+    <%= breakdown_card("Operating systems", @top_os) %>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Latest visits</h2>
+      <span class="ar-card__meta">Within the selected range</span>
+    </div>
+    <% if @visits.any? %>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Country</th>
+              <th>Device</th>
+              <th>Browser</th>
+              <th>OS</th>
+              <th>Referrer</th>
+              <th>Landing page</th>
+              <th>IP</th>
+              <th class="is-num">Events</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @visits.each do |visit| %>
+              <tr>
+                <td class="ar-num"><%= ar_datetime(visit.started_at) %></td>
+                <td><%= visit.country.presence || tag.span("—", class: "ar-subtle") %></td>
+                <td><%= visit.device_type.present? ? visit.device_type.titleize : tag.span("—", class: "ar-subtle") %></td>
+                <td><%= visit.browser || "—" %></td>
+                <td><%= visit.os || "—" %></td>
+                <td><%= visit.referring_domain.presence || tag.span("Direct", class: "ar-subtle") %></td>
+                <td class="is-trunc">
+                  <% if visit.landing_page.present? %>
+                    <%= link_to visit.landing_page.truncate(40), visit.landing_page, target: "_blank", rel: "noopener", class: "ar-rowlink", title: visit.landing_page %>
+                  <% else %>
+                    <span class="ar-subtle">—</span>
+                  <% end %>
+                </td>
+                <td class="ar-mono"><%= visit.ip %></td>
+                <td class="is-num"><%= visit.events_count %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= ar_pager(@pagy) %>
+    <% else %>
+      <div class="ar-empty"><%= ar_icon("users") %><h3>No visits in this range</h3><p>Pick a longer range above.</p></div>
+    <% end %>
+  </div>
+
+<% elsif @section == "product_views" %>
+  <%# ---------------------------- Product views ---------------------------- %>
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Most viewed products</h2>
+      <span class="ar-card__meta">Top <%= @top_counts.size %> within the selected range</span>
+    </div>
+    <% if @top_counts.any? %>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th class="is-num">#</th>
+              <th>Product</th>
+              <th>Game</th>
+              <th class="is-num">Views</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @top_counts.each_with_index do |(product_id, count), i| %>
+              <% product = @top_products[product_id.to_i] %>
+              <tr>
+                <td class="is-num ar-subtle"><%= i + 1 %></td>
+                <td>
+                  <% if product %>
+                    <%= link_to product.title, edit_product_path(product), class: "ar-rowlink" %>
+                  <% else %>
+                    <span class="ar-subtle">Deleted product</span>
+                  <% end %>
+                </td>
+                <td><%= product ? ar_game_name(product.game_name) : "—" %></td>
+                <td class="is-num is-ink"><%= number_with_delimiter(count) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="ar-empty"><%= ar_icon("eye") %><h3>No product views in this range</h3><p>Pick a longer range above.</p></div>
+    <% end %>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Latest product views</h2>
+      <span class="ar-card__meta">Within the selected range</span>
+    </div>
+    <% if @views.any? %>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Product</th>
+              <th>Game</th>
+              <th>Country</th>
+              <th>Device</th>
+              <th>Browser</th>
+              <th>IP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @views.each do |event| %>
+              <% props = event.properties || {} %>
+              <% product = @page_products[props["product"].to_i] %>
+              <tr>
+                <td class="ar-num"><%= ar_datetime(event.time) %></td>
+                <td class="is-trunc">
+                  <% if product %>
+                    <%= link_to (props["title"].presence || product.title), edit_product_path(product), class: "ar-rowlink" %>
+                  <% else %>
+                    <span class="ar-subtle"><%= props["title"].presence || "Deleted product" %></span>
+                  <% end %>
+                </td>
+                <td><%= props["game"].present? ? ar_game_name(props["game"]) : "—" %></td>
+                <td><%= event.visit&.country.presence || tag.span("—", class: "ar-subtle") %></td>
+                <td><%= event.visit&.device_type&.titleize || "—" %></td>
+                <td><%= event.visit&.browser || "—" %></td>
+                <td class="ar-mono"><%= event.visit&.ip || "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= ar_pager(@pagy_views) %>
+    <% else %>
+      <div class="ar-empty"><p>No product views in this range.</p></div>
+    <% end %>
+  </div>
+
+<% else %>
+  <%# -------------------------------- Sales -------------------------------- %>
+  <div class="ar-stats">
+    <div class="ar-stat">
+      <div class="ar-stat__label">Revenue</div>
+      <div class="ar-stat__value"><%= ar_money(@total_revenue_cents) %></div>
+    </div>
+    <div class="ar-stat">
+      <div class="ar-stat__label">Sales</div>
+      <div class="ar-stat__value"><%= number_with_delimiter(@sales_count) %></div>
+    </div>
+    <div class="ar-stat">
+      <div class="ar-stat__label">Products sold</div>
+      <div class="ar-stat__value"><%= @products_sold %></div>
+    </div>
+    <div class="ar-stat">
+      <div class="ar-stat__label">Top product</div>
+      <div class="ar-stat__value ar-stat__value--text" title="<%= @best_seller&.product_title %>"><%= @best_seller&.product_title || "—" %></div>
+    </div>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Sales over time</h2>
+      <div class="ar-card__actions">
+        <div class="ar-legend"><span><i></i>Revenue</span></div>
+        <%= granularity_switch %>
+      </div>
+    </div>
+    <div class="ar-card__body">
+      <%= sales_chart(@sales_series) %>
+      <% if @granularity_adjusted %>
+        <p class="ar-help">Showing <%= @granularity %> buckets — finer ones would be too many for this range.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card__head">
+      <h2 class="ar-card__title">Revenue by product</h2>
+      <span class="ar-card__meta"><%= pluralize(@sales.size, "product") %></span>
+    </div>
+    <% if @sales.any? %>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Game</th>
+              <th class="is-num">Sold</th>
+              <th class="is-num">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @sales.each do |row| %>
+              <tr>
+                <td>
+                  <% if row.product_id.present? %>
+                    <%= link_to row.product_title, edit_product_path(row.product_id), class: "ar-rowlink" %>
+                  <% else %>
+                    <span class="ar-subtle"><%= row.product_title || "Deleted product" %></span>
+                  <% end %>
+                </td>
+                <td><%= row.game_name.present? ? ar_game_name(row.game_name) : "—" %></td>
+                <td class="is-num"><%= number_with_delimiter(row.sold_count) %></td>
+                <td class="is-num is-ink"><%= ar_money(row.revenue_cents) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+              <td class="is-num"><%= number_with_delimiter(@total_sold) %></td>
+              <td class="is-num"><%= ar_money(@total_revenue_cents) %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% else %>
+      <div class="ar-empty"><%= ar_icon("analytics") %><h3>No sales in this range</h3><p>Pick a longer range above.</p></div>
+    <% end %>
+  </div>
+<% end %>

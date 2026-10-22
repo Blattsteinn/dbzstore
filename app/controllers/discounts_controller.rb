@@ -10,7 +10,8 @@ class DiscountsController < ApplicationController
   end
 
   def new
-    @discount = Discount.new
+    # Prefilled with the default lifetime so the form shows the real expiry date.
+    @discount = Discount.new(expires_at: Discount::DEFAULT_LIFETIME.from_now.change(sec: 0))
   end
 
   def create
@@ -42,8 +43,9 @@ class DiscountsController < ApplicationController
 
   def destroy
     @discount = Discount.find(params[:id])
-    @discount = @discount.destroy
-    redirect_to discounts_path
+    @discount.destroy
+    # Was `discounts_path` (GET /discounts has no route), which 404ed after every delete.
+    redirect_to dashboard_discounts_path, notice: "Discount \"#{@discount.code}\" deleted."
   end
 
   def check_discount

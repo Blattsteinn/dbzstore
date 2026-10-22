@@ -34,7 +34,7 @@ class FaqsController < ApplicationController
     if @faq.save
       redirect_to dashboard_faqs_path
     else
-      render :update, status: :unprocessable_entity
+      render :edit, status: :unprocessable_entity
     end
   end
 

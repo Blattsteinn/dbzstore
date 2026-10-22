@@ -24,7 +24,7 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     assert_difference("Tag.count", 1) do
       post tags_url, params: { tag: { name: "10 LRs", game_id: @game.id } }
     end
-    assert_redirected_to dashboard_products_path(game_name: "dokkan")
+    assert_redirected_to dashboard_products_path(game_name: "dokkan", tab: "tags")
   end
 
   test "duplicate tag names are rejected" do
@@ -42,17 +42,17 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     tag = Tag.create!(game: @game, name: "10 LRs")
 
     assert_difference("Tag.count", -1) { delete tag_url(tag) }
-    assert_redirected_to dashboard_products_path(game_name: "dokkan")
+    assert_redirected_to dashboard_products_path(game_name: "dokkan", tab: "tags")
   end
 
   test "products dashboard lists tags for the selected game" do
     sign_in_as_admin
     Tag.create!(game: @game, name: "144 Z-medals")
 
-    get dashboard_products_url(game_name: "dokkan")
+    get dashboard_products_url(game_name: "dokkan", tab: "tags")
 
     assert_response :ok
-    assert_select ".tags-card .tag-chip", text: "144 Z-medals"
+    assert_select "td .ar-tag", text: "144 Z-medals"
   end
 
   test "product editor lets an admin attach tags" do

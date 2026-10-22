@@ -1,0 +1,14 @@
+<%# Validation errors for an admin form, as an error callout. %>
+<% if object.errors.any? %>
+  <div class="ar-callout ar-callout--error <%= local_assigns[:css] %>" role="alert">
+    <%= ar_icon("alert") %>
+    <div>
+      <b><%= pluralize(object.errors.count, "problem") %> to fix before saving:</b>
+      <ul>
+        <% object.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

@@ -8,14 +8,14 @@ class TagsController < ApplicationController
     else
       flash[:alert] = "Tag not created: #{@tag.errors.full_messages.to_sentence}."
     end
-    redirect_to dashboard_products_path(game_name: @tag.game&.name.to_s)
+    redirect_to dashboard_products_path(game_name: @tag.game&.name.to_s, tab: "tags")
   end
 
   def destroy
     @tag = Tag.includes(:game).find(params[:id])
     @tag.destroy
     flash[:notice] = "Tag \"#{@tag.name}\" deleted."
-    redirect_to dashboard_products_path(game_name: @tag.game.name)
+    redirect_to dashboard_products_path(game_name: @tag.game.name, tab: "tags")
   end
 
   private

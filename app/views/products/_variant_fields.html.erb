@@ -1,0 +1,29 @@
+<%# Body of one variant in the product editor (existing variants and the "Add variant" template). %>
+<div class="ar-variant__body">
+  <div class="ar-grid ar-grid--wide-narrow">
+    <div class="ar-field">
+      <%= variant.label :title, class: "ar-label" %>
+      <%= variant.text_field :title, class: "ar-input", placeholder: "e.g. 14,000 stones (iOS)" %>
+    </div>
+    <div class="ar-field">
+      <%= variant.label :price_euros, "Price", class: "ar-label" %>
+      <div class="ar-affix">
+        <span>€</span>
+        <%= variant.text_field :price_euros, class: "ar-input ar-num", inputmode: "decimal", placeholder: "12.99", autocomplete: "off" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="ar-grid ar-grid--wide-narrow">
+    <div class="ar-field">
+      <%= variant.label :description, class: "ar-label" %>
+      <%= variant.text_field :description, class: "ar-input", placeholder: "Short note, e.g. iOS version" %>
+    </div>
+    <%= tag.div class: "ar-field", hidden: @product.serial?, data: { deliverables_target: "staticOnly" } do %>
+      <%= variant.label :stock, class: "ar-label" %>
+      <%= variant.number_field :stock, min: 0, class: "ar-input ar-num" %>
+    <% end %>
+  </div>
+
+  <%= render "products/variant_serials", variant: variant %>
+</div>

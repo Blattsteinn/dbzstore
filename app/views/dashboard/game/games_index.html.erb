@@ -1,60 +1,68 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<% content_for :title, "Games" %>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <div>
-        <h1>Games</h1>
-        <p class="text-muted"><%= pluralize(@games.size, "game") %></p>
-      </div>
-      <%= link_to "+ New game", new_game_path, class: "btn-primary" %>
-    </header>
+<div class="ar-pagehead">
+  <div>
+    <h1>Games</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(@games.size, "game") %> in the store</div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <%= link_to new_game_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New game<% end %>
+  </div>
+</div>
 
-    <div class="dashboard-card">
-      <div class="card-body card-body--flush">
-        <% if @games.any? %>
-            <table class="dash-table">
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Slug</th>
-                  <th>Products</th>
-                  <th class="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <% @games.each do |game| %>
-                  <% count = @product_counts.fetch(game.name, 0) %>
-                  <tr>
-                    <td>
-                      <% if (image = game_image_path(game, :thumb)) %>
-                        <%= image_tag image, alt: "", class: "game-thumb", loading: "lazy" %>
-                      <% else %>
-                        <span class="game-thumb game-thumb--empty" aria-label="No image">—</span>
-                      <% end %>
-                    </td>
-                    <td><strong><%= game.official_name %></strong></td>
-                    <td><%= link_to "/#{game.name}/products", game_products_path(game.name), class: "mono-link" %></td>
-                    <td class="mono"><%= count %></td>
-                    <td>
-                      <div class="action-group">
-                        <%= link_to "Edit", edit_game_path(game), class: "btn-sm" %>
-                        <% if count.zero? %>
-                          <%= button_to "Delete", game_path(game), method: :delete,
-                              class: "btn-sm btn-sm-danger", form_class: "inline-form",
-                              data: { turbo_confirm: "Delete \"#{game.official_name}\"? Its tags are deleted too." } %>
-                        <% end %>
-                      </div>
-                    </td>
-                  </tr>
+<div class="ar-card">
+  <% if @games.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Game</th>
+            <th>Store address</th>
+            <th class="is-num">Products</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @games.each do |game| %>
+            <% count = @product_counts.fetch(game.name, 0) %>
+            <tr data-href="<%= edit_game_path(game) %>">
+              <td>
+                <% if (image = game_image_path(game, :thumb)) %>
+                  <%= image_tag image, alt: "", class: "ar-thumb", loading: "lazy" %>
+                <% else %>
+                  <span class="ar-thumb ar-thumb--empty" aria-label="No image"><%= ar_icon("image") %></span>
                 <% end %>
-              </tbody>
-            </table>
-        <% else %>
-          <p class="empty-state">No games yet. <%= link_to "Create one", new_game_path %>.</p>
-        <% end %>
-      </div>
+              </td>
+              <td><%= link_to game.official_name, edit_game_path(game), class: "ar-rowlink" %></td>
+              <td><%= link_to "/#{game.name}/products", game_products_path(game.name), class: "ar-mono ar-muted", target: "_blank", rel: "noopener" %></td>
+              <td class="is-num"><%= count %></td>
+              <td class="is-action">
+                <%= ar_row_menu do %>
+                  <%= link_to edit_game_path(game), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <%= link_to dashboard_products_path(game_name: game.name), class: "ar-menu__item" do %><%= ar_icon("products") %>View products<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <% if count.zero? %>
+                    <%= ar_menu_delete "Delete game", game_path(game),
+                        confirm_title: "Delete “#{game.official_name}”?",
+                        confirm_body: "The game and its tags are removed from the store. This can’t be undone." %>
+                  <% else %>
+                    <button type="button" class="ar-menu__item ar-menu__item--danger" disabled><%= ar_icon("trash") %>Delete game…</button>
+                    <p class="ar-menu__note">Move or delete its <%= pluralize(count, "product") %> first.</p>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-  </main>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("games") %>
+      <h3>No games yet</h3>
+      <p>Each game gets its own page in the store, with its own products and tags.</p>
+      <%= link_to new_game_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New game<% end %>
+    </div>
+  <% end %>
 </div>

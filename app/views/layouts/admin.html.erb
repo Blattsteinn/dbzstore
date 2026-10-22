@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) ? "#{content_for(:title)} · Admin" : "Account Rift Admin" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="preload" href="<%= asset_path("inter.woff2") %>" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="48x48">
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+
+    <%# The admin is its own shell: only its stylesheet + the self-hosted fonts, never storefront CSS. %>
+    <%= stylesheet_link_tag "fonts", "dashboard", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body data-controller="admin-confirm">
+    <div class="ar-shell" data-controller="admin-nav">
+      <div class="ar-topbar">
+        <b>Account Rift</b>
+        <button type="button" class="ar-btn ar-btn--ghost ar-btn--sm" data-action="admin-nav#toggle" aria-expanded="false" data-admin-nav-target="button">Menu</button>
+      </div>
+
+      <%= render "dashboard/sidebar" %>
+
+      <main class="ar-main">
+        <div class="ar-main__inner">
+          <%= render "dashboard/flash" %>
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+
+    <%# Every delete confirms here (data-turbo-confirm); see admin_confirm_controller.js. %>
+    <dialog class="ar-dialog" data-admin-confirm-target="dialog" aria-labelledby="ar-confirm-title" aria-describedby="ar-confirm-body">
+      <form method="dialog">
+        <h2 id="ar-confirm-title" data-admin-confirm-target="title"></h2>
+        <p id="ar-confirm-body" data-admin-confirm-target="body"></p>
+        <footer>
+          <button value="cancel" class="ar-btn ar-btn--secondary" autofocus>Cancel</button>
+          <button value="confirm" class="ar-btn ar-btn--danger-solid" data-admin-confirm-target="confirm">Delete</button>
+        </footer>
+      </form>
+    </dialog>
+  </body>
+</html>

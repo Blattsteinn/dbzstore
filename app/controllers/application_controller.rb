@@ -9,6 +9,10 @@ class ApplicationController < ActionController::Base
 
   helper_method :admin_page?
 
+  # Every action behind authenticate_admin! renders inside the admin shell
+  # (sidebar + content, no storefront nav); everything else uses the storefront layout.
+  layout -> { admin_page? ? "admin" : "application" }
+
   private
   def admin_page?
     @admin_page == true

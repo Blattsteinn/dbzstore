@@ -1,310 +1,274 @@
-<%# ── Sticky toolbar ── %>
-<div class="edit-v2-toolbar">
-  <h2>Edit — <%= @product.title.truncate(40) %></h2>
-  <div class="edit-v2-toolbar-actions">
-    <%= link_to "Cancel", dashboard_products_path, class: "edit-v2-btn-cancel" %>
-    <button type="submit" form="edit-product-form" class="edit-v2-btn-save">Save Changes</button>
-  </div>
-</div>
+<% content_for :title, "Edit #{@product.title_in_database.presence || @product.title}" %>
+<% content_for :flash_inline, "1" %>
+<% saved_title = @product.title_in_database.presence || "Untitled product" %>
+<% visibility_options = [["Live — shown in store", "live"], ["Hidden", "hidden"], ["Private", "private"], ["On hold", "on_hold"]] %>
 
-<div class="edit-v2">
+<div data-controller="dirty-form">
+  <nav class="ar-crumbs" aria-label="Breadcrumb">
+    <%= link_to "Products", dashboard_products_path(game_name: @product.game_name_in_database.to_s) %><%= ar_icon("chevron") %><span><%= saved_title %></span>
+  </nav>
 
-  <%# ═══ LEFT: Editor ═══ %>
-  <div class="edit-v2-editor">
-
-    <% if flash[:fail_edit] %>
-      <div class="edit-v2-flash edit-v2-flash-error"><%= flash[:fail_edit] %></div>
-    <% end %>
-
-    <%= form_with model: @product, multipart: true, id: "edit-product-form", data: { controller: "deliverables" } do |form| %>
-
-      <%# ── General ── %>
-      <div class="edit-v2-section">
-        <div class="edit-v2-section-header">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          General
-        </div>
-
-        <div class="edit-v2-row">
-          <div class="edit-v2-field ef-flex-2">
-            <%= form.label :title, "Product title" %>
-            <%= form.text_field :title, placeholder: "e.g. 8,000 Dragon Stones Account" %>
-          </div>
-
-          <div class="edit-v2-field ef-flex-2">
-            <%= form.label :priority, "Product priority" %>
-            <%= form.number_field :priority, placeholder: "e.g. 1, 2, 3, ... will be sort" %>
-          </div>
-
-          <div class="edit-v2-field">
-            <%= form.label :visibility %>
-            <%= form.select :visibility, [
-              ["● Live", "live"],
-              ["○ Hidden", "hidden"],
-              ["◐ Private", "private"],
-              ["◌ On Hold", "on_hold"]] %>
-          </div>
-
-          <div class="edit-v2-field">
-            <%= form.label :tier, "Tier" %>
-            <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] } %>
-          </div>
-        </div>
-
-        <div class="edit-v2-row">
-          <div class="edit-v2-field">
-            <%= form.label :game_name, "Game" %>
-            <%= form.select :game_name, Game.all.map { |game| [game.official_name, game.name]} %>
-          </div>
-
-          <div class="edit-v2-field">
-            <%= form.label :deliverables, "Deliverable type" %>
-            <%= form.select :deliverables, deliverable_options,
-                {}, data: { deliverables_target: "select", action: "deliverables#toggle" } %>
-          </div>
-        </div>
-
-      </div>
-
-      <%# ── Tags ── %>
-      <div class="edit-v2-section">
-        <div class="edit-v2-section-header">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-          Tags
-        </div>
-
-        <% available_tags = @product.available_tags %>
-        <% if available_tags.any? %>
-          <div class="edit-v2-tags">
-            <%= form.collection_check_boxes :tag_ids, available_tags, :id, :name do |b| %>
-              <%= b.label(class: "edit-v2-tag") { b.check_box + b.text } %>
-            <% end %>
-          </div>
-          <p class="edit-v2-hint">Changing the game removes tags that belong to the old game.</p>
-        <% else %>
-          <p class="edit-v2-hint">
-            No tags for this game yet —
-            <%= link_to "create some on the products dashboard", dashboard_products_path(game_name: @product.game_name.to_s) %>.
-          </p>
-        <% end %>
-      </div>
-
-      <%# ── Localized descriptions ── %>
-      <div class="edit-v2-section edit-v2-languages is-collapsed" data-controller="collapse">
-        <div class="edit-v2-section-header edit-v2-languages-header" data-collapse-target="header" data-action="click->collapse#toggle" role="button" tabindex="0" aria-expanded="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-          <span>Localized descriptions</span>
-          <span class="edit-v2-languages-chevron">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </span>
-        </div>
-        <div class="edit-v2-languages-body" data-collapse-target="body">
-          <% @languages.each do |lang| %>
-            <% existing = @product.localized_descriptions.find { |ld| ld.language_id == lang.id } %>
-            <%= form.fields_for :localized_descriptions, existing || LocalizedDescription.new(language_id: lang.id) do |description| %>
-              <div class="edit-v2-language">
-                <div class="edit-v2-language-head">
-                  <%= description.label :description, lang.full_name %>
-                  <label class="edit-v2-language-remove">
-                    <%= description.check_box :_destroy %>
-                    Remove
-                  </label>
-                </div>
-                <%= description.hidden_field :language_id, value: lang.id %>
-                <%= description.textarea :description, placeholder: "Description in #{lang.full_name}…" %>
-              </div>
-            <% end %>
-          <% end %>
-        </div>
-      </div>
-      
-
-      <%# ── Variants ── %>
-      <div class="edit-v2-section">
-        <div class="edit-v2-section-header">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          Variants
-        </div>
-
-        <div data-controller="insert-variant">
-          <template data-insert-variant-target="template">
-            <%= form.fields_for :variants, Variant.new, child_index: "NEW_RECORD" do |variant| %>
-              <div class="edit-v2-variant-card">
-                <div class="edit-v2-variant-header">
-                  <span>New variant</span>
-                </div>
-                <div class="edit-v2-row">
-                  <div class="edit-v2-field">
-                    <%= variant.label :title %>
-                    <%= variant.text_field :title, placeholder: "e.g. iOS version" %>
-                  </div>
-                  <div class="edit-v2-field ef-max-100">
-                    <%= variant.label :price, "Price (cents)" %>
-                    <%= variant.number_field :price, min: 0, placeholder: "1299" %>
-                  </div>
-                  <div class="edit-v2-field ef-max-80">
-                    <%= variant.label :stock %>
-                    <%= variant.number_field :stock, min: 0, readonly: @product.serial?, data: { deliverables_target: "stock" } %>
-                  </div>
-                </div>
-                <%= render "products/variant_serials", variant: variant %>
-              </div>
-            <% end %>
-          </template>
-
-          <button type="button" data-action="insert-variant#add" class="edit-v2-add-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Add variant
-          </button>
-
-          <div data-insert-variant-target="container">
-            <%= form.fields_for :variants do |variant| %>
-              <div class="edit-v2-variant-card">
-                <div class="edit-v2-variant-header">
-                  <span><%= variant.object.title.presence || "Variant ##{variant.index + 1}" %></span>
-                  <label class="edit-v2-image-check">
-                    <%= variant.check_box :_destroy %>
-                    Remove
-                  </label>
-                </div>
-                <div class="edit-v2-row">
-                  <div class="edit-v2-field">
-                    <%= variant.label :title %>
-                    <%= variant.text_field :title %>
-                  </div>
-                  <div class="edit-v2-field ef-max-100">
-                    <%= variant.label :price, "Cents" %>
-                    <%= variant.number_field :price, min: 0 %>
-                  </div>
-                  <div class="edit-v2-field ef-max-80">
-                    <%= variant.label :stock %>
-                    <%= variant.number_field :stock, min: 0, readonly: @product.serial?, data: { deliverables_target: "stock" } %>
-                  </div>
-                </div>
-                <div class="edit-v2-field ef-max-200">
-                  <%= variant.label :description %>
-                  <%= variant.text_field :description, placeholder: "Short note" %>
-                </div>
-                <%= render "products/variant_serials", variant: variant %>
-              </div>
-            <% end %>
-          </div>
-        </div>
-      </div>
-
-      <%# ── Media ── %>
-      <div class="edit-v2-section">
-        <div class="edit-v2-section-header">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          Images
-        </div>
-
-        <div data-controller="insert-image">
-          <template data-insert-image-target="template">
-            <%= form.fields_for :product_images, ProductImage.new, child_index: "NEW_IMAGE" do |image_form| %>
-              <div class="edit-v2-image-card is-new">
-                <div class="edit-v2-image-placeholder">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                  New image
-                </div>
-                <div class="edit-v2-image-body">
-                  <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(",") %>
-                  <div class="ef-mt-6">
-                    <label>Priority</label>
-                    <%= image_form.number_field :priority, value: 1 %>
-                  </div>
-                </div>
-              </div>
-            <% end %>
-          </template>
-
-          <div class="edit-v2-images" data-insert-image-target="container">
-            <%= form.fields_for :product_images do |image_form| %>
-              <div class="edit-v2-image-card">
-                <% if image_form.object.stored_image? %>
-                  <%= image_tag image_form.object.image, class: "edit-v2-image-preview" %>
-                <% else %>
-                  <div class="edit-v2-image-placeholder">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    No preview
-                  </div>
-                <% end %>
-
-                <div class="edit-v2-image-body">
-                  <%= image_form.label :image, "Replace image" %>
-                  <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(",") %>
-                  <div class="ef-mt-6">
-                    <label>Priority</label>
-                    <%= image_form.number_field :priority, value: image_form.object.priority || 1 %>
-                  </div>
-                  <label class="edit-v2-image-check">
-                    <%= image_form.check_box :_destroy %>
-                    Remove this image
-                  </label>
-                </div>
-              </div>
-            <% end %>
-          </div>
-
-          <button type="button" data-action="insert-image#add" class="edit-v2-add-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Add image
-          </button>
-        </div>
-      </div>
-
-    <% end %>
-
-    <%# ── Danger zone ── %>
-    <div class="edit-v2-section edit-v2-danger">
-      <div class="edit-v2-section-header">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Danger zone
-      </div>
-      <div class="edit-v2-danger-row">
-        <div>
-          <div class="edit-v2-danger-title">Delete this product</div>
-          <p class="edit-v2-danger-text">Permanently removes the product, its variants and images. Existing orders are preserved.</p>
-        </div>
-        <%= button_to "Delete product", product_path(@product), method: :delete,
-            class: "edit-v2-btn-danger",
-            data: { turbo_confirm: "Delete \"#{@product.title}\"? This cannot be undone." } %>
-      </div>
+  <div class="ar-savebar">
+    <div class="ar-savebar__title">
+      <h1><%= saved_title %></h1>
+      <%= ar_status_badge(@product.visibility_in_database) %>
+    </div>
+    <div class="ar-savebar__actions">
+      <span class="state" data-dirty-form-target="state" hidden><b>●</b> Unsaved changes</span>
+      <%= link_to "Cancel", dashboard_products_path(game_name: @product.game_name_in_database.to_s), class: "ar-btn ar-btn--secondary" %>
+      <button type="submit" form="edit-product-form" class="ar-btn ar-btn--primary">Save changes</button>
     </div>
   </div>
 
-  <%# ═══ RIGHT: Live Preview ═══ %>
-  <div class="edit-v2-preview">
-    <div class="edit-v2-preview-label">Store preview</div>
-    <div class="edit-v2-preview-card">
-      <% preview_image = @product.product_images.min_by(&:priority) %>
-      <% if preview_image&.stored_image? %>
-        <%= image_tag preview_image.image, class: "edit-v2-preview-img" %>
-      <% else %>
-        <div class="edit-v2-preview-img-placeholder">No image</div>
+  <% if flash[:fail_edit] %>
+    <div class="ar-flash">
+      <div class="ar-callout ar-callout--error" role="alert"><%= ar_icon("alert") %><div><%= flash[:fail_edit] %></div></div>
+    </div>
+  <% end %>
+
+  <div class="ar-split">
+    <div class="ar-stack">
+      <%= form_with model: @product, multipart: true, id: "edit-product-form", class: "ar-stack",
+          data: { controller: "deliverables reveal",
+                  reveal_original_value: @product.game_name_in_database.to_s,
+                  dirty_form_target: "form",
+                  action: "input->dirty-form#update change->dirty-form#update submit->dirty-form#submitted" } do |form| %>
+
+        <%# ── General ── %>
+        <section class="ar-section">
+          <header><div><h2>General</h2></div></header>
+          <div class="body">
+            <div class="ar-grid ar-grid--2">
+              <div class="ar-field">
+                <%= form.label :title, class: "ar-label" %>
+                <%= form.text_field :title, class: "ar-input", placeholder: "e.g. 8,000 Dragon Stones account" %>
+              </div>
+              <div class="ar-field">
+                <%= form.label :game_name, "Game", class: "ar-label" %>
+                <%= form.select :game_name, navigation_games.map { |game| [game.official_name, game.name] }, {},
+                    class: "ar-select", data: { reveal_target: "source", action: "change->reveal#check" } %>
+              </div>
+            </div>
+            <div class="ar-grid ar-grid--3">
+              <div class="ar-field">
+                <%= form.label :visibility, class: "ar-label" %>
+                <%= form.select :visibility, visibility_options, {}, class: "ar-select" %>
+              </div>
+              <div class="ar-field">
+                <%= form.label :tier, class: "ar-label" %>
+                <%= form.select :tier, Product::TIERS.map { |tier| [tier.capitalize, tier] }, {}, class: "ar-select" %>
+              </div>
+              <div class="ar-field">
+                <%= form.label :deliverables, "Delivery", class: "ar-label" %>
+                <%= form.select :deliverables, [["Same delivery for every buyer", "static"], ["Unique code per unit", "serial"]], {},
+                    class: "ar-select", data: { deliverables_target: "select", action: "deliverables#toggle" } %>
+              </div>
+            </div>
+            <span class="ar-help">The store order is set with Reorder on the products list.</span>
+          </div>
+        </section>
+
+        <%# ── Tags ── %>
+        <section class="ar-section">
+          <header>
+            <div>
+              <h2>Tags</h2>
+              <p>Tags belong to <%= ar_game_name(@product.game_name_in_database) %>. Manage them under Products › Tags.</p>
+            </div>
+          </header>
+          <div class="body">
+            <% available_tags = @product.available_tags %>
+            <% if available_tags.any? %>
+              <div class="ar-tags">
+                <%= form.collection_check_boxes :tag_ids, available_tags, :id, :name do |b| %>
+                  <%= b.label(class: "ar-tag") { b.check_box + b.text } %>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="ar-help">
+                No tags for this game yet —
+                <%= link_to "add some under Products › Tags", dashboard_products_path(game_name: @product.game_name_in_database.to_s, tab: "tags"), class: "ar-link" %>.
+              </p>
+            <% end %>
+            <div class="ar-callout" data-reveal-target="notice" hidden>
+              <%= ar_icon("alert") %>
+              <div><b>Changing the game removes this product’s tags.</b> Tags belong to one game; pick new ones after saving.</div>
+            </div>
+          </div>
+        </section>
+
+        <%# ── Descriptions ── %>
+        <details class="ar-section ar-section--collapsible">
+          <summary><%= ar_icon("chevron") %><h2>Descriptions</h2><span class="ar-help">· one per language, Markdown</span></summary>
+          <div class="body">
+            <% @languages.each do |lang| %>
+              <% existing = @product.localized_descriptions.find { |ld| ld.language_id == lang.id } %>
+              <%= form.fields_for :localized_descriptions, existing || LocalizedDescription.new(language_id: lang.id) do |description| %>
+                <div class="ar-field" <%= "data-controller=remove-row" if description.object.persisted? %>>
+                  <div class="ar-field__head">
+                    <%= description.label :description, lang.full_name, class: "ar-label" %>
+                    <% if description.object.persisted? %>
+                      <%= ar_remove_toggle(description, label: "Remove #{lang.full_name} description") %>
+                    <% end %>
+                  </div>
+                  <%= description.hidden_field :language_id, value: lang.id %>
+                  <%= description.textarea :description, class: "ar-textarea ar-strike", rows: 6, placeholder: "Description in #{lang.full_name}…" %>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        </details>
+
+        <%# ── Variants ── %>
+        <section class="ar-section" data-controller="insert-variant">
+          <header>
+            <div>
+              <h2>Variants</h2>
+              <p>Each variant is a buyable option with its own price<span data-deliverables-target="serialOnly"<%= " hidden" unless @product.serial? %>> and codes</span>.</p>
+            </div>
+            <button type="button" data-action="insert-variant#add" class="ar-btn ar-btn--secondary ar-btn--sm"><%= ar_icon("plus") %>Add variant</button>
+          </header>
+
+          <template data-insert-variant-target="template">
+            <%= form.fields_for :variants, Variant.new, child_index: "NEW_RECORD" do |variant| %>
+              <details class="ar-variant" open>
+                <summary><%= ar_icon("chevron") %><b>New variant</b></summary>
+                <%= render "products/variant_fields", variant: variant %>
+              </details>
+            <% end %>
+          </template>
+
+          <div class="body" data-insert-variant-target="container">
+            <%= form.fields_for :variants do |variant| %>
+              <% v = variant.object %>
+              <details class="ar-variant" data-controller="remove-row" <%= "open" if variant.index.zero? || v.errors.any? %>>
+                <summary>
+                  <%= ar_icon("chevron") %>
+                  <b><%= v.title_in_database.presence || "Variant #{variant.index + 1}" %></b>
+                  <span class="ar-variant__meta">
+                    <%= v.price_in_database ? ar_money(v.price_in_database) : "No price" %> ·
+                    <%= @product.serial? ? "#{v.live_serials_count} in stock" : "#{v.stock_in_database.to_i} in stock" %>
+                  </span>
+                  <%= ar_remove_toggle(variant, label: "Remove variant #{v.title_in_database}") %>
+                </summary>
+                <%= render "products/variant_fields", variant: variant %>
+              </details>
+            <% end %>
+          </div>
+        </section>
+
+        <%# ── Images ── %>
+        <section class="ar-section" data-controller="insert-image">
+          <header>
+            <div>
+              <h2>Images</h2>
+              <p>The lowest order number is the store thumbnail. PNG, JPEG, WebP or GIF.</p>
+            </div>
+          </header>
+
+          <template data-insert-image-target="template">
+            <%= form.fields_for :product_images, ProductImage.new, child_index: "NEW_IMAGE" do |image_form| %>
+              <div class="ar-image">
+                <div class="ar-image__thumb"><%= ar_icon("image") %><span>New image</span></div>
+                <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(","), class: "ar-input", "aria-label": "Image file" %>
+                <div class="ar-image__row">
+                  <%= image_form.label :priority, "Order", class: "ar-label" %>
+                  <%= image_form.number_field :priority, value: 1, min: 0, class: "ar-input" %>
+                </div>
+              </div>
+            <% end %>
+          </template>
+
+          <div class="body">
+            <div class="ar-images" data-insert-image-target="container">
+              <%= form.fields_for :product_images do |image_form| %>
+                <div class="ar-image" data-controller="remove-row">
+                  <div class="ar-image__thumb">
+                    <% if image_form.object.stored_image? %>
+                      <%= image_tag image_form.object.image, alt: "" %>
+                    <% else %>
+                      <%= ar_icon("image") %><span>No preview</span>
+                    <% end %>
+                  </div>
+                  <div class="ar-image__row">
+                    <span class="ar-help ar-num">Order <%= image_form.object.priority || 1 %></span>
+                    <span class="ar-toolbar__spacer"></span>
+                    <%= ar_remove_toggle(image_form, label: "Remove image") %>
+                  </div>
+                  <%= image_form.label :image, "Replace image", class: "ar-label" %>
+                  <%= image_form.file_field :image, accept: ProductImage::IMAGE_TYPES.join(","), class: "ar-input" %>
+                  <%# Product rejects image attributes without a file, so the order only changes with a new upload. %>
+                  <%= image_form.hidden_field :priority, value: image_form.object.priority || 1 %>
+                </div>
+              <% end %>
+            </div>
+            <div>
+              <button type="button" data-action="insert-image#add" class="ar-btn ar-btn--secondary ar-btn--sm"><%= ar_icon("plus") %>Add image</button>
+            </div>
+          </div>
+        </section>
       <% end %>
 
-      <div class="edit-v2-preview-body">
-        <div class="edit-v2-preview-title"><%= @product.title %></div>
-        <div class="edit-v2-preview-game"><%= @product.game_name&.titleize || "—" %></div>
+      <%# ── Danger zone ── %>
+      <div class="ar-danger-zone">
+        <div>
+          <h3>Delete this product</h3>
+          <p>Removes the product, its variants and images. Existing orders are kept.</p>
+        </div>
+        <%= button_to "Delete product…", product_path(@product), method: :delete,
+            class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+            data: { turbo_confirm: "Delete “#{saved_title}”?",
+                    confirm_body: "The product, its #{pluralize(@product.variants.size, 'variant')} and #{pluralize(@product.product_images.size, 'image')} are removed. Existing orders keep their details. This can’t be undone.",
+                    confirm_button: "Delete product" } %>
+      </div>
+    </div>
 
-        <div class="edit-v2-preview-variants">
-          <% @product.variants.each do |v| %>
-            <div class="edit-v2-preview-variant">
-              <span class="edit-v2-preview-variant-name"><%= v.title %></span>
-              <span class="edit-v2-preview-variant-price">
-                <%= number_to_currency(v.price.to_f / 100, unit: "€") %>
+    <%# ═══ Side column ═══ %>
+    <aside class="ar-split__side">
+      <div class="ar-card">
+        <div class="ar-card__head">
+          <h2 class="ar-card__title">Store preview</h2>
+          <% if @product.visibility_in_database == "live" %>
+            <%= link_to game_product_path(@product.game_name_in_database, @product), class: "ar-btn ar-btn--ghost ar-btn--sm", target: "_blank", rel: "noopener" do %>
+              <%= ar_icon("external") %>Open
+            <% end %>
+          <% end %>
+        </div>
+        <div class="ar-card__body ar-card__body--stack">
+          <% preview_image = @product.product_images.select(&:stored_image?).min_by { |image| image.priority.to_i } %>
+          <div class="ar-preview">
+            <% if preview_image %>
+              <%= image_tag preview_image.image, alt: "" %>
+            <% else %>
+              <%= ar_icon("image") %>
+            <% end %>
+          </div>
+          <div>
+            <b><%= saved_title %></b>
+            <div class="ar-help"><%= ar_game_name(@product.game_name_in_database) %></div>
+          </div>
+          <% @product.variants.select(&:persisted?).each do |v| %>
+            <div class="ar-kv"><span><%= v.title_in_database %></span><b class="ar-num"><%= v.price_in_database ? ar_money(v.price_in_database) : "—" %></b></div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="ar-card">
+        <div class="ar-card__head"><h2 class="ar-card__title">Stock</h2></div>
+        <div class="ar-card__body ar-card__body--stack">
+          <% @product.variants.select(&:persisted?).each do |v| %>
+            <% stock = @product.serial? ? v.live_serials_count : v.stock_in_database.to_i %>
+            <% low = stock <= DashboardHelper::LOW_STOCK %>
+            <div class="ar-kv">
+              <span><%= v.title_in_database %></span>
+              <span class="ar-num<%= " warn" if low %>">
+                <%= @product.serial? ? pluralize(stock, "code") : "#{stock} in stock" %><%= " · low" if low %>
               </span>
             </div>
           <% end %>
-        </div>
-
-        <div class="edit-v2-preview-meta">
-          <span><%= @product.visibility == "live" ? "● Live" : "○ Hidden" %></span>
-          <span><%= @product.payment_type&.titleize || "—" %></span>
+          <div class="ar-kv"><span>Sold, all time</span><span class="ar-num"><%= @sold_count %></span></div>
         </div>
       </div>
-    </div>
+    </aside>
   </div>
-
 </div>

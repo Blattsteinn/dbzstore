@@ -69,11 +69,11 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match /Last 7 days/, response.body
-    assert_match /Revenue \(7d\)/, response.body
-    assert_match /Orders \(7d\)/, response.body
-    assert_match /Visitors \(7d\)/, response.body
-    assert_match /Views \(7d\)/, response.body
-    assert_match /10\.0/, response.body # revenue: the in-window 1000-cent order
+    assert_select ".ar-stat__label", text: "Revenue"
+    assert_select ".ar-stat__label", text: "Orders"
+    assert_select ".ar-stat__label", text: "Visitors"
+    assert_select ".ar-stat__label", text: "Product views"
+    assert_select ".ar-stat__value", text: "€10.00" # revenue: the in-window 1000-cent order
     assert_match /buyer@example\.com/, response.body
   end
 
@@ -86,7 +86,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     get dashboard_url
 
     assert_response :ok
-    assert_match /10\.0/, response.body  # only the in-window order's revenue
+    assert_select ".ar-stat__value", text: "€10.00" # only the in-window order's revenue
     refute_match /20\.0/, response.body  # the 30-day-old order is out of the window
   end
 
@@ -232,7 +232,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_match /Sales over time/, response.body
     assert_match /Sales: 1/, response.body
-    assert_match /Revenue: 10\.00 €/, response.body
+    assert_match /Revenue: €10\.00/, response.body
     assert_includes response.body, (Date.current - 6.days).strftime("%Y-%m-%d")
     refute_includes response.body, "99.0"
     assert_match /Revenue by product/, response.body
@@ -241,7 +241,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     get dashboard_analytics_url, params: { section: "product_views" }
     assert_response :ok
-    assert_match /Most Viewed Products/, response.body
+    assert_match /Most viewed products/, response.body
   end
 
   test "legacy visitors url redirects to the merged analytics page" do

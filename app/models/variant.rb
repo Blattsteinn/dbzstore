@@ -8,6 +8,28 @@ class Variant < ApplicationRecord
         reject_if: ->(attrs) { attrs["code"].blank? }
 
     validates :stock, numericality: true
+    validate :price_euros_parseable
+
+    # The product editor takes prices in euros ("89.99", "1,284.50", "5,99");
+    # they're stored in cents. Blank clears the price.
+    def price_euros
+        return @price_euros_input if @price_euros_input
+        format("%.2f", price / 100.0) if price
+    end
+
+    def price_euros=(value)
+        @price_euros_input = nil
+        text = value.to_s.delete("€ ").strip
+        return self.price = nil if text.empty?
+
+        # "1,284.50" → thousands comma; "5,99" → decimal comma.
+        text = text.include?(".") ? text.delete(",") : text.tr(",", ".")
+        if text.match?(/\A\d+(\.\d{1,2})?\z/)
+            self.price = (BigDecimal(text) * 100).round.to_i
+        else
+            @price_euros_input = value.to_s
+        end
+    end
 
     # Bulk add from the product editor: one code per line, blank lines skipped.
     # Repeated codes are kept — each line is one unit of stock.
@@ -19,6 +41,10 @@ class Variant < ApplicationRecord
 
     def new_serial_codes
         nil
+    end
+
+    def price_euros_parseable
+        errors.add(:price, "must be an amount in euros, like 12.99") if @price_euros_input
     end
 
     # Serials still for sale (stock of a serial variant).

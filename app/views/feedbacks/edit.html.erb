@@ -1,50 +1,40 @@
-<% content_for :head do %>
-  <%= stylesheet_link_tag "feedbacks" %>
-<% end %>
+<% content_for :title, "Edit review" %>
 
-<div id="feedback-new-page">
-  <div class="feedback-form-card">
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Feedback", dashboard_feedbacks_path %><%= ar_icon("chevron") %><%= link_to "Review", dashboard_feedback_show_path(@feedback) %><%= ar_icon("chevron") %><span>Edit</span>
+</nav>
 
-    <div class="feedback-form-header">
-      <h2>Edit Feedback</h2>
-    </div>
-
-    <% if @feedback.errors.any? %>
-      <div class="feedback-errors">
-        <strong>Please fix the following:</strong>
-        <ul>
-          <% @feedback.errors.full_messages.each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    <% end %>
-
-    <%= form_with model: @feedback, class: "feedback-form" do |form| %>
-
-      <div class="form-group">
-        <%= form.label :order_id, "Order" %>
-        <p class="form-hint">Enter your order ID.</p>
-        <%= form.text_field :order_id, class: "form-input" %>
-      </div>
-
-      <div class="form-group">
-        <%= form.label :rating, "Rating (1–5)" %>
-        <p class="form-hint">1 = Poor, 5 = Excellent.</p>
-        <%= form.number_field :rating, min: 1, max: 5, class: "form-input form-input--short" %>
-      </div>
-
-      <div class="form-group">
-        <%= form.label :feedback, "Your Review" %>
-        <p class="form-hint"> 10-255 characters. Describe your experience with the order.</p>
-        <%= form.textarea :feedback, rows: 5, placeholder: "Tell us about your experience...", class: "form-input", maxlength:255 %>
-      </div>
-
-      <div class="form-actions">
-        <%= link_to "Cancel", feedbacks_path, class: "btn-cancel" %>
-        <%= form.submit "Submit Feedback", class: "btn-submit" %>
-      </div>
-
-    <% end %>
-  </div>
+<div class="ar-pagehead">
+  <div><h1>Edit review</h1></div>
 </div>
+
+<%= form_with model: @feedback, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: @feedback %>
+
+  <section class="ar-section">
+    <header><div><h2>Review</h2></div></header>
+    <div class="body">
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :order_id, "Order (internal ID)", class: "ar-label" %>
+          <%= form.text_field :order_id, class: "ar-input ar-num" %>
+        </div>
+        <div class="ar-field">
+          <%= form.label :rating, class: "ar-label" %>
+          <%= form.number_field :rating, min: 1, max: 5, class: "ar-input ar-num" %>
+          <span class="ar-help">1 = poor, 5 = excellent.</span>
+        </div>
+      </div>
+      <div class="ar-field">
+        <%= form.label :feedback, "Message", class: "ar-label" %>
+        <%= form.textarea :feedback, rows: 5, class: "ar-textarea", maxlength: 255 %>
+        <span class="ar-help">10–255 characters.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_feedback_show_path(@feedback), class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit "Save changes", class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

@@ -1,61 +1,95 @@
 class DashboardController < ApplicationController
     before_action :authenticate_admin!
-    before_action :set_open_support #<-- dont remember implementing this
 
-    CACHE_KEYS = %w[
-      dashboard_revenue dashboard_total_orders dashboard_paid_orders
-      dashboard_pending_orders dashboard_product_views
-      dashboard_product_views_today dashboard_unique_visitors_week
-    ].freeze
+    # Overview periods: key => [days ending today, label]. 7 days is the default.
+    PERIODS = {
+      "7d"  => [ 7, "7 days" ],
+      "30d" => [ 30, "30 days" ],
+      "12m" => [ 365, "12 months" ]
+    }.freeze
+    STATS_WINDOW = PERIODS.fetch("7d").first # default overview window, in days
+
+    CACHE_KEYS = PERIODS.keys.map { |period| "dashboard_stats_#{period}" }.freeze
 
     # Order statuses that represent a completed sale (money actually earned).
     # Deliberately excludes pending / cancelled / refunded.
     SOLD_STATUSES = Order::PURCHASED_STATUSES
+
+    # Statuses the admin works with. Older orders may still carry "processing" or
+    # "cancelled" (still valid on Order); those get a tab only while such orders exist.
+    ORDER_STATUSES  = %w[pending paid delivered refunded].freeze
+    LEGACY_STATUSES = %w[processing cancelled].freeze
+    VISIBILITIES   = %w[live hidden private on_hold].freeze
 
     def self.invalidate_stats!
       # delete_multi normalizes keys with map!, so pass a mutable copy.
       Rails.cache.delete_multi(CACHE_KEYS.dup)
     end
 
-    STATS_WINDOW = 7 # days, ending today
-
     def index
-        # The overview reports the last seven days as of today, not all-time totals.
-        @window_start = (STATS_WINDOW - 1).days.ago.beginning_of_day
+        @period = PERIODS.key?(params[:period]) ? params[:period] : "7d"
+        days, @period_label = PERIODS.fetch(@period)
+
+        # The overview reports the selected period as of today, not all-time totals.
+        @window_start = (days - 1).days.ago.beginning_of_day
         @window_end   = Time.current.end_of_day
         window = @window_start..@window_end
 
-        @revenue = Rails.cache.fetch("dashboard_revenue", expires_in: 5.minutes) do
-            Order.where(status: "paid", created_at: window).joins(:order_items)
-                .sum("order_items.price * order_items.quantity")
+        @stats = Rails.cache.fetch("dashboard_stats_#{@period}", expires_in: 5.minutes) do
+            overview_stats(window, days)
         end
 
-        @total_orders    = Rails.cache.fetch("dashboard_total_orders", expires_in: 5.minutes) { Order.where(created_at: window).count }
-        @paid_orders     = Rails.cache.fetch("dashboard_paid_orders", expires_in: 5.minutes) { Order.where(status: "paid", created_at: window).count }
-        @pending_orders  = Rails.cache.fetch("dashboard_pending_orders", expires_in: 5.minutes) { Order.where(status: "pending").count }
-        @recent_orders   = Order.order(created_at: :desc).limit(8)
+        latest = Order.includes(order_items: :product).order(created_at: :desc).limit(6)
+        @latest_orders = latest.where(created_at: window).to_a
+        @latest_in_window = @latest_orders.any?
+        @latest_orders = latest.to_a unless @latest_in_window
 
-        # Ahoy
-        @product_views        = Rails.cache.fetch("dashboard_product_views", expires_in: 5.minutes) { Ahoy::Event.where(name: "Viewed product").where(time: window).count }
-        @product_views_today  = Rails.cache.fetch("dashboard_product_views_today", expires_in: 5.minutes) { Ahoy::Event.where(name: "Viewed product").where(time: Time.current.all_day).count }
-        @unique_visitors_week = Rails.cache.fetch("dashboard_unique_visitors_week", expires_in: 5.minutes) { Ahoy::Visit.where(started_at: window).distinct.count(:visitor_token) }
+        load_attention
     end
 
     def products_index
         # Default to dokkan when opening the page without an explicit filter;
-        # an explicit blank (the "Reset"/"All games" link) shows every game.
+        # an explicit blank ("All games") shows every game.
         @game_name = params.key?(:game_name) ? params[:game_name].presence : "dokkan"
-        @products = Product.includes(:variants).all
-        @products = @products.where(game_name: @game_name) if @game_name.present?
-        @products = @products.order(:priority)
-        @tags = Tag.includes(:game, :product_tags).order(:name)
-        @tags = @tags.for_game_name(@game_name) if @game_name.present?
+        @tab = params[:tab] == "tags" ? "tags" : "products"
+
+        if @tab == "tags"
+            @tags = Tag.includes(:game, :product_tags).order(:name)
+            @tags = @tags.for_game_name(@game_name) if @game_name.present?
+        else
+            @reorder = params[:reorder].present?
+            @q = params[:q].to_s.strip
+            @visibility = params[:visibility].presence_in(VISIBILITIES)
+
+            @products = Product.includes(:variants, :tags)
+            @products = @products.where(game_name: @game_name) if @game_name.present?
+            # Reorder mode always shows the whole game, so priorities are renumbered consistently.
+            unless @reorder
+                @products = @products.where(visibility: @visibility) if @visibility
+                @products = @products.where("products.title ILIKE ?", "%#{Product.sanitize_sql_like(@q)}%") if @q.present?
+            end
+            @products = @products.order(:priority, :id)
+        end
+
         render "dashboard/product/products_index"
     end
 
     def orders_index
-        scope = Order.includes(order_items: [:product, :variant]).order(created_at: :desc)
-        scope = scope.where(status: params[:status]) if params[:status].present?
+        @q = params[:q].to_s.strip
+        @status = Array(params[:status]).compact_blank & (ORDER_STATUSES + LEGACY_STATUSES)
+
+        base = Order.all
+        if @q.present?
+            term = "%#{Order.sanitize_sql_like(@q)}%"
+            base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.discord ILIKE :term", term: term)
+        end
+
+        @status_counts = base.group(:status).count
+        @total_count   = @status_counts.values.sum
+        @status_tabs   = ORDER_STATUSES + LEGACY_STATUSES.select { |status| @status_counts[status].to_i.positive? || @status.include?(status) }
+
+        scope = base.includes(order_items: [:product, :variant]).order(created_at: :desc)
+        scope = scope.where(status: @status) if @status.any?
         @pagy, @orders = pagy(:offset, scope, limit: 25)
         render "dashboard/order/orders_index"
     end
@@ -127,14 +161,89 @@ class DashboardController < ApplicationController
     end
 
     def discount_index
-        @discounts = Discount.all
+        @discounts = Discount.order(created_at: :desc)
         render "dashboard/discount/discount_index"
     end
 
     private
 
-    def set_open_support
-        @open_support = SupportMessage.where(status: "open").count
+    # --- Overview ----------------------------------------------------------------
+
+    OVERVIEW_BUCKETS = {
+      "day"   => { orders: Arel.sql("date_trunc('day', orders.created_at)"),
+                   visits: Arel.sql("date_trunc('day', started_at)"),
+                   events: Arel.sql("date_trunc('day', time)") },
+      "month" => { orders: Arel.sql("date_trunc('month', orders.created_at)"),
+                   visits: Arel.sql("date_trunc('month', started_at)"),
+                   events: Arel.sql("date_trunc('month', time)") }
+    }.freeze
+
+    # Totals, previous-period totals and sparkline series for the stat cards.
+    # Plain values only, so the hash caches cleanly.
+    def overview_stats(window, days)
+        previous = (window.begin - days.days)..(window.begin - 1.second)
+        bucket   = days > 31 ? "month" : "day"
+        sql      = OVERVIEW_BUCKETS.fetch(bucket)
+        dates    = bucket_dates(window, bucket)
+
+        revenue  = ->(range) { Order.where(status: "paid", created_at: range).joins(:order_items) }
+        orders   = ->(range) { Order.where(created_at: range) }
+        visits   = ->(range) { Ahoy::Visit.where(started_at: range) }
+        views    = ->(range) { Ahoy::Event.where(name: "Viewed product", time: range) }
+        line_sum = "order_items.price * order_items.quantity"
+
+        top_view = views.call(window).where.not("properties->>'title' IS NULL")
+            .group(Arel.sql("properties->>'title'")).count.max_by { |_, count| count }
+
+        {
+            revenue:         revenue.call(window).sum(line_sum),
+            prev_revenue:    revenue.call(previous).sum(line_sum),
+            revenue_series:  fill_series(dates, revenue.call(window).group(sql[:orders]).sum(line_sum)),
+            orders:          orders.call(window).count,
+            prev_orders:     orders.call(previous).count,
+            orders_series:   fill_series(dates, orders.call(window).group(sql[:orders]).count),
+            visitors:        visits.call(window).distinct.count(:visitor_token),
+            prev_visitors:   visits.call(previous).distinct.count(:visitor_token),
+            visitors_series: fill_series(dates, visits.call(window).group(sql[:visits]).distinct.count(:visitor_token)),
+            views:           views.call(window).count,
+            prev_views:      views.call(previous).count,
+            views_series:    fill_series(dates, views.call(window).group(sql[:events]).count),
+            top_view:        top_view,
+            last_order_at:   Order.maximum(:created_at)
+        }
+    end
+
+    def bucket_dates(window, bucket)
+        dates = (window.begin.to_date..window.end.to_date)
+        bucket == "month" ? dates.map(&:beginning_of_month).uniq : dates.to_a
+    end
+
+    # Values per bucket date (0 for empty buckets); date_trunc keys may be Time or String.
+    def fill_series(dates, grouped)
+        by_date = grouped.each_with_object(Hash.new(0)) do |(key, value), acc|
+            time = key.is_a?(String) ? Time.zone.parse(key) : key
+            acc[time.to_date] += value.to_i if time
+        end
+        dates.map { |date| by_date[date] }
+    end
+
+    # "Needs attention": the daily jobs — pending orders, low stock, campaign codes
+    # that are used up or about to expire.
+    def load_attention
+        @pending_count, @oldest_pending_at = Order.where(status: "pending")
+            .pick(Arel.sql("COUNT(*)"), Arel.sql("MIN(created_at)"))
+
+        @low_stock_variants = Variant.joins(:product).includes(:product)
+            .where(products: { visibility: "live" })
+            .where("variants.stock <= ?", DashboardHelper::LOW_STOCK)
+            .order(:stock).limit(5)
+
+        # Thank-you codes are single-use (amount 1) and get used up by design, so
+        # only multi-use codes count here.
+        @attention_discounts = Discount.where("amount > 1")
+            .where("expires_at IS NULL OR expires_at > ?", Time.current)
+            .where("remaining <= 0 OR expires_at <= ?", 7.days.from_now)
+            .order(:expires_at).limit(5)
     end
 
     # --- Analytics page sections ---------------------------------------------

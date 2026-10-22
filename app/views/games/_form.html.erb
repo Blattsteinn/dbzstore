@@ -1,47 +1,59 @@
-<%= form_with model: game, class: "game-form" do |form| %>
+<%= form_with model: game, class: "ar-form" do |form| %>
   <% if game.errors.any? %>
-    <div class="game-form-errors" role="alert">
-      <% game.errors.full_messages.each do |message| %>
-        <p><%= message %></p>
-      <% end %>
-    </div>
+    <%= render "dashboard/form_errors", object: game, css: "game-form-errors" %>
   <% end %>
 
-  <div class="dashboard-card">
-    <div class="card-body game-form-body">
-      <div class="game-form-field">
-        <%= form.label :official_name, "Display name" %>
-        <%= form.text_field :official_name, required: true, placeholder: "e.g. DBZ Dokkan Battle", class: "form-input" %>
+  <section class="ar-section" data-controller="reveal" data-reveal-original-value="<%= game.name_in_database %>">
+    <header><div><h2>Game</h2></div></header>
+    <div class="body">
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :official_name, "Display name", class: "ar-label" %>
+          <%= form.text_field :official_name, required: true, placeholder: "e.g. DBZ Dokkan Battle", class: "ar-input" %>
+        </div>
+
+        <div class="ar-field">
+          <%= form.label :name, "URL slug", class: "ar-label" %>
+          <%= form.text_field :name, required: true, placeholder: "e.g. dokkan", pattern: "[a-z0-9]+(-[a-z0-9]+)*", class: "ar-input ar-mono",
+              data: (game.persisted? ? { reveal_target: "source", action: "input->reveal#check" } : {}) %>
+          <span class="ar-help">Lowercase letters, digits and dashes. Used in the store address (<code>/slug/products</code>).</span>
+        </div>
       </div>
 
-      <div class="game-form-field">
-        <%= form.label :name, "URL slug" %>
-        <%= form.text_field :name, required: true, placeholder: "e.g. dokkan", pattern: "[a-z0-9]+(-[a-z0-9]+)*", class: "form-input" %>
-        <small class="text-muted">
-          Lowercase letters, digits and dashes. Used in the store URL (<code>/slug/products</code>).
-          <% if game.persisted? %>Changing it moves this game's products and discount codes to the new slug; old links stop working.<% end %>
-        </small>
-      </div>
+      <% if game.persisted? %>
+        <div class="ar-callout" data-reveal-target="notice" hidden>
+          <%= ar_icon("alert") %>
+          <div>
+            <b>Changing the slug moves this game’s store pages.</b>
+            Links to <code>/<%= game.name_in_database %>/products</code> stop working; products and discount codes move to the new address.
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
 
-      <div class="game-form-field">
-        <%= form.label :image, "Cover image" %>
-        <% if game.image.attached? && game.image.attachment.persisted? %>
-          <%= image_tag game_image_path(game), alt: "", class: "game-form-preview" %>
-          <label class="game-form-check">
-            <%= check_box_tag "game[remove_image]", "1", false %> Remove image
-          </label>
-        <% elsif game.persisted? && (fallback = game_image_path(game)) %>
-          <%= image_tag fallback, alt: "", class: "game-form-preview" %>
-          <small class="text-muted">Currently using the built-in <code><%= game.name %>.jpg</code>. Upload an image to replace it.</small>
-        <% end %>
-        <%= form.file_field :image, accept: Game::IMAGE_TYPES.join(","), class: "form-input" %>
-        <small class="text-muted">PNG, JPEG, WebP or GIF. Shown on the games page; landscape around 16:9 works best.</small>
+  <section class="ar-section">
+    <header><div><h2>Cover image</h2><p>Shown on the games page; landscape around 16:9 works best.</p></div></header>
+    <div class="body">
+      <% if game.image.attached? && game.image.attachment.persisted? %>
+        <%= image_tag game_image_path(game), alt: "", class: "game-form-preview ar-game-preview" %>
+        <label class="ar-check">
+          <%= check_box_tag "game[remove_image]", "1", false %> Remove image
+        </label>
+      <% elsif game.persisted? && (fallback = game_image_path(game)) %>
+        <%= image_tag fallback, alt: "", class: "game-form-preview ar-game-preview" %>
+        <span class="ar-help">Currently using the built-in <code><%= game.name %>.jpg</code>. Upload an image to replace it.</span>
+      <% end %>
+      <div class="ar-field">
+        <%= form.label :image, (game.image.attached? ? "Replace image" : "Upload image"), class: "ar-label" %>
+        <%= form.file_field :image, accept: Game::IMAGE_TYPES.join(","), class: "ar-input" %>
+        <span class="ar-help">PNG, JPEG, WebP or GIF.</span>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="game-form-actions">
-    <%= link_to "Cancel", dashboard_games_path, class: "btn-sm" %>
-    <%= form.submit game.persisted? ? "Save game" : "Create game", class: "btn-primary" %>
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_games_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit game.persisted? ? "Save changes" : "Create game", class: "ar-btn ar-btn--primary" %>
   </div>
 <% end %>

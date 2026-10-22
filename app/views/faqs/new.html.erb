@@ -1,28 +1,11 @@
-<% content_for :head do %>
-  <%= stylesheet_link_tag "faqs" %>
-<% end %>
+<% content_for :title, "New question" %>
 
-<div class="faq-form">
-  <div class="faq-header">
-    <h1>New FAQ</h1>
-  </div>
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "FAQ", dashboard_faqs_path %><%= ar_icon("chevron") %><span>New question</span>
+</nav>
 
-  <%= form_with model: @faq do |form| %>
-  
-    <div class="card">
-      <div class="field">
-        <%= form.label :question %>
-        <%= form.text_field :question %>
-      </div>
-
-      <div class="field">
-        <%= form.label :answer %>
-        <%= form.textarea :answer %>
-      </div>
-    </div>
-
-    <div class="submit-row">
-      <%= form.submit "Create FAQ" %>
-    </div>
-  <% end %>
+<div class="ar-pagehead">
+  <div><h1>New question</h1></div>
 </div>
+
+<%= render "form", faq: @faq %>

@@ -1,48 +1,13 @@
-<% content_for :head do %>
-  <%= stylesheet_link_tag "discounts" %>
-<% end %>
+<% content_for :title, "New discount" %>
 
-<%= render "shared/errors", object: @discount %>
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Discounts", dashboard_discounts_path %><%= ar_icon("chevron") %><span>New discount</span>
+</nav>
 
-<div class="discount-form">
-  <div class="discount-header">
-    <h1>New Discount</h1>
-    <p><%= link_to "← back to all", dashboard_discounts_path %></p>
+<div class="ar-pagehead">
+  <div>
+    <h1>New discount</h1>
   </div>
-
-  <%= form_with model: @discount do |form| %>
-    <div class="card">
-      <div class="field">
-        <%= form.label :code %>
-        <%= form.text_field :code %>
-      </div>
-
-      <div class="field">
-        <%= form.label :amount %>
-        <%= form.number_field :amount %>
-      </div>
-
-      <div class="field">
-        <%= form.label :percentage %>
-        <%= form.number_field :percentage %>
-      </div>
-
-      <div class="field">
-        <%= form.label :game_name, "Game (locks the code to one game)" %>
-        <%= form.select :game_name,
-            Game.all.map { |game| [game.official_name, game.name] },
-            { include_blank: "Any game" } %>
-      </div>
-
-      <div class="field">
-        <%= form.label :expires_at, "Expires at (defaults to 3 months)" %>
-        <%= form.datetime_field :expires_at %>
-      </div>
-
-    </div>
-
-    <div class="submit-row">
-      <%= form.submit "Create Discount" %>
-    </div>
-  <% end %>
 </div>
+
+<%= render "form", discount: @discount %>

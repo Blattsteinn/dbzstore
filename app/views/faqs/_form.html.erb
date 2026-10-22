@@ -1,0 +1,23 @@
+<%# FAQ form (new + edit), inside the admin shell. %>
+<%= form_with model: faq, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: faq %>
+
+  <section class="ar-section">
+    <header><div><h2>Question</h2><p>Shown as one entry of the store’s FAQ accordion.</p></div></header>
+    <div class="body">
+      <div class="ar-field">
+        <%= form.label :question, class: "ar-label" %>
+        <%= form.text_field :question, class: "ar-input", required: true, placeholder: "e.g. How fast is delivery?" %>
+      </div>
+      <div class="ar-field">
+        <%= form.label :answer, class: "ar-label" %>
+        <%= form.textarea :answer, class: "ar-textarea", rows: 6 %>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_faqs_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit (faq.persisted? ? "Save changes" : "Create question"), class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

@@ -1,41 +1,49 @@
-<div id="dashboard-container">
-  <%= render "dashboard/sidebar" %>
+<% content_for :title, "Support" %>
 
-  <main id="dashboard-main">
-    <header class="dashboard-page-header">
-      <h1>Support Messages</h1>
-      <p class="text-muted"><%= @support_messages.count %> messages</p>
-    </header>
+<div class="ar-pagehead">
+  <div>
+    <h1>Support</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(@support_messages.size, "message") %> · <%= @support_messages.count { |message| message.status == "open" } %> open</div>
+  </div>
+</div>
 
-    <div class="dashboard-card">
-      <div class="card-body" style="padding: 0;">
-        <table class="dash-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Email</th>
-              <th>Order ID</th>
-              <th>Status</th>
-              <th>Created</th>
-              <th></th>
+<div class="ar-card">
+  <% if @support_messages.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>E-mail</th>
+            <th>Order</th>
+            <th>Status</th>
+            <th>Received</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @support_messages.each do |message| %>
+            <tr data-href="<%= support_message_path(message) %>">
+              <td class="is-trunc"><%= link_to message.title, support_message_path(message), class: "ar-rowlink", title: message.title %></td>
+              <td class="is-trunc"><%= message.email %></td>
+              <td>
+                <% if message.order_id %>
+                  <%= link_to "Order", dashboard_order_path(message.order_id), class: "ar-link" %>
+                <% else %>
+                  <span class="ar-subtle">—</span>
+                <% end %>
+              </td>
+              <td><%= ar_status_badge(message.status) %></td>
+              <td class="ar-num"><%= ar_datetime(message.created_at) %></td>
             </tr>
-          </thead>
-          <tbody>
-            <% @support_messages.each do |message| %>
-              <tr>
-                <td>#<%= message.id %></td>
-                <td><%= truncate(message.title, length: 50) %></td>
-                <td><%= message.email %></td>
-                <td><%= message.order_id || "—" %></td>
-                <td><span class="status-badge status-<%= message.status %>"><%= message.status %></span></td>
-                <td><%= message.created_at.strftime("%b %d, %Y") %></td>
-                <td><%= link_to "View", support_message_path(message), class: "btn-sm btn-sm-muted" %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-  </main>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("users") %>
+      <h3>No support messages</h3>
+      <p>Messages sent from the store’s support page appear here.</p>
+    </div>
+  <% end %>
 </div>
