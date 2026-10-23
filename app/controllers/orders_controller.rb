@@ -123,8 +123,4 @@ class OrdersController < ApplicationController
     def update_params
         params.expect(order: [ :status ])
     end
-
-    def order_params
-        params.expect(order: [:product_id, :variant_id, :quantity, :price])
-    end
 end
