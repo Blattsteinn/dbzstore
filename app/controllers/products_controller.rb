@@ -28,9 +28,6 @@ class ProductsController < ApplicationController
 
         @images = @product.product_images.to_a
         @descriptions = @product.localized_descriptions
-        @text = "## Contact (if no email received)
-- Instagram / Discord: @dokkanarnis
-- Email: dokkanriftmanagement@tuta.com"
 
         ahoy.track "Viewed product", product: @product.id, title: @product.title, game: @product.game_name
     end
@@ -58,7 +55,6 @@ class ProductsController < ApplicationController
     end
 
     def update
-        #raise params.inspect
         @product = Product.find(params[:id])
         @languages = Language.all
         @product.assign_attributes(product_params)
@@ -139,28 +135,6 @@ class ProductsController < ApplicationController
         redirect_to dashboard_products_path
     end
 
-    # ---- Alternative product view designs ----
-
-    def show_hero
-        render :show_hero
-    end
-
-    def show_minimal
-        render :show_minimal
-    end
-
-    def show_split
-        render :show_split
-    end
-
-    def show_card
-        render :show_card
-    end
-
-    def show_gallery
-        render :show_gallery
-    end
-
     private
     def product_params
         # Nested attributes include :id, because they are used only within product#edit/update
@@ -183,11 +157,6 @@ class ProductsController < ApplicationController
 
     def set_game
         @game = Game.find_by!(name: params[:game]) if params[:game].present?
-    end
-
-    def set_product_for_designs
-        @product = Product.includes(:variants, product_images: :image_attachment).find(params[:id])
-        redirect_to products_path unless @product.visibility == "live"
     end
 
 end

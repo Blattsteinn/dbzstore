@@ -1,14 +1,6 @@
 class DiscountsController < ApplicationController
   before_action :authenticate_admin!, except: [:check_discount]
 
-  def index
-    @discounts = Discount.all
-  end
-
-  def show
-    @discount = Discount.find(params[:id])
-  end
-
   def new
     # Prefilled with the default lifetime so the form shows the real expiry date.
     @discount = Discount.new(expires_at: Discount::DEFAULT_LIFETIME.from_now.change(sec: 0))

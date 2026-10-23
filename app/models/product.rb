@@ -53,10 +53,6 @@ class Product < ApplicationRecord
       product_images.first&.hero
     end
 
-    def epic?
-      tier == "epic"
-    end
-
     def serial?
       deliverables == "serial"
     end
