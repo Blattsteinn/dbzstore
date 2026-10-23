@@ -31,7 +31,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert @order.reload.paid?
-    # The code's use was taken at checkout (OrdersController#set_discount), not here.
+    # The code's use was taken at checkout (Discount.redeem_code), not here.
     assert_equal 2, @discount.reload.remaining
 
     # The thank-you code is locked to the purchased game and expires in 3 months.
