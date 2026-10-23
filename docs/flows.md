@@ -39,7 +39,7 @@ sequenceDiagram
     F-->>O: POST /orders (email, variant_id, quantity, code, contact_me_by_fax_only="")
     O->>O: honeypot_check → params[contact_me_by_fax_only] present? → head :ok (STOP)
     O->>O: validate email regex + variant_id + quantity
-    O->>O: set_discount(code, game_name) → takes one use (discount.redeem!) → [discount_id, percentage] (nil/0 if not found, exhausted, expired, or wrong game)
+    O->>O: Discount.redeem_code(code, game_name) → takes one use (discount.redeem!) → discount (nil if not found, exhausted, expired, or wrong game)
     O->>O: Order.create!(status=pending) + OrderItem(price = variant.price × (100−pct)/100, rounded)
     O->>S: Stripe::Checkout::Session.create(mode=payment, eur, line_items, success_url=instructions_url, cancel_url=.../orders/:public_id/cancel)
     O->>O: order.update!(stripe_session_id)
@@ -58,7 +58,7 @@ Key implementation details (`OrdersController#create`):
 
 1. **Honeypot** — `before_action :honeypot_check` fires first. If the hidden `contact_me_by_fax_only` field is filled (bot), respond `head :ok` and do nothing.
 2. **Validation** — email must match `URI::MailTo::EMAIL_REGEXP`, `variant_id` + `quantity` present. `quantity` must be exactly `1` (by design).
-3. **Discount** — `set_discount(code, game_name)` looks up `Discount.find_by(code:)` and returns `[discount.id, percentage]`, or `[nil, 0]` when the code is not found, **no longer available** (`remaining.positive?` and not expired), or **locked to a different game** (`valid_for_game?`). It does **not** decrement anything (redemption is deferred to the webhook).
+3. **Discount** — `Discount.redeem_code(code, game_name)` looks up `Discount.find_by(code:)`, checks `valid_for_game?` and takes one use with `redeem!`; it returns the discount, or `nil` when the code is not found, **no longer available** (expired or no uses left), or **locked to a different game**. The order stores `discount_percentage` (0 without a code).
 4. **Price** — `OrderItem.price = (variant.price × (100 − percentage) / 100.0).round` (integer cents).
 5. **Stripe** — session `mode: "payment"`, currency `eur`, `customer_email`, `client_reference_id: order.id`, `success_url: instructions_url`, `cancel_url: cancel_stripe_checkout_order_url(public_id: order.public_id)`.
 6. **Failure** — `rescue Stripe::StripeError` destroys the just-created order and redirects back to the game's products page with the error message.
@@ -95,20 +95,20 @@ Stripe also sends `checkout.session.expired` — the webhook destroys pending or
 
 ## Stripe webhook
 
-`POST /stripe/webhooks` → `StripeWebhooksController#create` (CSRF skipped, no auth, `require "stripe"`).
+`POST /stripe/webhooks` → `StripeWebhooksController#create` (CSRF skipped, no auth). `create` only verifies and dispatches; the steps live in private handlers and `Order#fulfill!`.
 
-1. Read raw body + `HTTP_STRIPE_SIGNATURE` header.
+1. `verified_event`: read raw body + `HTTP_STRIPE_SIGNATURE` header.
 2. `Stripe::Webhook.construct_event(payload, sig, ENV["STRIPE_WEBHOOK_SECRET"])` — returns `400` on `JSON::ParserError` or `Stripe::SignatureVerificationError`.
 3. Dispatch on `event.type`:
-   - **`checkout.session.completed`**
-     - Find order by `stripe_session_id`; return unless found. Everything below runs inside `order.with_lock` and **only if the order is still `pending`**, so duplicate or concurrent deliveries — and late events for orders already `processing`/`delivered`/`refunded`/`cancelled` — change nothing (no stock, status, code, or email).
+   - **`checkout.session.completed`** (`checkout_completed`)
+     - Find order by `stripe_session_id`; none → `report_unmatched_payment` emails the owner. Then **`order.fulfill!`** — everything below up to the thank-you code runs inside its `with_lock` and **only if the order is still `pending`**, so duplicate or concurrent deliveries — and late events for orders already `processing`/`delivered`/`refunded`/`cancelled` — change nothing (no stock, status, code, or email).
      - For each order item: **static** product → `item.variant.decrement!(:stock, item.quantity)` (only while stock suffices). **Serial** product → `item.variant.claim_serial!(item)`: row-locks the oldest `available` serial, sets `available: false` + `order_item_id`, and sets stock to the remaining available count. No code left → `nil` (logged). A claimed serial with the code **`NOCODE`** (`Serial::NO_CODE_TEST`) is also treated as `nil` — a test code for the no-code path.
      - `order.update!(status: "paid")`.
      - Create the one-time thank-you `Discount` (`amount: 1, remaining: 1, percentage: 20`) **locked to the purchased game** (`game_name`) with `expires_at` defaulting to 3 months out.
-     - Send the customer email — `PurchaseSuccessMailerStatic.successful_purchase(order, discount)`, or for serial products `PurchaseSuccessMailerSerial.successful_purchase(order, discount, serial)` (with `serial` nil it says the code follows manually, and `ToSelfMailer.missing_serial(order)` alerts the owner) — plus `ToSelfMailer.mail_self(order)` (owner). All `deliver_later` (retried by `mailer_retries.rb`).
-   - **`checkout.session.expired`**
+     - `send_purchase_emails`: the customer email — `PurchaseSuccessMailerStatic.successful_purchase(order, discount)`, or for serial products `PurchaseSuccessMailerSerial.successful_purchase(order, discount, serial)` (with `serial` nil it says the code follows manually, and `ToSelfMailer.missing_serial(order)` alerts the owner) — plus `ToSelfMailer.mail_self(order)` (owner). All `deliver_later` (retried by `mailer_retries.rb`).
+   - **`checkout.session.expired`** (`checkout_expired`)
      - Find order by `stripe_session_id`; if found and still `pending`, destroy it (`Order#after_destroy` gives its discount use back).
-4. Respond `200 "OK"` (a duplicate `completed` event or an unknown session gets an empty `204`).
+4. Respond `200 "OK"` for every verified event (duplicates and unknown sessions included).
 
 > Only `completed` and `expired` are handled. Other event types are acknowledged and ignored.
 
@@ -125,7 +125,7 @@ flowchart LR
 ```
 
 - `DiscountsController#check_discount` (`GET /discounts/check_discount?code=&game=`) — public, returns `{valid: true, percentage: n}` if the code exists, is `available?` (`remaining.positive?` **and** not expired), **and** is `valid_for_game?(game)`, else `{valid: false}`. The Stimulus controller sends the current product's `game` (from `data-discount-game`). Rate-limited to 50/hour/IP (see `security.md`).
-- `OrdersController#set_discount(code, game_name)` **re-checks** `valid_for_game?` and then takes the use with `redeem!` at order time — an exhausted, expired, or wrong-game code is treated as no discount (`[nil, 0]`) even if submitted directly to `POST /orders`, so the UI check can't be bypassed by crafting the request.
+- `Discount.redeem_code(code, game_name)` (called from `OrdersController#create`) **re-checks** `valid_for_game?` and then takes the use with `redeem!` at order time — an exhausted, expired, or wrong-game code is treated as no discount (`nil`) even if submitted directly to `POST /orders`, so the UI check can't be bypassed by crafting the request.
 - A use is **taken when the checkout starts** (since 2026-10-16), so one single-use code can't discount several checkouts opened at once. `redeem!` is a single `UPDATE … WHERE remaining > 0` (race-safe) and refuses expired codes.
 - The use is **given back** (`release!`, capped at `amount`) when the still-pending order is destroyed: cancel link, `checkout.session.expired`, a Stripe error at checkout, or an admin delete. An abandoned checkout holds its use until Stripe expires the session — 30 min, set via `expires_at` at checkout. `PurgeAbandonedOrdersJob` destroys anything still `pending` after 25 h in case the expiry webhook never arrived.
 

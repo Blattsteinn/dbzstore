@@ -1,29 +1,24 @@
 class Discount < ApplicationRecord
-    validates :code, presence: true, uniqueness: true
-
-    validates :amount, presence: true, numericality: {
-        only_integer: true,
-        greater_than_or_equal_to: 0}
-
-    validates :remaining, presence: true, numericality: {
-        only_integer: true,
-        greater_than_or_equal_to: 0}
-
-    # Capped at MAX_PERCENTAGE: 100 % would be a free item and > 100 a negative
-    # Stripe unit_amount (checkout error).
-    MAX_PERCENTAGE = 90
-    validates :percentage, numericality: {
-        only_integer: true,
-        greater_than_or_equal_to: 0,
-        less_than_or_equal_to: MAX_PERCENTAGE }
+  MAX_PERCENTAGE = 90
+  DEFAULT_LIFETIME = 3.months
 
   before_validation :default_expires_at, on: :create
 
-  # Discounts last three months (a purchase-generated code expires three
-  # months after the purchase that created it).
-  DEFAULT_LIFETIME = 3.months
+  validates :code, presence: true, uniqueness: true
+  validates :amount, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :remaining, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :percentage, numericality: { only_integer: true, greater_than_or_equal_to: 0,
+                                         less_than_or_equal_to: MAX_PERCENTAGE }
 
-  # Usable while it still has redemptions left and has not passed its end date.
+  # --- Checkout ---
+
+  def self.redeem_code(code, game)
+    discount = find_by(code: code)
+    discount if discount&.valid_for_game?(game) && discount.redeem!
+  end
+
+  # --- State (read-only) ---
+
   def available?
     remaining.positive? && !expired?
   end
@@ -32,14 +27,15 @@ class Discount < ApplicationRecord
     expires_at.present? && expires_at <= Time.current
   end
 
-  # A discount is locked to the game it was issued for. A blank game_name means
-  # the code is not restricted (legacy/admin codes that predate game locking).
+  # Locked to the game it was issued for. A blank game_name means
+  # the code is not restricted (legacy issue that predate game locking).
   def valid_for_game?(game)
     game_name.blank? || game_name == game.to_s
   end
 
-  # Takes one use atomically, so two checkouts racing for the last use can't
-  # both get it. Called when the order is created (the use is held while the
+  # --- Redemption (writes) ---
+
+  # Called when the order is created (the use is held while the
   # customer is on Stripe); #release! gives it back if that checkout is
   # cancelled or expires.
   def redeem!
