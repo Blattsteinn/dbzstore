@@ -109,7 +109,6 @@ class ProductsController < ApplicationController
         @product = Product.create!(@original_p.attributes.except("id","created_at","updated_at"))
         @product.update!(title: @product.title + " Copy", tag_ids: @original_p.product_tags.map(&:tag_id))
 
-        # Serial codes are unique, so they aren't copied; a serial copy starts with no stock.
         @original_v.each do |variant|
             attributes = variant.attributes.except("id", "created_at","updated_at")
             attributes["stock"] = 0 if @product.serial?

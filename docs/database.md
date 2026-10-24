@@ -105,9 +105,9 @@ erDiagram
 ### `ahoy_visits` / `ahoy_events`
 - Standard Ahoy schema. `Ahoy::Visit` geocodes IP on create (skips blank/`127.0.0.1`/`::1`) and writes country/city/region/lat/long.
 
-## Tables with no app code (legacy)
+## Dropped legacy tables
 
-`cart_items` and `wish_lists` exist in the schema but have **no models, controllers, or views** anywhere in `app/`. The README mentions cart/wishlist features, but they are not implemented. Treat them as dead schema — don't assume any cart/wishlist behavior exists. (The only trace is a commented-out line in `product_view_controller.js`.)
+`cart_items` and `wish_lists` were dropped on 2026-10-24 (`DropCartItemsAndWishLists`): they never had models, controllers or views. They were never implemented.
 
 ## Multi-DB (production)
 

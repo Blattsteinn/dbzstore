@@ -58,7 +58,6 @@ The app has two very different "faces" served by one Rails app:
 
 - `app/javascript/controllers/index.js` eager-loads every `*_controller.js` (Stimulus).
 - Notable wiring: `data-controller="checkout-form"` (buy button → loading overlay), `data-controller="discount"` (discount code AJAX + price re-render), `data-controller="product-view"` (carousel/lightbox + variant picker), `data-controller="language-switcher"` (localized descriptions), `data-controller="insert-variant"/"insert-image"` (admin form rows).
-- **Legacy/unused**: `price_controller.js` (cart totals — no cart UI), `hello_controller.js` (scaffold), commented-out cart/wishlist targets in `product_view_controller.js`.
 
 ## Deployment shape
 

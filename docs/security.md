@@ -4,7 +4,7 @@ The app's security model: authentication, authorization, spam protection, rate l
 
 ## Authentication (Devise)
 
-- **Customers**: the storefront is **userless by design** — there is no global `authenticate_user!` (it's commented out in `ApplicationController`). Anyone can browse and buy.
+- **Customers**: the storefront is **userless by design** — there is no global `authenticate_user!`. Anyone can browse and buy.
 - **Users** exist only for admin access. `User` uses Devise modules `database_authenticatable`, `recoverable`, `rememberable`, `validatable`. No confirmable/lockable/trackable.
 - **Admin** is a plain boolean column `users.admin` (default `false`). There is **no UI or rake task to grant admin** — it's set directly in the DB.
 

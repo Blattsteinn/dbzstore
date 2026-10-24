@@ -6,8 +6,6 @@ class Order < ApplicationRecord
     validates :status, inclusion: { in: %w[pending paid processing delivered cancelled refunded] }
     validates :email, presence: true
 
-    # after_create_commit { PurchaseSuccess.successful_purchase(self).deliver_later }
-
     belongs_to :user, optional: true
     has_many :order_items, dependent: :destroy
     has_many :feedbacks, dependent: :destroy
