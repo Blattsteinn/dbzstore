@@ -251,6 +251,54 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "epic", @product.reload.tier
   end
 
+  test "a hidden product is a 404 and records no view" do
+    @product.update!(visibility: "hidden")
+
+    assert_no_difference "Ahoy::Event.count" do
+      get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+    end
+
+    assert_response :not_found
+  end
+
+  test "a product under another game's URL is a 404" do
+    Game.find_or_create_by!(name: "legends") { |game| game.official_name = "DB Legends" }
+
+    get game_product_url("legends", @product)
+
+    assert_response :not_found
+  end
+
+  test "there is no game-less storefront route" do
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path("/products")
+    end
+  end
+
+  test "admin can duplicate a product into the editor" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+    @product.variants.create!(title: "V", price: 500, stock: 2)
+
+    assert_difference "Product.count", 1 do
+      post duplicate_product_url(@product)
+    end
+
+    copy = Product.order(:id).last
+    assert_redirected_to edit_product_path(copy)
+    assert_equal "Test Product Copy", copy.title
+    assert_equal 1, copy.variants.count
+  end
+
+  test "update_priorities saves the new order and returns to the game's list" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    patch update_priorities_products_url, params: { game_name: "dokkan", priorities: { @product.id => 7 } }
+
+    assert_redirected_to dashboard_products_path(game_name: "dokkan")
+    assert_equal "Product order updated.", flash[:notice]
+    assert_equal 7, @product.reload.priority
+  end
+
   test "admin dashboard ships dashboard.css" do
     admin = User.create!(email: "admin@example.com", password: "password", admin: true)
     sign_in admin

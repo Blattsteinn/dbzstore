@@ -104,7 +104,7 @@ class OrdersController < ApplicationController
     def load_checkout
         valid = params[:email].to_s.match?(URI::MailTo::EMAIL_REGEXP) &&
             params[:variant_id].present? && params[:quantity].present?
-        return redirect_to(products_path, alert: "Wrong inputs") unless valid
+        return redirect_to(root_path, alert: "Wrong inputs") unless valid
 
         @variant = Variant.includes(:product).find_by(id: params[:variant_id].to_i)
         return redirect_to(root_path, alert: "Invalid product") unless @variant

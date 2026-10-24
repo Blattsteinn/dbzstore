@@ -12,10 +12,10 @@ Rails.application.routes.draw do
   # The games page is the home page; old /games links get a permanent redirect.
   get "games", to: redirect("/", status: 301)
   resources :games, only: [:new, :create, :edit, :update, :destroy]
-  resources :products do
+  # Storefront index/show are the :game routes above.
+  resources :products, except: [:index, :show] do
     member do
-      patch :product_visibility
-      post :duplicate_product
+      post :duplicate
     end
     collection do
       patch :update_priorities

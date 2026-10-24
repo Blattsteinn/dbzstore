@@ -195,10 +195,10 @@
                 <td class="is-action">
                   <%= ar_row_menu do %>
                     <%= link_to edit_product_path(product), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
-                    <%= button_to duplicate_product_product_path(product), method: :post, class: "ar-menu__item", form_class: "ar-inline-form" do %>
+                    <%= button_to duplicate_product_path(product), method: :post, class: "ar-menu__item", form_class: "ar-inline-form" do %>
                       <%= ar_icon("copy") %>Duplicate
                     <% end %>
-                    <% if product.visibility == "live" %>
+                    <% if product.live? %>
                       <%= link_to game_product_path(product.game_name, product), class: "ar-menu__item", target: "_blank", rel: "noopener" do %>
                         <%= ar_icon("external") %>View in store
                       <% end %>
