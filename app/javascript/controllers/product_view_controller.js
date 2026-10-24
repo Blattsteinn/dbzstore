@@ -3,9 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [ "variantMax", "entireDiv",
     "stripeQuantity", "stripeVariantId", 
-    // "addToCartQuantity", "addToCartVariantId",
     "price",
-    // "addToWishListQuantity","addToWishListVariantId"
     "image", "dot", "imageCounter"
   ]
 
