@@ -1,36 +1,35 @@
 class ProductsController < ApplicationController
     before_action :authenticate_admin!, except: [:index, :show]
     before_action :set_game, only: [:index, :show]
+    before_action :set_product, only: [:update, :duplicate, :destroy]
+    
+    # --- Public ---
 
     def index
-        @all_products = Product.visible.includes(:variants, :tags, product_images: { image_attachment: :blob })
-            .where(game_name: params[:game])
-            .order(priority: :asc)
+        @all_products = Product.visible.for_game(@game.name).by_priority
+            .includes(:variants, :tags, product_images: { image_attachment: :blob })
             .to_a
 
-        # Tier filter chips (All / Epic / Rare / Common); unknown values show all.
         @tier = params[:tier].presence_in(Product::TIERS)
         @tier_counts = @all_products.map(&:tier).tally
         @products = @tier ? @all_products.select { |product| product.tier == @tier } : @all_products
 
-        ahoy.track "Viewed products", game: @game&.name
+        ahoy.track "Viewed products", game: @game.name
     end
 
     def show
-        @product = Product.includes(:variants, :tags,
-                localized_descriptions: :language,
-                product_images: { image_attachment: :blob })
+        # Hidden products and products of another game are a 404.
+        @product = Product.visible.for_game(@game.name)
+            .includes(:variants, :tags, localized_descriptions: :language, product_images: { image_attachment: :blob })
             .find(params[:id])
-
-        unless @product.visibility == "live"
-            redirect_to products_path
-        end
 
         @images = @product.product_images.to_a
         @descriptions = @product.localized_descriptions
 
         ahoy.track "Viewed product", product: @product.id, title: @product.title, game: @product.game_name
     end
+
+    # --- Admin ---
 
     def new
         @product = Product.new
@@ -50,48 +49,24 @@ class ProductsController < ApplicationController
 
     def edit
         @product = Product.includes(:product_tags, variants: :serials, product_images: :image_attachment).find(params[:id])
-        @languages = Language.all
-        @sold_count = sold_count(@product)
+        load_editor_data
     end
 
     def update
-        @product = Product.find(params[:id])
-        @languages = Language.all
-        @product.assign_attributes(product_params)
-
-
-        if @product.save
+        if @product.update(product_params)
             flash[:successful_edit] = "Saved successfully."
             redirect_to dashboard_products_path
         else
             flash.now[:fail_edit] = "Failed to save: #{@product.errors.full_messages.to_sentence}."
-            @sold_count = sold_count(@product)
+            load_editor_data
             render :edit, status: :unprocessable_entity
         end
     end
 
-    def product_visibility
-        @product = Product.find(params[:id])
-        new_visibility = @product.visibility == "live" ? "hidden" : "live"
-        @product.update!(visibility: new_visibility)
-        redirect_to dashboard_products_path
-    end
-
     def update_priorities
-        flash[:notice] = "Product order updated."
-        updated = 0
+        updated = Product.reorder!(params.fetch(:priorities, {}).to_unsafe_h)
+        flash[:notice] = updated.zero? ? "No order changes to save." : "Product order updated."
 
-        params.fetch(:priorities, {}).each do |product_id, priority|
-            next if priority.blank?
-
-            product = Product.find_by(id: product_id)
-            next if product.nil? || priority.to_i == product.priority
-
-            product.update(priority: priority)
-            updated += 1
-        end
-
-        flash[:notice] = "No order changes to save." if updated.zero?
         # Reorder mode posts the game it was showing; go back to the normal list for it.
         if params.key?(:game_name)
             redirect_to dashboard_products_path(game_name: params[:game_name].to_s)
@@ -100,34 +75,11 @@ class ProductsController < ApplicationController
         end
     end
 
-
-    def duplicate_product
-        @original_p = Product.includes(:variants, :localized_descriptions, :product_tags).find(params[:id])
-        @original_v = @original_p.variants
-        @original_d = @original_p.localized_descriptions
-
-        @product = Product.create!(@original_p.attributes.except("id","created_at","updated_at"))
-        @product.update!(title: @product.title + " Copy", tag_ids: @original_p.product_tags.map(&:tag_id))
-
-        @original_v.each do |variant|
-            attributes = variant.attributes.except("id", "created_at","updated_at")
-            attributes["stock"] = 0 if @product.serial?
-            v = Variant.create!(attributes)
-            v.update!(product_id: @product.id)
-        end
-
-        @original_d.each do |description|
-            d = LocalizedDescription.create!(
-                description: description.description, 
-                language_id: description.language_id,
-                product_id: @product.id)
-        end
-
-        redirect_to edit_product_path(@product)
+    def duplicate
+        redirect_to edit_product_path(@product.duplicate!)
     end
 
     def destroy
-        @product = Product.find(params[:id])
         title = @product.title
         @product.destroy!
         flash[:notice] = "\"#{title}\" deleted — existing orders preserved."
@@ -147,15 +99,17 @@ class ProductsController < ApplicationController
         ])
     end
 
-    # Units sold of this product across completed orders (editor side column).
-    def sold_count(product)
-        OrderItem.joins(:order)
-            .where(product_id: product.id, orders: { status: Order::PURCHASED_STATUSES })
-            .sum(:quantity)
-    end
-
     def set_game
-        @game = Game.find_by!(name: params[:game]) if params[:game].present?
+        @game = Game.find_by!(name: params[:game])
     end
 
+    def set_product
+        @product = Product.find(params[:id])
+    end
+
+    # Editor side data: description languages and units sold.
+    def load_editor_data
+        @languages = Language.all
+        @sold_count = @product.units_sold
+    end
 end
