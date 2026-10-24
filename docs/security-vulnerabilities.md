@@ -12,7 +12,7 @@ For the security model itself (auth, rate limits, honeypot, webhook verification
 | 4 | **Medium** | Single-use discount codes can be used on many simultaneous checkouts | ✅ Fixed 2026-10-16 |
 | 5 | **Medium** | CSP allows scripts from *any* HTTPS host; nonce is the session id | ✅ Fixed 2026-10-16 |
 | 6 | **Medium** | Rate limits depend on the client IP being correct behind Railway/Thruster | ✅ Confirmed + fixed 2026-10-16 |
-| 7 | **Low–Med** | Fake reviews: feedback accepted for unpaid (pending) orders | ✅ Fixed 2026-10-16 |
+| 7 | **Low–Med** | Fake reviews: feedback accepted for unpaid (pending) orders | ✅ Fixed 2026-10-16; feature removed 2026-10-24 |
 | 8 | Accepted | Discount code guessing (50/hr/IP; human-readable admin codes) | Won't fix — not an issue (owner decision) |
 | 9 | Low | Pending-order spam / DB bloat | ✅ Fixed 2026-10-16 |
 | 10 | Low | Raw Stripe error messages shown to customers | ✅ Fixed 2026-10-16 |
@@ -179,7 +179,7 @@ The shop sells in EUR to EU customers and stores order emails, Ahoy visits with 
 - **Visit IPs:** kept in full for 30 days (abuse/fraud investigation, shown in the dashboard visit log). `PrunePersonalDataJob` (daily at 4am) then masks them (`Ahoy.mask_ip`: IPv4 /24, IPv6 /48) and clears city/region/latitude/longitude. Country, browser, device, OS and referrer are kept, so the analytics dashboard still works. The window is `PrunePersonalDataJob::IP_RETENTION`.
 - **Abandoned checkouts:** deleted within ~30 min by Stripe's expiry webhook, or after 25 h by `PurgeAbandonedOrdersJob` (#9).
 - **Paid orders (customer emails):** kept. They're needed for delivery, support, refunds/chargebacks and EU accounting/tax record-keeping. Not auto-deleted.
-- **Feedback / support messages:** kept (owner decision; support messages hold an email, so consider deleting closed ones after a year).
+- **Feedback / support messages:** no longer stored — both features and their tables were removed 2026-10-24.
 - **Rails/Railway logs** include request IPs; their retention is Railway's log retention for your plan.
 - The privacy page's *Data Retention* section now states these periods.
 

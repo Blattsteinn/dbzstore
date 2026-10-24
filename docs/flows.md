@@ -129,13 +129,6 @@ flowchart LR
 - A use is **taken when the checkout starts** (since 2026-10-16), so one single-use code can't discount several checkouts opened at once. `redeem!` is a single `UPDATE … WHERE remaining > 0` (race-safe) and refuses expired codes.
 - The use is **given back** (`release!`, capped at `amount`) when the still-pending order is destroyed: cancel link, `checkout.session.expired`, a Stripe error at checkout, or an admin delete. An abandoned checkout holds its use until Stripe expires the session — 30 min, set via `expires_at` at checkout. `PurgeAbandonedOrdersJob` destroys anything still `pending` after 25 h in case the expiry webhook never arrived.
 
-## Feedback & support
-
-Both are keyed to orders by the order's **`public_id`** (not the numeric id), which is the only id a customer sees:
-
-- **Feedback**: public `index` (paginated, 10/page), public `new`/`create` (finds `Order.find_by(public_id: params[:feedback][:public_id])`; only `rating` + `feedback` are permitted). One feedback per order (DB-unique on `order_id`). Admin can edit/delete.
-- **Support message**: public `new`/`create` (order looked up by `params[:support_message][:public_id]`), admin `index/show/update(status)/destroy`. `destroy` renders nothing (no redirect).
-
 ## Admin status updates
 
 `OrdersController#update` (admin only): `order.update!(params.expect(order: [:status]))` → redirects to `dashboard_order_path(order)`. This is how orders move `paid → processing → delivered`.

@@ -87,9 +87,7 @@ module DashboardHelper
       (SELECT COUNT(*) FROM products) AS products,
       (SELECT COUNT(*) FROM games) AS games,
       (SELECT COUNT(*) FROM discounts) AS discounts,
-      (SELECT COUNT(*) FROM faqs) AS faqs,
-      (SELECT COUNT(*) FROM feedbacks) AS feedbacks,
-      (SELECT COUNT(*) FROM support_messages WHERE status = 'open') AS open_support
+      (SELECT COUNT(*) FROM faqs) AS faqs
   SQL
 
   # Sidebar counts: one query per request (memoized), so every admin page pays once.
@@ -108,15 +106,12 @@ module DashboardHelper
       when "games_index" then :games
       when "discount_index" then :discounts
       when "faq_index" then :faqs
-      when "feedback_index", "feedback_show" then :feedbacks
       else :analytics
       end
     when "products" then :products
     when "games" then :games
     when "discounts" then :discounts
     when "faqs" then :faqs
-    when "feedbacks" then :feedbacks
-    when "support_messages" then :support
     when "orders" then :orders
     end
   end

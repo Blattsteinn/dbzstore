@@ -38,9 +38,6 @@ Rails.application.routes.draw do
   get "dashboard/orders",       to: "dashboard#orders_index",    as: "dashboard_orders"
   get "dashboard/orders/:id",   to: "dashboard#order_show",      as: "dashboard_order"
 
-  get "dashboard/feedback_index" ,to: "dashboard#feedback_index", as: "dashboard_feedbacks"
-  get "dashboard/feedback_show/:id", to: "dashboard#feedback_show", as: "dashboard_feedback_show"
-
   get "dashboard/faq_index", to: "dashboard#faq_index", as: "dashboard_faqs"
   get "dashboard/games", to: "dashboard#games_index", as: "dashboard_games"
 
@@ -59,9 +56,6 @@ Rails.application.routes.draw do
   get "tos", to: "legal#terms", as: "tos"
   get "privacy", to: "legal#privacy", as: "privacy"
 
-  resources :feedbacks, only:  [:index, :new, :create, :destroy, :edit, :update]
-
-  resources :support_messages, only: [:index, :show, :new, :create, :destroy, :update]
   resources :tags, only: [:create, :destroy]
   resources :faqs, only: [:index, :new, :create, :destroy, :update, :edit]
   resources :discounts, only: [:new, :create, :destroy, :update, :edit]

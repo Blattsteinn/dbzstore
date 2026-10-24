@@ -12,12 +12,9 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     @variant = Variant.create!(product: @product, title: "Basic", price: 1000, stock: 5)
     @order = Order.create!(email: "buyer@example.com", status: "paid", discord: "discordname")
     @order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
-    @feedback = Feedback.create!(order: @order, rating: 5, feedback: "Amazing service, very fast!")
     @faq = Faq.create!(question: "Question?", answer: "Answer.")
     @discount = Discount.create!(code: "DASH10", amount: 10, percentage: 10, remaining: 5)
     @visit = Ahoy::Visit.create!(started_at: 1.hour.ago, visitor_token: "visitor-1", ip: "1.2.3.4")
-    SupportMessage.create!(title: "Help", email: "buyer@example.com",
-                           message: "I need help with my order please.", order: @order)
   end
 
   # ---------------------------------------------------------------
@@ -49,8 +46,6 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       dashboard_products_url,
       dashboard_orders_url,
       dashboard_order_url(@order),
-      dashboard_feedbacks_url,
-      dashboard_feedback_show_url(@feedback),
       dashboard_faqs_url,
       dashboard_analytics_url,
       dashboard_visitors_url,
@@ -166,30 +161,6 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_match /Dash Product/, response.body
     assert_match /buyer@example\.com/, response.body
-  end
-
-  # ---------------------------------------------------------------
-  # GET /dashboard/feedback_index (feedback_index)
-  # ---------------------------------------------------------------
-
-  test "admin can view dashboard feedback" do
-    sign_in @admin
-    get dashboard_feedbacks_url
-
-    assert_response :ok
-    assert_match /Amazing service, very fast!/, response.body
-  end
-
-  # ---------------------------------------------------------------
-  # GET /dashboard/feedback_show/:id (feedback_show)
-  # ---------------------------------------------------------------
-
-  test "admin can view a single feedback" do
-    sign_in @admin
-    get dashboard_feedback_show_url(@feedback)
-
-    assert_response :ok
-    assert_match /Amazing service, very fast!/, response.body
   end
 
   # ---------------------------------------------------------------

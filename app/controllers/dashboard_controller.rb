@@ -90,16 +90,6 @@ class DashboardController < ApplicationController
         render "dashboard/order/order_show"
     end
 
-    def feedback_index
-        @pagy, @feedbacks = pagy(:offset, Feedback.order(created_at: :desc), limit: 25)
-        render "dashboard/feedback/feedback_index"
-    end
-
-    def feedback_show
-        @feedback = Feedback.includes(:order).find(params[:id])
-        render "dashboard/feedback/feedback_show"
-    end
-
     def games_index
         @games = Game.with_attached_image.order(:created_at)
         @product_counts = Product.group(:game_name).count

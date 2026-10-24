@@ -14,7 +14,7 @@ If you're not an admin you'll be bounced back to the storefront with *"You must 
 
 ## Dashboard overview
 
-The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, Analytics), **Catalog** (Products, Games, Discounts) and **Content** (FAQ, Feedback, Support). The Orders item shows how many orders are pending; Support shows open messages. *View store* at the bottom goes back to the storefront.
+The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, Analytics), **Catalog** (Products, Games, Discounts) and **Content** (FAQ). The Orders item shows how many orders are pending. *View store* at the bottom goes back to the storefront.
 
 `/dashboard` reports the **last 7 days** by default; switch to 30 days or 12 months in the top right:
 - **Revenue** — sum of paid order items placed in the period, with the change vs the previous period and a small trend line
@@ -69,14 +69,6 @@ The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, 
 ## FAQs
 
 **Dashboard → FAQs** (`/dashboard/faq_index`). Add/edit/remove question-answer pairs; shown publicly on the FAQ page.
-
-## Feedback
-
-**Dashboard → Feedback** (`/dashboard/feedback_index`). Public visitors can leave one rating (1–5) + comment per order using the order's code (the 20-char `public_id` they received). Review these, and edit/delete as needed (e.g. spam).
-
-## Support messages
-
-**Dashboard → visitors/support** — support messages submitted via the contact form are keyed to an order. Open them, reply (status update), and close them out. There's an open-messages counter in the sidebar.
 
 ## Analytics
 

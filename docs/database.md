@@ -19,8 +19,6 @@ erDiagram
     PRODUCTS ||--o{ ORDER_ITEMS : "nullify"
     VARIANTS ||--o{ ORDER_ITEMS : "nullify"
     ORDERS ||--o{ ORDER_ITEMS : "destroy"
-    ORDERS ||--o{ FEEDBACKS : ""
-    ORDERS ||--o{ SUPPORT_MESSAGES : ""
     DISCOUNTS ||--o{ ORDERS : "optional"
     USERS ||--o{ ORDERS : "optional, nullify"
 
@@ -54,8 +52,6 @@ erDiagram
     DISCOUNTS { integer remaining }
     DISCOUNTS { string game_name "locks code to one game" }
     DISCOUNTS { datetime expires_at "default +3 months" }
-    FEEDBACKS { integer rating "1..5" }
-    SUPPORT_MESSAGES { string status "open default" }
     USERS { boolean admin "default false" }
     LOCALIZED_DESCRIPTIONS { text description }
 ```
@@ -66,7 +62,7 @@ erDiagram
 
 ### `orders`
 - `status` default `"pending"`; allowed values validated in `Order`: `pending, paid, processing, delivered, cancelled, refunded`.
-- `public_id` — generated in `before_validation` via `SecureRandom.alphanumeric(20).upcase`; unique; used in customer-facing URLs (cancel link, feedback form). The `id` is the internal Stripe `client_reference_id`.
+- `public_id` — generated in `before_validation` via `SecureRandom.alphanumeric(20).upcase`; unique; used in customer-facing URLs (cancel link, admin search). The `id` is the internal Stripe `client_reference_id`.
 - `stripe_session_id` — unique; the webhook matches on it.
 - `discount_id` + `discount_percentage` — snapshot of the discount applied at checkout.
 - `user_id` — optional; storefront is userless so usually `NULL`.
@@ -126,6 +122,6 @@ Indexes worth knowing:
 - `discounts.code` (unique)
 - `products.game_name`, `products.visibility`, `products.priority`
 - `localized_descriptions` unique on `(product_id, language_id)`
-- `feedbacks.order_id`, `support_messages.order_id`, `ahoy_*` standard indexes
+- `ahoy_*` standard indexes
 
 Run migrations with `bin/rails db:migrate`. Schema is regenerated to `db/schema.rb` automatically; commit it.

@@ -24,9 +24,6 @@
   <div class="ar-side__group">
     <div class="ar-side__label">Content</div>
     <%= admin_nav_link "FAQ", dashboard_faqs_path, icon: "faq", current: admin_section == :faqs, count: counts[:faqs] %>
-    <%= admin_nav_link "Feedback", dashboard_feedbacks_path, icon: "inbox", current: admin_section == :feedbacks, count: counts[:feedbacks] %>
-    <%= admin_nav_link "Support", support_messages_path, icon: "users", current: admin_section == :support,
-                       count: counts[:open_support], attention: true, count_label: "open" %>
   </div>
 
   <div class="ar-side__foot">

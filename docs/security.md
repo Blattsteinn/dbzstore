@@ -23,12 +23,10 @@ Applied via `before_action` to:
 - `DiscountsController` — all except `check_discount`
 - `FaqsController` — all except `index`
 - `OrdersController` — `update`/`destroy` only (`create` is public checkout)
-- `FeedbacksController` — `edit`/`update`/`destroy` only
-- `SupportMessagesController` — `index`/`show`/`destroy`/`update` only
 
 ## Spam protection (honeypot)
 
-`ApplicationController#honeypot_check` is a `before_action` on **`OrdersController#create`**, **`FeedbacksController#create`**, and **`SupportMessagesController#create`**:
+`ApplicationController#honeypot_check` is a `before_action` on **`OrdersController#create`** (the only public form that writes):
 
 ```ruby
 if params[:contact_me_by_fax_only].present?
@@ -48,8 +46,6 @@ The hidden field `contact_me_by_fax_only` is rendered off-screen in the purchase
 |---|---|---|---|
 | `orders/ip` | 10 | 1 hour | `POST /orders` per IP |
 | `orders/email` | 10 | 1 hour | `POST /orders` per email (downcased) — *"10 bcz stripe can be glitchy"* |
-| `feedbacks/ip` | 5 | 1 hour | `POST /feedbacks` per IP |
-| `support_messages/ip` | 3 | 1 hour | `POST /support_messages` per IP |
 | `discount/check_discount` | 50 | 1 hour | `GET /discounts/check_discount` per IP — anti code-enumeration (AJAX). Docs used to say 2; the code says 50 |
 | `logins/email` | 5 | 15 min | `POST /users/sign_in` per `user[email]` (downcased + stripped, matching Devise) — brute force on one account |
 | `logins/ip` | 10 | 15 min | `POST /users/sign_in` per IP — credential stuffing across many emails |
