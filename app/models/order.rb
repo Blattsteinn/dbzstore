@@ -8,8 +8,6 @@ class Order < ApplicationRecord
 
     belongs_to :user, optional: true
     has_many :order_items, dependent: :destroy
-    has_many :feedbacks, dependent: :destroy
-    has_many :support_messages, dependent: :destroy
 
     belongs_to :discount, optional: true
 

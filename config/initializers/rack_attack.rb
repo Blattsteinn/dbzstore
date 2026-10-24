@@ -16,16 +16,6 @@ class Rack::Attack
     end
   end
 
-    # Throttle feedback creation: 5 per IP per hour
-  throttle("feedbacks/ip", limit: 5, period: 1.hour) do |req|
-    client_ip.(req) if req.path == "/feedbacks" && req.post?
-  end
-
-  # Throttle support messages: 3 per IP per hour
-  throttle("support_messages/ip", limit: 3, period: 1.hour) do |req|
-    client_ip.(req) if req.path == "/support_messages" && req.post?
-  end
-
   throttle("discount/check_discount", limit: 50, period: 1.hour) do |req|
     client_ip.(req) if req.path == "/discounts/check_discount" && req.get?
   end

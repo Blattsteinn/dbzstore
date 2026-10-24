@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_24_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_24_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -103,16 +103,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_100000) do
     t.datetime "created_at", null: false
     t.string "question"
     t.datetime "updated_at", null: false
-  end
-
-  create_table "feedbacks", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.text "feedback", null: false
-    t.bigint "order_id", null: false
-    t.integer "rating", default: 5, null: false
-    t.datetime "updated_at", null: false
-    t.index ["created_at"], name: "index_feedbacks_on_created_at"
-    t.index ["order_id"], name: "index_feedbacks_on_order_id", unique: true
   end
 
   create_table "games", force: :cascade do |t|
@@ -217,18 +207,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_100000) do
     t.index ["variant_id"], name: "index_serials_on_variant_id"
   end
 
-  create_table "support_messages", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "email"
-    t.text "message"
-    t.bigint "order_id", null: false
-    t.string "status", default: "open"
-    t.string "title"
-    t.datetime "updated_at", null: false
-    t.index ["order_id"], name: "index_support_messages_on_order_id"
-    t.index ["status"], name: "index_support_messages_on_status"
-  end
-
   create_table "tags", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "game_id", null: false
@@ -263,7 +241,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_100000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "feedbacks", "orders"
   add_foreign_key "localized_descriptions", "languages"
   add_foreign_key "localized_descriptions", "products"
   add_foreign_key "order_items", "orders"
@@ -276,7 +253,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_100000) do
   add_foreign_key "product_tags", "tags"
   add_foreign_key "serials", "order_items"
   add_foreign_key "serials", "variants"
-  add_foreign_key "support_messages", "orders"
   add_foreign_key "tags", "games"
   add_foreign_key "variants", "products"
 end

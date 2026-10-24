@@ -21,7 +21,6 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     15.times do |i|
       order = Order.create!(email: "buyer#{i}@example.com", status: %w[pending paid paid delivered].sample, discord: "d#{i}")
       order.order_items.create!(product: products.sample, variant: products.sample.variants.sample, price: 7199, quantity: 1)
-      Feedback.create!(order: order, rating: (1..5).to_a.sample, feedback: "Audit feedback #{i}")
     end
     @order = Order.first
     @orphan_order = Order.create!(email: "orphan@example.com", status: "pending", discord: "x")
@@ -52,8 +51,6 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "order_show"     => ["/dashboard/orders/#{@order.id}", 12],
       "order_orphan"   => ["/dashboard/orders/#{@orphan_order.id}", 10],
       "products"       => ["/dashboard/productss", 12],
-      "feedback_index" => ["/dashboard/feedback_index", 12],
-      "feedback_show"  => ["/dashboard/feedback_show/#{Feedback.first.id}", 10],
       "analytics_traffic"       => ["/dashboard/analytics", 24],
       "analytics_product_views" => ["/dashboard/analytics?section=product_views", 13],
       "analytics_sales"         => ["/dashboard/analytics?section=sales", 12],
