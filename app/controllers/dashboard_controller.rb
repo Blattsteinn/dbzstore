@@ -72,7 +72,7 @@ class DashboardController < ApplicationController
         base = Order.all
         if @q.present?
             term = "%#{Order.sanitize_sql_like(@q)}%"
-            base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.discord ILIKE :term", term: term)
+            base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.contact_information ILIKE :term", term: term)
         end
 
         @status_counts = base.group(:status).count

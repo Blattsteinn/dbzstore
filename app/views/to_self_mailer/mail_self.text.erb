@@ -3,8 +3,8 @@ NEW ORDER RECEIVED — #<%= @order.public_id %>
 
 CUSTOMER
   Email:   <%= @order.email %>
-<% if @order.discord.present? %>
-  Discord: <%= @order.discord %>
+<% if @order.contact_information.present? %>
+  Instagram / Discord: <%= @order.contact_information %>
 <% end %>
   Date:    <%= @order.created_at.strftime("%B %d, %Y at %H:%M") %>
 

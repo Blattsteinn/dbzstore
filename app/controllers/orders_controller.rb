@@ -13,7 +13,7 @@ class OrdersController < ApplicationController
 
         @order = Order.create!(
             email: @email,
-            discord: @discord,
+            contact_information: @contact_information,
             discount: discount,
             discount_percentage: discount&.percentage.to_i
         )
@@ -114,8 +114,8 @@ class OrdersController < ApplicationController
         return redirect_to(root_path, alert: "Invalid quantity") if @quantity != 1
 
         @product = @variant.product
-        @discord = params[:discord] # Need to change column name (smth like contact_info)
-        @email   = params[:email]
+        @contact_information = params[:contact_information]
+        @email               = params[:email]
     end
 
     # --- Params ---

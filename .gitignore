@@ -49,3 +49,7 @@
 
 # Local implementation plans (Claude Code)
 /plans/
+
+# Security docs stay local (attack surface, open risks)
+/docs/security.md
+/docs/security-vulnerabilities.md

@@ -40,7 +40,7 @@ erDiagram
     SERIALS { boolean available "default true, false once sold" }
     ORDERS { string public_id "20 chars, unique" }
     ORDERS { string email }
-    ORDERS { string discord }
+    ORDERS { string contact_information }
     ORDERS { string status "pending|paid|processing|delivered|cancelled|refunded" }
     ORDERS { string stripe_session_id "unique" }
     ORDERS { integer discount_percentage }

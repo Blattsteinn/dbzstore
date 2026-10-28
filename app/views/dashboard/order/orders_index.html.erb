@@ -59,7 +59,7 @@
                 order.status,
                 ar_money(total),
                 ar_datetime(order.created_at),
-                order.discord
+                order.contact_information
               ].join("\t")
             %>
             <tr data-href="<%= dashboard_order_path(order) %>">
@@ -73,7 +73,7 @@
               </td>
               <td class="is-trunc" title="<%= order.email %>">
                 <span class="is-primary"><%= order.email %></span>
-                <% if order.discord.present? %><span class="sub"><%= order.discord %></span><% end %>
+                <% if order.contact_information.present? %><span class="sub"><%= order.contact_information %></span><% end %>
               </td>
               <% product_title = [item&.product&.title, item&.variant&.title].compact.join(" · ") %>
               <td class="is-trunc" title="<%= product_title %>"><%= product_title.presence || "—" %></td>

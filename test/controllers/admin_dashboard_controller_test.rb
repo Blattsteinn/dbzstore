@@ -10,7 +10,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     @product = Product.create!(title: "Dash Product", visibility: "live", game_name: "dokkan",
                                deliverables: "static", payment_type: "stripe")
     @variant = Variant.create!(product: @product, title: "Basic", price: 1000, stock: 5)
-    @order = Order.create!(email: "buyer@example.com", status: "paid", discord: "discordname")
+    @order = Order.create!(email: "buyer@example.com", status: "paid", contact_information: "discordname")
     @order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
     @faq = Faq.create!(question: "Question?", answer: "Answer.")
     @discount = Discount.create!(code: "DASH10", amount: 10, percentage: 10, remaining: 5)
@@ -73,7 +73,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "overview stats only cover the last 7 days" do
-    old_order = Order.create!(email: "old@example.com", status: "paid", discord: "old",
+    old_order = Order.create!(email: "old@example.com", status: "paid", contact_information: "old",
                               created_at: 30.days.ago, updated_at: 30.days.ago)
     old_order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
 
@@ -196,7 +196,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Visits / Visitor"
     assert_match /1\.2\.3\.4/, response.body
 
-    old_order = Order.create!(email: "old-buyer@example.com", status: "paid", discord: "old",
+    old_order = Order.create!(email: "old-buyer@example.com", status: "paid", contact_information: "old",
                               created_at: 8.days.ago)
     old_order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 9900)
     get dashboard_analytics_url, params: { section: "sales" }
