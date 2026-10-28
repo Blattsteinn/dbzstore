@@ -23,6 +23,13 @@ module AccountRift
     config.autoload_lib(ignore: %w[assets tasks])
     config.generators { |g| g.helper false }
 
+    # app/models/catalog and app/models/sales only group files: their classes stay
+    # top-level (Variant, not Catalog::Variant), so table names and associations are unchanged.
+    Rails.autoloaders.main.collapse(
+      Rails.root.join("app/models/catalog"),
+      Rails.root.join("app/models/sales")
+    )
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
