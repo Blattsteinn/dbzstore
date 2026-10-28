@@ -161,7 +161,7 @@ Each `POST /orders` creates a DB row and a Stripe session. With rotating IPs and
 
 ## 12. `Discount#percentage` not validated — Low
 
-**Where:** `app/models/discount.rb`. An admin typo of `150` gives a negative `unit_amount` (Stripe error at checkout). `100` makes the item free. Add `validates :percentage, numericality: { only_integer: true, in: 1..90 }` (or whatever cap you want).
+**Where:** `app/models/sales/discount.rb`. An admin typo of `150` gives a negative `unit_amount` (Stripe error at checkout). `100` makes the item free. Add `validates :percentage, numericality: { only_integer: true, in: 1..90 }` (or whatever cap you want).
 
 ✅ Fixed 2026-10-16: `percentage` must be a whole number from 0 to `Discount::MAX_PERCENTAGE` (90). 0 is allowed because it's the column default. A failed admin *update* now re-renders the Edit form (it used to render New). An existing code above 90 % would fail validation on its next admin edit; redemption uses `update_all`, so it keeps working.
 
