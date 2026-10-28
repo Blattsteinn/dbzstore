@@ -1,63 +1,62 @@
 Rails.application.routes.draw do
+  # Health check for load balancers and uptime monitors: 200 if the app boots, otherwise 500.
+  get "up", to: "rails/health#show", as: :rails_health_check
+
+  # Admin sign-in (the storefront itself is userless).
   devise_for :users
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
-  get "up" => "rails/health#show", as: :rails_health_check
+  # --- Storefront ------------------------------------------------------------
 
-  # Defines the root path route ("/")
-  get ":game/products", to: "products#index", as: :game_products
-  get ":game/products/:id", to: "products#show", as: :game_product
-  # The games page is the home page; old /games links get a permanent redirect.
+  # The games page is the home page, served directly (no redirect) so the
+  # landing page needs no extra round trip. Old /games links get a 301.
+  root "games#index"
   get "games", to: redirect("/", status: 301)
-  resources :games, only: [:new, :create, :edit, :update, :destroy]
+
+  # Products are scoped to a game by its slug, e.g. /dokkan/products.
+  get ":game/products",     to: "products#index", as: :game_products
+  get ":game/products/:id", to: "products#show",  as: :game_product
+
+  get "instructions", to: "instructions#instructions", as: :instructions
+  get "tos",          to: "legal#terms",               as: :tos
+  get "privacy",      to: "legal#privacy",             as: :privacy
+
+  # --- Checkout & payments ---------------------------------------------------
+
+  get "discounts/check_discount", to: "discounts#check_discount", as: :check_discount
+
+  resources :orders, only: [:create, :update, :destroy]
+  get "orders/:public_id/cancel", to: "orders#cancel_stripe_checkout", as: :cancel_stripe_checkout_order
+
+  post "stripe/webhooks", to: "stripe_webhooks#create", as: :stripe_webhooks
+
+  # --- Admin: catalog & content CRUD -----------------------------------------
+
   # Storefront index/show are the :game routes above.
   resources :products, except: [:index, :show] do
-    member do
-      post :duplicate
-    end
-    collection do
-      patch :update_priorities
-    end
+    post  :duplicate,         on: :member
+    patch :update_priorities, on: :collection
   end
+  resources :games,     only: [:new, :create, :edit, :update, :destroy]
+  resources :tags,      only: [:create, :destroy]
+  resources :faqs,      except: [:show] # index is the public FAQ page
+  resources :discounts, only: [:new, :create, :edit, :update, :destroy]
 
+  # --- Admin: dashboard ------------------------------------------------------
 
+  get "dashboard", to: "dashboard#index", as: :dashboard
 
-  resources :orders, only: [ :create, :destroy, :update ]
-  get "orders/:public_id/cancel", to: "orders#cancel_stripe_checkout", as: "cancel_stripe_checkout_order"
+  scope "dashboard", controller: :dashboard, as: :dashboard do
+    # "productss" is a historical typo in the URL; dashboard_products_path is what callers use.
+    get "productss",      action: :products_index, as: :products
+    get "games",          action: :games_index,    as: :games
+    get "orders",         action: :orders_index,   as: :orders
+    get "orders/:id",     action: :order_show,     as: :order
+    get "faq_index",      action: :faq_index,      as: :faqs
+    get "discount_index", action: :discount_index, as: :discounts
+    get "analytics",      action: :analytics,      as: :analytics
 
-  post "stripe/webhooks", to: "stripe_webhooks#create", as: "stripe_webhooks"
-
-  # -----------------------------
-  # --- Dashboard routes --------
-
-  get "dashboard",              to: "dashboard#index",            as: "dashboard"
-  get "dashboard/productss",     to: "dashboard#products_index",   as: "dashboard_products"
-
-  get "dashboard/orders",       to: "dashboard#orders_index",    as: "dashboard_orders"
-  get "dashboard/orders/:id",   to: "dashboard#order_show",      as: "dashboard_order"
-
-  get "dashboard/faq_index", to: "dashboard#faq_index", as: "dashboard_faqs"
-  get "dashboard/games", to: "dashboard#games_index", as: "dashboard_games"
-
-  get "dashboard/visitors", to: "dashboard#visitors", as: "dashboard_visitors"
-  get "dashboard/product_views", to: "dashboard#product_views", as: "dashboard_product_views"
-  get "dashboard/analytics", to: "dashboard#analytics", as: "dashboard_analytics"
-  get "dashboard/discount_index", to: "dashboard#discount_index", as: "dashboard_discounts"
-
-  # -----------------------------
-
-  # Served directly (no redirect) so the landing page needs no extra round trip.
-  root "games#index"
-
-
-  get "instructions", to: "instructions#instructions", as: "instructions"
-  get "tos", to: "legal#terms", as: "tos"
-  get "privacy", to: "legal#privacy", as: "privacy"
-
-  resources :tags, only: [:create, :destroy]
-  resources :faqs, only: [:index, :new, :create, :destroy, :update, :edit]
-  resources :discounts, only: [:new, :create, :destroy, :update, :edit]
-  get "discounts/check_discount", to: "discounts#check_discount", as: "check_discount"
+    # Legacy URLs that redirect to analytics.
+    get "visitors",      action: :visitors,      as: :visitors
+    get "product_views", action: :product_views, as: :product_views
+  end
 end
