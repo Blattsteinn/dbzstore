@@ -20,7 +20,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   # ---------------------------------------------------------------
   # POST /orders (create)
   # ---------------------------------------------------------------
-  test "discord param is registered" do
+  test "contact_information param is registered" do
     fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
 
     Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
@@ -29,14 +29,14 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
           email: @email,
           variant_id: @variant.id,
           quantity: 1,
-          discord: "DiscordName"
+          contact_information: "DiscordName"
         }
       end
     end
 
     order = Order.last
     assert_equal @email, order.email
-    assert_equal order.discord, "DiscordName"
+    assert_equal "DiscordName", order.contact_information
   end
 
   test "honeypot field blocks the request without creating an order" do

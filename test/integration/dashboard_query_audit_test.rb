@@ -19,11 +19,11 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     @product = products.first
     @variant = @product.variants.first
     15.times do |i|
-      order = Order.create!(email: "buyer#{i}@example.com", status: %w[pending paid paid delivered].sample, discord: "d#{i}")
+      order = Order.create!(email: "buyer#{i}@example.com", status: %w[pending paid paid delivered].sample, contact_information: "d#{i}")
       order.order_items.create!(product: products.sample, variant: products.sample.variants.sample, price: 7199, quantity: 1)
     end
     @order = Order.first
-    @orphan_order = Order.create!(email: "orphan@example.com", status: "pending", discord: "x")
+    @orphan_order = Order.create!(email: "orphan@example.com", status: "pending", contact_information: "x")
     orphan_item = @orphan_order.order_items.create!(product: @product, variant: @variant, price: 599, quantity: 1)
     # Simulate dependent: :nullify after product/variant deletion (bypasses belongs_to validation)
     orphan_item.update_columns(product_id: nil, variant_id: nil)

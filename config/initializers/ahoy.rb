@@ -1,7 +1,7 @@
 # Visit IPs come from Ahoy's default, request.remote_ip — the real visitor now that
 # Railway's proxy range is trusted (config/application.rb). The old override took the
 # first X-Forwarded-For entry, which the client controls. IPs are masked after
-# PrunePersonalDataJob::IP_RETENTION (see docs/security-vulnerabilities.md #14).
+# PrunePersonalDataJob::IP_RETENTION (see docs/security.md, "Personal data retention").
 class Ahoy::Store < Ahoy::DatabaseStore
 end
 
