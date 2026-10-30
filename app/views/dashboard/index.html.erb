@@ -62,110 +62,54 @@
   <% end %>
 </div>
 
-<div class="ar-split">
-  <div class="ar-card">
-    <div class="ar-card__head">
-      <div>
-        <h2 class="ar-card__title">Latest orders</h2>
-        <% unless @latest_in_window %>
-          <div class="ar-card__meta">
-            <%= @latest_orders.any? ? "No orders in the last #{@period_label} — showing the most recent." : "No orders yet." %>
-          </div>
-        <% end %>
-      </div>
-      <%= link_to dashboard_orders_path, class: "ar-btn ar-btn--ghost ar-btn--sm" do %>
-        All orders<%= ar_icon("chevron") %>
+<div class="ar-card">
+  <div class="ar-card__head">
+    <div>
+      <h2 class="ar-card__title">Latest orders</h2>
+      <% unless @latest_in_window %>
+        <div class="ar-card__meta">
+          <%= @latest_orders.any? ? "No orders in the last #{@period_label} — showing the most recent." : "No orders yet." %>
+        </div>
       <% end %>
     </div>
+    <%= link_to dashboard_orders_path, class: "ar-btn ar-btn--ghost ar-btn--sm" do %>
+      All orders<%= ar_icon("chevron") %>
+    <% end %>
+  </div>
 
-    <% if @latest_orders.any? %>
-      <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
-        <table class="ar-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Customer</th>
-              <th>Product</th>
-              <th>Status</th>
-              <th class="is-num">Total</th>
-              <th>When</th>
+  <% if @latest_orders.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th>Status</th>
+            <th class="is-num">Total</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @latest_orders.each do |order| %>
+            <tr data-href="<%= dashboard_order_path(order) %>">
+              <td><%= link_to order.public_id.to_s.first(12), dashboard_order_path(order), class: "ar-rowlink ar-mono", title: order.public_id %></td>
+              <td class="is-trunc is-trunc--sm" title="<%= order.email %>"><%= order.email %></td>
+              <% product_title = order.order_items.first&.product&.title %>
+              <td class="is-trunc is-trunc--sm" title="<%= product_title %>"><%= product_title || "—" %></td>
+              <td><%= ar_status_badge(order.status) %></td>
+              <td class="is-num is-ink"><%= ar_money(order.order_items.sum { |item| item.price.to_i * item.quantity.to_i }) %></td>
+              <td class="ar-subtle"><%= ar_ago(order.created_at) %></td>
             </tr>
-          </thead>
-          <tbody>
-            <% @latest_orders.each do |order| %>
-              <tr data-href="<%= dashboard_order_path(order) %>">
-                <td><%= link_to order.public_id.to_s.first(12), dashboard_order_path(order), class: "ar-rowlink ar-mono", title: order.public_id %></td>
-                <td class="is-trunc is-trunc--sm" title="<%= order.email %>"><%= order.email %></td>
-                <% product_title = order.order_items.first&.product&.title %>
-                <td class="is-trunc is-trunc--sm" title="<%= product_title %>"><%= product_title || "—" %></td>
-                <td><%= ar_status_badge(order.status) %></td>
-                <td class="is-num is-ink"><%= ar_money(order.order_items.sum { |item| item.price.to_i * item.quantity.to_i }) %></td>
-                <td class="ar-subtle"><%= ar_ago(order.created_at) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    <% else %>
-      <div class="ar-empty">
-        <%= ar_icon("orders") %>
-        <h3>No orders yet</h3>
-        <p>Orders appear here as soon as a customer starts a checkout.</p>
-      </div>
-    <% end %>
-  </div>
-
-  <div class="ar-card">
-    <div class="ar-card__head">
-      <h2 class="ar-card__title">Needs attention</h2>
+          <% end %>
+        </tbody>
+      </table>
     </div>
-    <% if @pending_count.zero? && @low_stock_variants.empty? && @attention_discounts.empty? %>
-      <div class="ar-empty">
-        <%= ar_icon("check") %>
-        <h3>All clear</h3>
-        <p>No pending orders, low stock or expiring codes.</p>
-      </div>
-    <% else %>
-      <ul class="ar-attn">
-        <% if @pending_count.positive? %>
-          <li>
-            <span class="k k--pending"><%= @pending_count %></span>
-            <div>
-              <b>Pending <%= "order".pluralize(@pending_count) %></b>
-              <span>Oldest from <%= ar_date(@oldest_pending_at) %> — check payment</span>
-            </div>
-            <%= link_to "Review", dashboard_orders_path(status: "pending"), class: "ar-btn ar-btn--ghost ar-btn--sm" %>
-          </li>
-        <% end %>
-
-        <% @low_stock_variants.each do |variant| %>
-          <li>
-            <span class="k k--warning"><%= variant.stock %></span>
-            <div>
-              <b title="<%= variant.product.title %> · <%= variant.title %>"><%= variant.product.title %> · <%= variant.title %></b>
-              <span><%= variant.product.serial? ? "Codes left in stock" : "Left in stock" %></span>
-            </div>
-            <%= link_to (variant.product.serial? ? "Add codes" : "Edit"), edit_product_path(variant.product), class: "ar-btn ar-btn--ghost ar-btn--sm" %>
-          </li>
-        <% end %>
-
-        <% @attention_discounts.each do |discount| %>
-          <li>
-            <span class="k<%= " k--warning" if discount.remaining.positive? %>"><%= discount.remaining %></span>
-            <div>
-              <b>Discount “<%= discount.code %>”</b>
-              <span>
-                <% if discount.remaining.positive? %>
-                  Expires <%= ar_date(discount.expires_at) %> · <%= discount.remaining %> <%= "use".pluralize(discount.remaining) %> left
-                <% else %>
-                  All <%= discount.amount %> uses redeemed
-                <% end %>
-              </span>
-            </div>
-            <%= link_to "Edit", edit_discount_path(discount), class: "ar-btn ar-btn--ghost ar-btn--sm" %>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  </div>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("orders") %>
+      <h3>No orders yet</h3>
+      <p>Orders appear here as soon as a customer starts a checkout.</p>
+    </div>
+  <% end %>
 </div>

@@ -27,7 +27,7 @@
   --rarity-common: #9aa4b2;
   --rarity-rare: #3b9eff;
   --rarity-epic: #b47aff;
-  --hot: #ff4d6d;           /* Low stock / errors */
+  --hot: #ff4d6d;           /* Out of stock / errors */
   --success: #34d399;       /* In stock / delivered / confirmations */
 
   /* Shadow */

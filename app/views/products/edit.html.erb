@@ -1,7 +1,7 @@
 <% content_for :title, "Edit #{@product.title_in_database.presence || @product.title}" %>
 <% content_for :flash_inline, "1" %>
 <% saved_title = @product.title_in_database.presence || "Untitled product" %>
-<% visibility_options = [["Live — shown in store", "live"], ["Hidden", "hidden"], ["Private", "private"], ["On hold", "on_hold"]] %>
+<% visibility_options = [["Live", "live"], ["Hidden", "hidden"], ["Private", "private"], ["On hold", "on_hold"]] %>
 
 <div data-controller="dirty-form">
   <nav class="ar-crumbs" aria-label="Breadcrumb">
