@@ -47,7 +47,7 @@ Requires `minitest/mock` (in the test group of the Gemfile).
 - generate a real signature with `Stripe::Webhook` + a test secret, or
 - stub `Stripe::Webhook.construct_event` to return a fabricated `event` object.
 
-`test/controllers/stripe_webhooks_controller_test.rb` covers `checkout.session.completed` (stock decrement, `paid`, emails, thank-you code, duplicate events for delivered/refunded orders being no-ops) and `checkout.session.expired` (pending order destroyed, discount use given back). `test/integration/rack_attack_test.rb` covers the throttles (incl. proxy-aware client IP) `test/jobs/` covers `PurgeAbandonedOrdersJob` (25 h cutoff, discount use freed, non-pending untouched) and `PrunePersonalDataJob` (30-day IP masking, IPv6, junk values), and `test/integration/content_security_policy_test.rb` the CSP (`script-src 'self'`, per-request nonce matching the `csp-nonce` meta tag).
+`test/controllers/stripe_webhooks_controller_test.rb` covers `checkout.session.completed` (stock decrement, `paid`, emails, thank-you code, duplicate events for paid/refunded orders being no-ops) and `checkout.session.expired` (pending order destroyed, discount use given back). `test/integration/rack_attack_test.rb` covers the throttles (incl. proxy-aware client IP) `test/jobs/` covers `PurgeAbandonedOrdersJob` (25 h cutoff, discount use freed, non-pending untouched) and `PrunePersonalDataJob` (30-day IP masking, IPv6, junk values), and `test/integration/content_security_policy_test.rb` the CSP (`script-src 'self'`, per-request nonce matching the `csp-nonce` meta tag).
 
 ## Known bugs documented by tests
 

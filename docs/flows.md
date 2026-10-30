@@ -9,18 +9,14 @@ stateDiagram-v2
     [*] --> pending: order created at checkout
     pending --> paid: Stripe webhook (checkout.session.completed)
     pending --> [*]: cancelled (Stripe expired / user cancels → order destroyed)
-    paid --> processing: admin (dashboard)
-    processing --> delivered: admin (dashboard)
-    paid --> refunded: admin
-    processing --> refunded: admin
-    delivered --> refunded: admin
-    delivered --> [*]
+    paid --> refunded: admin (dashboard)
+    paid --> [*]
     refunded --> [*]
 ```
 
 - `pending` → `paid` happens **only via the Stripe webhook** — never in the controller.
-- `processing` / `delivered` / `refunded` / `cancelled` are set by the **admin** from the dashboard (`OrdersController#update`, permitted param `:status`).
-- `cancelled` is a manual admin state, distinct from a cancelled Stripe session (which destroys the pending order).
+- `refunded` is set by the **admin** from the dashboard (`OrdersController#update`, permitted param `:status`).
+- There are only three statuses (`Order::STATUSES`). A cancelled or expired Stripe session has no status — it destroys the pending order.
 
 ## Checkout flow
 
@@ -101,7 +97,7 @@ Stripe also sends `checkout.session.expired` — the webhook destroys pending or
 2. `Stripe::Webhook.construct_event(payload, sig, ENV["STRIPE_WEBHOOK_SECRET"])` — returns `400` on `JSON::ParserError` or `Stripe::SignatureVerificationError`.
 3. Dispatch on `event.type`:
    - **`checkout.session.completed`** (`checkout_completed`)
-     - Find order by `stripe_session_id`; none → `report_unmatched_payment` emails the owner. Then **`order.fulfill!`** — everything below up to the thank-you code runs inside its `with_lock` and **only if the order is still `pending`**, so duplicate or concurrent deliveries — and late events for orders already `processing`/`delivered`/`refunded`/`cancelled` — change nothing (no stock, status, code, or email).
+     - Find order by `stripe_session_id`; none → `report_unmatched_payment` emails the owner. Then **`order.fulfill!`** — everything below up to the thank-you code runs inside its `with_lock` and **only if the order is still `pending`**, so duplicate or concurrent deliveries — and late events for orders already `paid`/`refunded` — change nothing (no stock, status, code, or email).
      - For each order item: **static** product → `item.variant.decrement!(:stock, item.quantity)` (only while stock suffices). **Serial** product → `item.variant.claim_serial!(item)`: row-locks the oldest `available` serial, sets `available: false` + `order_item_id`, and sets stock to the remaining available count. No code left → `nil` (logged). A claimed serial with the code **`NOCODE`** (`Serial::NO_CODE_TEST`) is also treated as `nil` — a test code for the no-code path.
      - `order.update!(status: "paid")`.
      - Create the one-time thank-you `Discount` (`amount: 1, remaining: 1, percentage: 20`) **locked to the purchased game** (`game_name`) with `expires_at` defaulting to 3 months out.
@@ -131,4 +127,4 @@ flowchart LR
 
 ## Admin status updates
 
-`OrdersController#update` (admin only): `order.update!(params.expect(order: [:status]))` → redirects to `dashboard_order_path(order)`. This is how orders move `paid → processing → delivered`.
+`OrdersController#update` (admin only): `order.update!(params.expect(order: [:status]))` → redirects to `dashboard_order_path(order)`. This is how an order moves `paid → refunded`.

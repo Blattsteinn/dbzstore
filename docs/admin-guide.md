@@ -51,7 +51,7 @@ The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, 
 **Dashboard → Orders** (`/dashboard/orders`) — status tabs with counts above the table, plus search by e-mail, Discord/Instagram handle or order ID. Hover an order ID to copy it; the ⋯ menu copies the whole row for Excel or deletes the order.
 
 - Click a row to open the order: items (with the code delivered, for code products), customer e-mail and handle, discount used, and the status form.
-- **Advance the status**: `paid → delivered`. Use `refunded` if you refund via Stripe. Older orders may still show *Processing* or *Cancelled*; those statuses can no longer be chosen.
+- **Statuses**: `pending` (customer sent to Stripe), `paid` (set automatically once Stripe confirms payment), `refunded` (set it yourself when you refund via Stripe).
 - When an order is marked `paid` (by the Stripe webhook), the customer gets an email, you get a notification email, variant stock is decremented, (a discount code's use is taken when the customer starts checkout, and handed back automatically if they cancel or the checkout expires). You only handle fulfillment after that.
 
 ## Discounts
@@ -75,7 +75,7 @@ The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, 
 **Dashboard → Analytics** (`/dashboard/analytics`) — one page with three tabs you can switch between: **Traffic**, **Sales**, and **Product Views**.
 
 - **Traffic** (default) — opens to **Today**. Use the **Today / Week / Month / Year** quick range (always ending today), or pick a custom **start/end date**. Group the unique-visitors chart by **hour, day, or week** (the granularity auto-coarsens for long ranges). The unique visitor stat compares with the immediately preceding period of equal length. Hover over a date or chart point to see the date and visitor count. Below are **top referrers, browsers, devices, operating systems, and countries**, plus a paginated visit log with geolocation (country/city) from the MaxMind DB and referrer/landing page.
-- **Sales** — opens to the last **7 days**. Shows selected-range sales and revenue across paid/processing/delivered orders, with a daily-by-default revenue chart (select hour/day/week; long ranges auto-coarsen) and per-product breakdown. Hover over a date or chart point to see the date, number of sales, and revenue.
+- **Sales** — opens to the last **7 days**. Shows selected-range sales and revenue across paid orders, with a daily-by-default revenue chart (select hour/day/week; long ranges auto-coarsen) and per-product breakdown. Hover over a date or chart point to see the date, number of sales, and revenue.
 - **Product Views** — for the selected range: the most-viewed products and a paginated log of `"Viewed product"` events (country/device/browser/IP).
 
 Useful for spotting bot traffic, where customers come from, and what sells. The old `/dashboard/visitors` and `/dashboard/product_views` URLs redirect here.

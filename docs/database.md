@@ -41,7 +41,7 @@ erDiagram
     ORDERS { string public_id "20 chars, unique" }
     ORDERS { string email }
     ORDERS { string contact_information }
-    ORDERS { string status "pending|paid|processing|delivered|cancelled|refunded" }
+    ORDERS { string status "pending|paid|refunded" }
     ORDERS { string stripe_session_id "unique" }
     ORDERS { integer discount_percentage }
     ORDER_ITEMS { integer price "snapshot, cents" }
@@ -61,7 +61,7 @@ erDiagram
 ## Key tables
 
 ### `orders`
-- `status` default `"pending"`; allowed values validated in `Order`: `pending, paid, processing, delivered, cancelled, refunded`.
+- `status` default `"pending"`; allowed values validated in `Order` (`Order::STATUSES`): `pending` (sent to Stripe Checkout), `paid` (Stripe webhook), `refunded` (set by the admin).
 - `public_id` — generated in `before_validation` via `SecureRandom.alphanumeric(20).upcase`; unique; used in customer-facing URLs (cancel link, admin search). The `id` is the internal Stripe `client_reference_id`.
 - `stripe_session_id` — unique; the webhook matches on it.
 - `discount_id` + `discount_percentage` — snapshot of the discount applied at checkout.

@@ -113,11 +113,8 @@
         <%= form_with model: @order, method: :patch, class: "ar-form" do |form| %>
           <div class="ar-field">
             <%= form.label :status, "Order status", class: "ar-label" %>
-            <%# A legacy status (processing / cancelled) stays selectable only on orders that already have it,
-                so saving the form never silently changes it. %>
-            <% statuses = DashboardController::ORDER_STATUSES | [@order.status] %>
-            <%= form.select :status, statuses.map { |status| [status.humanize, status] }, {}, class: "ar-select" %>
-            <span class="ar-help">Pending → Paid → Delivered, or Refunded. Payment sets Paid automatically.</span>
+            <%= form.select :status, DashboardController::ORDER_STATUSES.map { |status| [status.humanize, status] }, {}, class: "ar-select" %>
+            <span class="ar-help">Pending → Paid, or Refunded. Payment sets Paid automatically.</span>
           </div>
           <div class="ar-form-actions">
             <%= form.submit "Update status", class: "ar-btn ar-btn--primary" %>

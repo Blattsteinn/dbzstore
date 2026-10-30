@@ -14,7 +14,7 @@
       <%= link_to dashboard_orders_path(q: @q.presence), aria: { current: @status.empty?.to_s } do %>
         All <span class="count"><%= number_with_delimiter(@total_count) %></span>
       <% end %>
-      <% @status_tabs.each do |status| %>
+      <% DashboardController::ORDER_STATUSES.each do |status| %>
         <%= link_to dashboard_orders_path(status: status, q: @q.presence), aria: { current: (@status == [status]).to_s } do %>
           <%= status.humanize %> <span class="count"><%= number_with_delimiter(@status_counts.fetch(status, 0)) %></span>
         <% end %>
