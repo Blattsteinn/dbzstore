@@ -24,9 +24,8 @@
   --focus-ring: #a99eff;
   --status-pending: #e2a843;
   --status-paid: #62a4f0;
-  --status-processing: #a594f9;
-  --status-delivered: #4fbf86;
-  --status-cancelled: #8b8f98;
+  --status-live: #4fbf86;
+  --status-muted: #8b8f98;
   --status-refunded: #f26d71;
   --danger: #f26d71;
   --danger-solid: #c93c43;
@@ -114,9 +113,8 @@ code, .ar-code { font-family: var(--font-mono); font-size: 13px; color: var(--in
 .ar-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dot, var(--ink-subtle)); }
 .ar-badge--pending, .ar-badge--open { --dot: var(--status-pending); }
 .ar-badge--paid { --dot: var(--status-paid); }
-.ar-badge--processing { --dot: var(--status-processing); }
-.ar-badge--delivered, .ar-badge--live, .ar-badge--active { --dot: var(--status-delivered); }
-.ar-badge--cancelled, .ar-badge--hidden, .ar-badge--private, .ar-badge--on_hold, .ar-badge--expired, .ar-badge--usedup, .ar-badge--closed { --dot: var(--status-cancelled); }
+.ar-badge--live, .ar-badge--active { --dot: var(--status-live); }
+.ar-badge--hidden, .ar-badge--private, .ar-badge--on_hold, .ar-badge--expired, .ar-badge--usedup, .ar-badge--closed { --dot: var(--status-muted); }
 .ar-badge--refunded { --dot: var(--status-refunded); }
 
 /* ── Tag ────────────────────────────────────────────── */

@@ -10,13 +10,10 @@ class DashboardController < ApplicationController
     STATS_WINDOW = PERIODS.fetch("7d").first # default overview window, in days
 
     # Order statuses that represent a completed sale (money actually earned).
-    # Deliberately excludes pending / cancelled / refunded.
+    # Deliberately excludes pending / refunded.
     SOLD_STATUSES = Order::PURCHASED_STATUSES
 
-    # Statuses the admin works with. Older orders may still carry "processing" or
-    # "cancelled" (still valid on Order); those get a tab only while such orders exist.
-    ORDER_STATUSES  = %w[pending paid delivered refunded].freeze
-    LEGACY_STATUSES = %w[processing cancelled].freeze
+    ORDER_STATUSES = Order::STATUSES
     VISIBILITIES   = %w[live hidden private on_hold].freeze
 
     def index
@@ -67,7 +64,7 @@ class DashboardController < ApplicationController
 
     def orders_index
         @q = params[:q].to_s.strip
-        @status = Array(params[:status]).compact_blank & (ORDER_STATUSES + LEGACY_STATUSES)
+        @status = Array(params[:status]).compact_blank & ORDER_STATUSES
 
         base = Order.all
         if @q.present?
@@ -77,7 +74,6 @@ class DashboardController < ApplicationController
 
         @status_counts = base.group(:status).count
         @total_count   = @status_counts.values.sum
-        @status_tabs   = ORDER_STATUSES + LEGACY_STATUSES.select { |status| @status_counts[status].to_i.positive? || @status.include?(status) }
 
         scope = base.includes(order_items: [:product, :variant]).order(created_at: :desc)
         scope = scope.where(status: @status) if @status.any?

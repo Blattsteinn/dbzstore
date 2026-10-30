@@ -1,9 +1,12 @@
 class Order < ApplicationRecord
+    # pending: sent to Stripe Checkout. paid: Stripe confirmed payment (webhook).
+    # refunded: set by the admin.
+    STATUSES = %w[pending paid refunded].freeze
     # Statuses that mean the customer actually paid.
-    PURCHASED_STATUSES = %w[paid processing delivered].freeze
+    PURCHASED_STATUSES = %w[paid].freeze
 
     before_validation :generate_public_id, on: :create
-    validates :status, inclusion: { in: %w[pending paid processing delivered cancelled refunded] }
+    validates :status, inclusion: { in: STATUSES }
     validates :email, presence: true
 
     belongs_to :user, optional: true
@@ -17,10 +20,6 @@ class Order < ApplicationRecord
 
     def paid?
         status == "paid"
-    end
-
-    def purchased?
-        PURCHASED_STATUSES.include?(status)
     end
 
     # Destroys the order only if it is still pending. Row-locked, so the cancel

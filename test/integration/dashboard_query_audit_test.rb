@@ -19,7 +19,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     @product = products.first
     @variant = @product.variants.first
     15.times do |i|
-      order = Order.create!(email: "buyer#{i}@example.com", status: %w[pending paid paid delivered].sample, contact_information: "d#{i}")
+      order = Order.create!(email: "buyer#{i}@example.com", status: %w[pending paid paid refunded].sample, contact_information: "d#{i}")
       order.order_items.create!(product: products.sample, variant: products.sample.variants.sample, price: 7199, quantity: 1)
     end
     @order = Order.first

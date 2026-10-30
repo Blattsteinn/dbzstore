@@ -83,7 +83,7 @@ class OrdersController < ApplicationController
     end
 
     # --- Admin ---
-    # Statuses: pending, paid, processing, delivered, cancelled, refunded.
+    # Statuses: pending, paid, refunded (Order::STATUSES).
 
     def update
         @order = Order.find(params[:id])
