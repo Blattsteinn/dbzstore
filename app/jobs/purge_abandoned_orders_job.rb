@@ -14,7 +14,6 @@ class PurgeAbandonedOrdersJob < ApplicationJob
       purged += 1 if order.destroy_if_pending
     end
 
-    DashboardController.invalidate_stats! if purged.positive?
     Rails.logger.info("[PurgeAbandonedOrdersJob] purged #{purged} pending orders") if purged.positive?
   end
 end

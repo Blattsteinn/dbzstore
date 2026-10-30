@@ -21,6 +21,14 @@ module AccountRift
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
+    config.generators { |g| g.helper false }
+
+    # app/models/catalog and app/models/sales only group files: their classes stay
+    # top-level (Variant, not Catalog::Variant), so table names and associations are unchanged.
+    Rails.autoloaders.main.collapse(
+      Rails.root.join("app/models/catalog"),
+      Rails.root.join("app/models/sales")
+    )
 
     # Configuration for the application, engines, and railties goes here.
     #

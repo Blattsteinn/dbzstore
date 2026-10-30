@@ -12,10 +12,10 @@
       <td style="padding: 6px 0; font-size: 13px; color: #888; min-width: 80px;">Email</td>
       <td style="padding: 6px 0; font-size: 15px; color: #f0f0f0; font-weight: 500;"><%= @order.email %></td>
     </tr>
-    <% if @order.discord.present? %>
+    <% if @order.contact_information.present? %>
     <tr>
-      <td style="padding: 6px 0; font-size: 13px; color: #888;">Discord</td>
-      <td style="padding: 6px 0; font-size: 15px; color: #f0f0f0; font-weight: 500;"><%= @order.discord %></td>
+      <td style="padding: 6px 0; font-size: 13px; color: #888;">Instagram / Discord</td>
+      <td style="padding: 6px 0; font-size: 15px; color: #f0f0f0; font-weight: 500;"><%= @order.contact_information %></td>
     </tr>
     <% end %>
     <tr>

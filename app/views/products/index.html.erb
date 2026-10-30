@@ -31,10 +31,13 @@
         <h1><%= @game.official_name %> accounts</h1>
         <p>Skip the grind. Ready-to-play accounts, delivered by email.</p>
         <div class="ev-hero-cta">
+          <% if @all_products.any? %>
+            <%= link_to "Choose an account", "#accounts", class: "ev-btn ev-btn--primary" %>
+          <% end %>
           <% if lowest_price %>
             <span class="ev-stat"><b>from <%= euro(lowest_price) %></b></span>
           <% end %>
-          <span class="ev-handle">Instagram / Discord: @dokkanarnis</span>
+          <span class="ev-handle">Discord / Instagram: @dokkanarnis</span>
         </div>
       </div>
 

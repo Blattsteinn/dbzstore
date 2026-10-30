@@ -30,7 +30,7 @@
          @order.status,
          ar_money(total),
          ar_datetime(@order.created_at),
-         @order.discord
+         @order.contact_information
        ].join("\t") %>
     <button type="button" class="ar-btn ar-btn--secondary" data-controller="clipboard"
             data-clipboard-text-value="<%= copy_line %>" data-action="click->clipboard#copy"><%= ar_icon("copy") %>Copy row for Excel</button>
@@ -86,7 +86,7 @@
       <div class="ar-card__body">
         <dl class="ar-dl">
           <div><dt>E-mail</dt><dd><%= mail_to @order.email, @order.email, class: "ar-link" %></dd></div>
-          <div><dt>Discord / Instagram</dt><dd><%= @order.discord.presence || "—" %></dd></div>
+          <div><dt>Instagram / Discord</dt><dd><%= @order.contact_information.presence || "—" %></dd></div>
           <% if @order.discount %>
             <div><dt>Discount code</dt><dd><span class="ar-mono"><%= @order.discount.code %></span> · <%= @order.discount.percentage %>%</dd></div>
           <% end %>
@@ -113,11 +113,8 @@
         <%= form_with model: @order, method: :patch, class: "ar-form" do |form| %>
           <div class="ar-field">
             <%= form.label :status, "Order status", class: "ar-label" %>
-            <%# A legacy status (processing / cancelled) stays selectable only on orders that already have it,
-                so saving the form never silently changes it. %>
-            <% statuses = DashboardController::ORDER_STATUSES | [@order.status] %>
-            <%= form.select :status, statuses.map { |status| [status.humanize, status] }, {}, class: "ar-select" %>
-            <span class="ar-help">Pending → Paid → Delivered, or Refunded. Payment sets Paid automatically.</span>
+            <%= form.select :status, DashboardController::ORDER_STATUSES.map { |status| [status.humanize, status] }, {}, class: "ar-select" %>
+            <span class="ar-help">Pending → Paid, or Refunded. Payment sets Paid automatically.</span>
           </div>
           <div class="ar-form-actions">
             <%= form.submit "Update status", class: "ar-btn ar-btn--primary" %>

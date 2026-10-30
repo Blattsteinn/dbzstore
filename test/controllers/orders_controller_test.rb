@@ -20,7 +20,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   # ---------------------------------------------------------------
   # POST /orders (create)
   # ---------------------------------------------------------------
-  test "discord param is registered" do
+  test "contact_information param is registered" do
     fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
 
     Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
@@ -29,14 +29,14 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
           email: @email,
           variant_id: @variant.id,
           quantity: 1,
-          discord: "DiscordName"
+          contact_information: "DiscordName"
         }
       end
     end
 
     order = Order.last
     assert_equal @email, order.email
-    assert_equal order.discord, "DiscordName"
+    assert_equal "DiscordName", order.contact_information
   end
 
   test "honeypot field blocks the request without creating an order" do
@@ -52,30 +52,30 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
-  test "invalid email redirects to products with an alert" do
+  test "invalid email redirects home with an alert" do
     assert_no_difference "Order.count" do
       post orders_url, params: { email: "not-an-email", variant_id: @variant.id, quantity: 1 }
     end
 
-    assert_redirected_to products_path
+    assert_redirected_to root_path
     assert_equal "Wrong inputs", flash[:alert]
   end
 
-  test "missing variant_id redirects to products with an alert" do
+  test "missing variant_id redirects home with an alert" do
     assert_no_difference "Order.count" do
       post orders_url, params: { email: @email, quantity: 1 }
     end
 
-    assert_redirected_to products_path
+    assert_redirected_to root_path
     assert_equal "Wrong inputs", flash[:alert]
   end
 
-  test "missing quantity redirects to products with an alert" do
+  test "missing quantity redirects home with an alert" do
     assert_no_difference "Order.count" do
       post orders_url, params: { email: @email, variant_id: @variant.id }
     end
 
-    assert_redirected_to products_path
+    assert_redirected_to root_path
     assert_equal "Wrong inputs", flash[:alert]
   end
 
@@ -217,7 +217,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       post orders_url, params: { variant_id: @variant.id, quantity: 1 }
     end
 
-    assert_redirected_to products_path
+    assert_redirected_to root_path
   end
 
   test "an invalid quantity does not use up the discount code" do

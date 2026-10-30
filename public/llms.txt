@@ -18,8 +18,6 @@ Account Rift is a userless e-commerce storefront selling game accounts and in-ga
 ## Support
 
 - [FAQ](https://accountrift.com/faqs): answers to common questions.
-- [Contact support](https://accountrift.com/support_messages/new): form for order issues.
-- [Customer feedback](https://accountrift.com/feedbacks): reviews from completed orders.
 
 ## Legal
 

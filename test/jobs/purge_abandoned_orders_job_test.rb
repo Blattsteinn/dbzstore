@@ -21,11 +21,11 @@ class PurgeAbandonedOrdersJobTest < ActiveJob::TestCase
 
   test "never touches orders that are not pending" do
     paid = Order.create!(email: "paid@example.com", status: "paid", created_at: 3.days.ago)
-    cancelled = Order.create!(email: "cancel@example.com", status: "cancelled", created_at: 3.days.ago)
+    refunded = Order.create!(email: "refund@example.com", status: "refunded", created_at: 3.days.ago)
 
     PurgeAbandonedOrdersJob.perform_now
 
     assert Order.exists?(paid.id)
-    assert Order.exists?(cancelled.id)
+    assert Order.exists?(refunded.id)
   end
 end

@@ -9,8 +9,7 @@
   <div class="ar-side__group">
     <div class="ar-side__label">Sales</div>
     <%= admin_nav_link "Overview", dashboard_path, icon: "overview", current: admin_section == :overview %>
-    <%= admin_nav_link "Orders", dashboard_orders_path, icon: "orders", current: admin_section == :orders,
-                       count: counts[:pending], attention: true, count_label: "pending" %>
+    <%= admin_nav_link "Orders", dashboard_orders_path, icon: "orders", current: admin_section == :orders %>
     <%= admin_nav_link "Analytics", dashboard_analytics_path, icon: "analytics", current: admin_section == :analytics %>
   </div>
 
@@ -24,9 +23,6 @@
   <div class="ar-side__group">
     <div class="ar-side__label">Content</div>
     <%= admin_nav_link "FAQ", dashboard_faqs_path, icon: "faq", current: admin_section == :faqs, count: counts[:faqs] %>
-    <%= admin_nav_link "Feedback", dashboard_feedbacks_path, icon: "inbox", current: admin_section == :feedbacks, count: counts[:feedbacks] %>
-    <%= admin_nav_link "Support", support_messages_path, icon: "users", current: admin_section == :support,
-                       count: counts[:open_support], attention: true, count_label: "open" %>
   </div>
 
   <div class="ar-side__foot">

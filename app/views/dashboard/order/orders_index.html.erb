@@ -14,7 +14,7 @@
       <%= link_to dashboard_orders_path(q: @q.presence), aria: { current: @status.empty?.to_s } do %>
         All <span class="count"><%= number_with_delimiter(@total_count) %></span>
       <% end %>
-      <% @status_tabs.each do |status| %>
+      <% DashboardController::ORDER_STATUSES.each do |status| %>
         <%= link_to dashboard_orders_path(status: status, q: @q.presence), aria: { current: (@status == [status]).to_s } do %>
           <%= status.humanize %> <span class="count"><%= number_with_delimiter(@status_counts.fetch(status, 0)) %></span>
         <% end %>
@@ -59,7 +59,7 @@
                 order.status,
                 ar_money(total),
                 ar_datetime(order.created_at),
-                order.discord
+                order.contact_information
               ].join("\t")
             %>
             <tr data-href="<%= dashboard_order_path(order) %>">
@@ -73,7 +73,7 @@
               </td>
               <td class="is-trunc" title="<%= order.email %>">
                 <span class="is-primary"><%= order.email %></span>
-                <% if order.discord.present? %><span class="sub"><%= order.discord %></span><% end %>
+                <% if order.contact_information.present? %><span class="sub"><%= order.contact_information %></span><% end %>
               </td>
               <% product_title = [item&.product&.title, item&.variant&.title].compact.join(" · ") %>
               <td class="is-trunc" title="<%= product_title %>"><%= product_title.presence || "—" %></td>
