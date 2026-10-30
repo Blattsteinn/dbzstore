@@ -14,13 +14,12 @@ If you're not an admin you'll be bounced back to the storefront with *"You must 
 
 ## Dashboard overview
 
-The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, Analytics), **Catalog** (Products, Games, Discounts) and **Content** (FAQ). The Orders item shows how many orders are pending. *View store* at the bottom goes back to the storefront.
+The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, Analytics), **Catalog** (Products, Games, Discounts) and **Content** (FAQ). *View store* at the bottom goes back to the storefront.
 
 `/dashboard` reports the **last 7 days** by default; switch to 30 days or 12 months in the top right:
 - **Revenue** — sum of paid order items placed in the period, with the change vs the previous period and a small trend line
 - **Orders**, **Visitors**, **Product views** — same idea; Product views also names the most viewed product
 - **Latest orders** — orders in the period; if there were none it says so and shows the most recent ones instead
-- **Needs attention** — pending orders, live variants with 3 or fewer units/codes left (*Add codes* opens the editor), and multi-use discount codes that are used up or expire within 7 days
 - Click the Visitors or Product views card (or *Analytics* in the sidebar) for the full analytics page.
 
 ## Managing games
@@ -36,7 +35,7 @@ The admin is its own shell: a sidebar grouped into **Sales** (Overview, Orders, 
 
 **Dashboard → Products** (`/dashboard/productss` — yes, three s's, that's the real URL).
 
-- The list shows each product with its variant count and tags, **visibility** badge, **tier**, price range across variants (`€5.99–€89.99`) and total stock (*Low* in amber when a variant has 3 or fewer left). Search, the game select and the visibility filter apply as soon as you change them.
+- The list shows each product with its variant count and tags, **visibility** badge, **type** (*Static* or *Serial*, the product's Delivery setting), price range across variants (`€5.99–€89.99`) and total stock. Search, the game select and the visibility filter apply as soon as you change them.
 - **Reorder** (top right) switches to a list you drag into store order (or focus a handle and use the arrow keys), then *Save order*.
 - **Tags** tab — the game's tags with how many products use them; add or delete tags there.
 - **Create** — *New product* asks for title, game, visibility, tier and delivery type, then opens the editor for variants, codes, tags, images and descriptions.

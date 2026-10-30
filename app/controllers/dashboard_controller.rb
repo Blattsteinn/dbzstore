@@ -31,8 +31,6 @@ class DashboardController < ApplicationController
         @latest_orders = latest.where(created_at: window).to_a
         @latest_in_window = @latest_orders.any?
         @latest_orders = latest.to_a unless @latest_in_window
-
-        load_attention
     end
 
     def products_index
@@ -202,25 +200,6 @@ class DashboardController < ApplicationController
             acc[time.to_date] += value.to_i if time
         end
         dates.map { |date| by_date[date] }
-    end
-
-    # "Needs attention": the daily jobs — pending orders, low stock, campaign codes
-    # that are used up or about to expire.
-    def load_attention
-        @pending_count, @oldest_pending_at = Order.where(status: "pending")
-            .pick(Arel.sql("COUNT(*)"), Arel.sql("MIN(created_at)"))
-
-        @low_stock_variants = Variant.joins(:product).includes(:product)
-            .where(products: { visibility: "live" })
-            .where("variants.stock <= ?", DashboardHelper::LOW_STOCK)
-            .order(:stock).limit(5)
-
-        # Thank-you codes are single-use (amount 1) and get used up by design, so
-        # only multi-use codes count here.
-        @attention_discounts = Discount.where("amount > 1")
-            .where("expires_at IS NULL OR expires_at > ?", Time.current)
-            .where("remaining <= 0 OR expires_at <= ?", 7.days.from_now)
-            .order(:expires_at).limit(5)
     end
 
     # --- Analytics page sections ---------------------------------------------

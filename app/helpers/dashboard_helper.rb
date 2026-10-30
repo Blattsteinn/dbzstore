@@ -30,7 +30,7 @@ module DashboardHelper
     "tag"       => "M2.5 2.5h5l6 6-5 5-6-6z M5 5h.01"
   }.freeze
 
-  # A variant counts as "low" at or below this many units (overview + products list).
+  # A variant counts as "low" at or below this many units (product editor's Stock card only).
   LOW_STOCK = 3
 
   def ar_icon(name, label: nil, css: nil)
@@ -83,7 +83,6 @@ module DashboardHelper
 
   NAV_COUNTS_SQL = <<~SQL.squish.freeze
     SELECT
-      (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending,
       (SELECT COUNT(*) FROM products) AS products,
       (SELECT COUNT(*) FROM games) AS games,
       (SELECT COUNT(*) FROM discounts) AS discounts,
@@ -116,13 +115,12 @@ module DashboardHelper
     end
   end
 
-  def admin_nav_link(label, path, icon:, current: false, count: nil, attention: false, count_label: nil)
-    show_count = count.to_i.positive? || (!attention && count)
+  def admin_nav_link(label, path, icon:, current: false, count: nil)
     link_to path, class: "ar-side__item", aria: { current: (current ? "page" : nil) } do
       safe_join([
         ar_icon(icon),
         label,
-        (tag.span(count, class: ["count", ("attn" if attention)], title: (count_label && "#{count} #{count_label}")) if show_count)
+        (tag.span(count, class: "count") if count)
       ].compact)
     end
   end
