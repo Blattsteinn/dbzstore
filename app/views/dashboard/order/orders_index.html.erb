@@ -51,6 +51,7 @@
             <%
               item  = order.order_items.first
               total = order.order_items.sum { |line| line.price.to_i * line.quantity.to_i }
+              # Excel row: date stays yyyy-mm-dd (not ar_datetime) so Excel reads it as a date. Keep in sync with order_show.
               copy_line = [
                 order.public_id,
                 order.email,
@@ -58,7 +59,7 @@
                 item&.variant&.title,
                 order.status,
                 ar_money(total),
-                ar_datetime(order.created_at),
+                order.created_at.in_time_zone.strftime("%Y-%m-%d"),
                 order.discord
               ].join("\t")
             %>

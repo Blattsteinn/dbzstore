@@ -22,6 +22,7 @@
     <div class="ar-pagehead__meta">Placed <%= ar_datetime(@order.created_at) %> · <%= ar_money(total) %></div>
   </div>
   <div class="ar-pagehead__actions">
+    <%# Excel row: date stays yyyy-mm-dd (not ar_datetime) so Excel reads it as a date. Keep in sync with orders_index. %>
     <% copy_line = [
          @order.public_id,
          @order.email,
@@ -29,7 +30,7 @@
          first_item&.variant&.title,
          @order.status,
          ar_money(total),
-         ar_datetime(@order.created_at),
+         @order.created_at.in_time_zone.strftime("%Y-%m-%d"),
          @order.discord
        ].join("\t") %>
     <button type="button" class="ar-btn ar-btn--secondary" data-controller="clipboard"
