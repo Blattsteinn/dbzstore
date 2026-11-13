@@ -121,6 +121,29 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_not_equal 500, response.status
   end
 
+  test "Active Storage direct uploads are blocked" do
+    blob = { filename: "x.png", byte_size: 4, checksum: "abc", content_type: "image/png" }
+
+    assert_no_difference "ActiveStorage::Blob.count" do
+      post "/rails/active_storage/direct_uploads", params: { blob: blob }
+      assert_response :forbidden
+
+      post "/rails/active_storage/direct_uploads.json", params: { blob: blob }
+      assert_response :forbidden
+    end
+
+    put "/rails/active_storage/disk/some-token", params: "data"
+    assert_response :forbidden
+  end
+
+  test "stored images are still served" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("not really a png"), filename: "x.png", content_type: "image/png")
+
+    get rails_storage_proxy_path(blob)
+    assert_response :success
+  end
+
   test "CSP reports are throttled per IP after 20 a minute" do
     20.times do
       post "/csp-reports", params: "{}", headers: { "CONTENT_TYPE" => "application/csp-report" }

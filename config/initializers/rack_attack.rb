@@ -19,6 +19,15 @@ class Rack::Attack
   end
   email_key = ->(value) { value.is_a?(String) ? value.downcase.strip.presence : nil }
 
+  # The app never uses Active Storage direct uploads (admin forms upload through normal
+  # form posts), but Rails mounts the endpoint for everyone: any visitor could store a
+  # file in our bucket and have it served from our domain. Blocked requests get a 403.
+  # The disk PUT is the upload half of the same flow for the disk service (dev/test).
+  blocklist("active storage direct uploads") do |req|
+    req.path.start_with?("/rails/active_storage/direct_uploads") ||
+      (req.put? && req.path.start_with?("/rails/active_storage/disk/"))
+  end
+
   # Throttle order creation by IP: max 10 attempts per hour
   throttle("orders/ip", limit: 10, period: 1.hour) do |req|
     client_ip.(req) if path.(req) == "/orders" && req.post?
