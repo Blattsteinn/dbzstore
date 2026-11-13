@@ -165,7 +165,7 @@
             <tr>
               <th>Product</th>
               <th>Visibility</th>
-              <th>Tier</th>
+              <th>Type</th>
               <th class="is-num">Price</th>
               <th class="is-num">Stock</th>
               <th class="is-action"><span class="ar-sr">Actions</span></th>
@@ -173,7 +173,6 @@
           </thead>
           <tbody>
             <% @products.each do |product| %>
-              <% low = product.variants.select { |variant| variant.stock.to_i <= DashboardHelper::LOW_STOCK } %>
               <tr data-href="<%= edit_product_path(product) %>">
                 <td>
                   <%= link_to product.title, edit_product_path(product), class: "ar-rowlink" %>
@@ -182,23 +181,16 @@
                   </span>
                 </td>
                 <td><%= ar_status_badge(product.visibility) %></td>
-                <td><span class="ar-tag"><%= product.tier.capitalize %></span></td>
+                <td><span class="ar-tag"><%= product.deliverables.capitalize %></span></td>
                 <td class="is-num is-ink"><%= ar_money_range(product.variants.map(&:price)) %></td>
-                <td class="is-num">
-                  <% stock = product.variants.sum { |variant| variant.stock.to_i } %>
-                  <% if low.any? %>
-                    <span class="warn" title="<%= low.map { |v| "#{v.title}: #{v.stock} left" }.join(', ') %>"><%= number_with_delimiter(stock) %> · Low</span>
-                  <% else %>
-                    <%= number_with_delimiter(stock) %>
-                  <% end %>
-                </td>
+                <td class="is-num"><%= number_with_delimiter(product.variants.sum { |variant| variant.stock.to_i }) %></td>
                 <td class="is-action">
                   <%= ar_row_menu do %>
                     <%= link_to edit_product_path(product), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
-                    <%= button_to duplicate_product_product_path(product), method: :post, class: "ar-menu__item", form_class: "ar-inline-form" do %>
+                    <%= button_to duplicate_product_path(product), method: :post, class: "ar-menu__item", form_class: "ar-inline-form" do %>
                       <%= ar_icon("copy") %>Duplicate
                     <% end %>
-                    <% if product.visibility == "live" %>
+                    <% if product.live? %>
                       <%= link_to game_product_path(product.game_name, product), class: "ar-menu__item", target: "_blank", rel: "noopener" do %>
                         <%= ar_icon("external") %>View in store
                       <% end %>

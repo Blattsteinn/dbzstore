@@ -15,6 +15,9 @@
       <%= variant.fields_for :serials, available_serials, include_id: false do |serial| %>
         <li data-controller="remove-row">
           <span class="ar-mono ar-ink ar-strike"><%= serial.object.code %></span>
+          <% if serial.object.no_code_test? %>
+            <span class="ar-tag ar-codes__flag" title="Test code: the buyer gets the &quot;code sent manually shortly&quot; email and you get the missing-code alert">Test · no-code email</span>
+          <% end %>
           <%= serial.hidden_field :id %>
           <%= serial.hidden_field :code %>
           <%= ar_remove_toggle(serial, label: "Remove code #{serial.object.code}") %>
@@ -26,5 +29,6 @@
   <%= variant.textarea :new_serial_codes, rows: 3, autocomplete: "off", spellcheck: false,
       class: "ar-textarea ar-textarea--sm ar-mono", "aria-label": "Add codes",
       placeholder: "Paste new codes, one per line" %>
-  <span class="ar-help">Each line is one unit of stock (the same code can be added more than once). Blank lines are skipped.</span>
+  <span class="ar-help">Each line is one unit of stock (the same code can be added more than once). Blank lines are skipped.
+    <span class="ar-mono"><%= Serial::NO_CODE_TEST %></span> is a test code: it sells like any code, but the buyer gets the "sent manually shortly" email and you get the missing-code alert.</span>
 <% end %>

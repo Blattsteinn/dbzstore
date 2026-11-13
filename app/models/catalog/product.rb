@@ -8,9 +8,8 @@ class Product < ApplicationRecord
     DELIVERABLES = %w[static serial].freeze
 
     scope :visible, -> { where(visibility: "live") }
-
-    scope :dokkan, -> {where(game_name: "dokkan")}
-    scope :legends, -> {where(game_name: "legends")}
+    scope :for_game, ->(name) { where(game_name: name) }
+    scope :by_priority, -> { order(priority: :asc) }
 
     has_many :product_images, -> { order(priority: :asc) }, dependent: :destroy
     accepts_nested_attributes_for :product_images, allow_destroy: true,
@@ -53,12 +52,43 @@ class Product < ApplicationRecord
       product_images.first&.hero
     end
 
-    def epic?
-      tier == "epic"
-    end
-
     def serial?
       deliverables == "serial"
+    end
+
+    def live?
+      visibility == "live"
+    end
+
+    def units_sold
+      order_items.joins(:order).where(orders: { status: Order::PURCHASED_STATUSES }).sum(:quantity)
+    end
+
+    # Copy with variants, descriptions and tags, saved in one transaction.
+    # Serials and images are not copied.
+    def duplicate!
+      copy = dup
+      copy.title = "#{title} Copy"
+      copy.tag_ids = tag_ids
+      variants.each do |variant|
+        copy.variants.build(variant.attributes.except("id", "product_id", "created_at", "updated_at"))
+      end
+      localized_descriptions.each do |description|
+        copy.localized_descriptions.build(description: description.description, language_id: description.language_id)
+      end
+      copy.save!
+      copy
+    end
+
+    # Reorder mode: { "product id" => "priority" }. Returns how many products changed.
+    def self.reorder!(priorities)
+      priorities = priorities.to_h.compact_blank.transform_keys(&:to_s).transform_values(&:to_i)
+      changed = where(id: priorities.keys).reject { |product| product.priority == priorities[product.id.to_s] }
+
+      transaction do
+        changed.each { |product| product.update!(priority: priorities[product.id.to_s]) }
+      end
+      changed.size
     end
 
     # Tags available to attach in the editor: the ones belonging to this product's game.

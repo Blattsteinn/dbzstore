@@ -10,13 +10,10 @@ class DashboardController < ApplicationController
     STATS_WINDOW = PERIODS.fetch("7d").first # default overview window, in days
 
     # Order statuses that represent a completed sale (money actually earned).
-    # Deliberately excludes pending / cancelled / refunded.
+    # Deliberately excludes pending / refunded.
     SOLD_STATUSES = Order::PURCHASED_STATUSES
 
-    # Statuses the admin works with. Older orders may still carry "processing" or
-    # "cancelled" (still valid on Order); those get a tab only while such orders exist.
-    ORDER_STATUSES  = %w[pending paid delivered refunded].freeze
-    LEGACY_STATUSES = %w[processing cancelled].freeze
+    ORDER_STATUSES = Order::STATUSES
     VISIBILITIES   = %w[live hidden private on_hold].freeze
 
     def index
@@ -34,8 +31,6 @@ class DashboardController < ApplicationController
         @latest_orders = latest.where(created_at: window).to_a
         @latest_in_window = @latest_orders.any?
         @latest_orders = latest.to_a unless @latest_in_window
-
-        load_attention
     end
 
     def products_index
@@ -67,17 +62,16 @@ class DashboardController < ApplicationController
 
     def orders_index
         @q = params[:q].to_s.strip
-        @status = Array(params[:status]).compact_blank & (ORDER_STATUSES + LEGACY_STATUSES)
+        @status = Array(params[:status]).compact_blank & ORDER_STATUSES
 
         base = Order.all
         if @q.present?
             term = "%#{Order.sanitize_sql_like(@q)}%"
-            base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.discord ILIKE :term", term: term)
+            base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.contact_information ILIKE :term", term: term)
         end
 
         @status_counts = base.group(:status).count
         @total_count   = @status_counts.values.sum
-        @status_tabs   = ORDER_STATUSES + LEGACY_STATUSES.select { |status| @status_counts[status].to_i.positive? || @status.include?(status) }
 
         scope = base.includes(order_items: [:product, :variant]).order(created_at: :desc)
         scope = scope.where(status: @status) if @status.any?
@@ -88,16 +82,6 @@ class DashboardController < ApplicationController
     def order_show
         @order = Order.includes(order_items: [:product, :variant, :serial]).find(params[:id])
         render "dashboard/order/order_show"
-    end
-
-    def feedback_index
-        @pagy, @feedbacks = pagy(:offset, Feedback.order(created_at: :desc), limit: 25)
-        render "dashboard/feedback/feedback_index"
-    end
-
-    def feedback_show
-        @feedback = Feedback.includes(:order).find(params[:id])
-        render "dashboard/feedback/feedback_show"
     end
 
     def games_index
@@ -216,25 +200,6 @@ class DashboardController < ApplicationController
             acc[time.to_date] += value.to_i if time
         end
         dates.map { |date| by_date[date] }
-    end
-
-    # "Needs attention": the daily jobs — pending orders, low stock, campaign codes
-    # that are used up or about to expire.
-    def load_attention
-        @pending_count, @oldest_pending_at = Order.where(status: "pending")
-            .pick(Arel.sql("COUNT(*)"), Arel.sql("MIN(created_at)"))
-
-        @low_stock_variants = Variant.joins(:product).includes(:product)
-            .where(products: { visibility: "live" })
-            .where("variants.stock <= ?", DashboardHelper::LOW_STOCK)
-            .order(:stock).limit(5)
-
-        # Thank-you codes are single-use (amount 1) and get used up by design, so
-        # only multi-use codes count here.
-        @attention_discounts = Discount.where("amount > 1")
-            .where("expires_at IS NULL OR expires_at > ?", Time.current)
-            .where("remaining <= 0 OR expires_at <= ?", 7.days.from_now)
-            .order(:expires_at).limit(5)
     end
 
     # --- Analytics page sections ---------------------------------------------

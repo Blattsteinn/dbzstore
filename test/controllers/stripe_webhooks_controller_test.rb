@@ -31,7 +31,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert @order.reload.paid?
-    # The code's use was taken at checkout (OrdersController#set_discount), not here.
+    # The code's use was taken at checkout (Discount.redeem_code), not here.
     assert_equal 2, @discount.reload.remaining
 
     # The thank-you code is locked to the purchased game and expires in 3 months.
@@ -143,7 +143,6 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
   test "a duplicate completed event does not re-process an already paid order" do
     Stripe::Webhook.stub :construct_event, completed_event do
       post stripe_webhooks_url
-      @order.update!(status: "delivered")
 
       assert_no_enqueued_emails do
         assert_no_difference ["Discount.count", -> { @variant.reload.stock }] do
@@ -153,7 +152,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_equal "delivered", @order.reload.status
+    assert_equal "paid", @order.reload.status
   end
 
   test "completed event for a refunded order leaves it refunded" do

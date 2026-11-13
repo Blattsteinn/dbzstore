@@ -10,9 +10,6 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
   <link rel="preload" href="<%= asset_path("inter.woff2") %>" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="<%= asset_path("orbitron.woff2") %>" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="48x48">
@@ -93,7 +90,6 @@
       <span>&copy; <%= Time.current.year %> Account Rift</span>
       <%= link_to "Games", root_path, class: ("is-active" if nav_active?("games")) %>
       <%= link_to "FAQ", faqs_path, class: ("is-active" if nav_active?("faqs")) %>
-      <%= link_to "Support", new_support_message_path, class: ("is-active" if nav_active?("support_messages")) %>
       <%= link_to "Delivery", instructions_path, class: ("is-active" if nav_active?("instructions")) %>
       <%= link_to "Terms of Service", tos_path, class: ("is-active" if nav_active?("legal", "terms")) %>
       <%= link_to "Privacy Policy", privacy_path, class: ("is-active" if nav_active?("legal", "privacy")) %>
