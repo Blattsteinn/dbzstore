@@ -51,8 +51,10 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "every card gets the gold BUY button regardless of tier" do
-    Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
-                    deliverables: "static", payment_type: "stripe", tier: "epic")
+    epic = Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
+                           deliverables: "static", payment_type: "stripe", tier: "epic")
+    # A card without stock says "Sold out" instead of BUY.
+    [epic, @product].each { |product| Variant.create!(product: product, title: "Basic", price: 1000, stock: 1) }
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
@@ -307,5 +309,108 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match %r{/assets/dashboard[^"']*\.css}, response.body
+  end
+  # ---------------------------------------------------------------
+  # Admin: new / create / destroy / reorder
+  # ---------------------------------------------------------------
+
+  def sign_in_admin
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+  end
+
+  test "product admin actions are closed to visitors and non-admins" do
+    get new_product_url
+    assert_redirected_to new_user_session_path
+
+    assert_no_difference "Product.count" do
+      post products_url, params: { product: { title: "X", visibility: "live", payment_type: "stripe", deliverables: "static", game_name: "dokkan" } }
+      delete product_url(@product)
+    end
+    assert_redirected_to new_user_session_path
+
+    sign_in User.create!(email: "user@example.com", password: "password")
+    get edit_product_url(@product)
+    assert_redirected_to root_path
+    assert_no_difference "Product.count" do
+      delete product_url(@product)
+    end
+    assert_redirected_to root_path
+  end
+
+  test "admin can open the new product form" do
+    sign_in_admin
+
+    get new_product_url
+
+    assert_response :ok
+    assert_select "form[action=?]", products_path
+  end
+
+  test "admin creates a product and lands in its editor" do
+    sign_in_admin
+
+    assert_difference "Product.count", 1 do
+      post products_url, params: { product: { title: "Fresh account", visibility: "hidden", payment_type: "stripe",
+                                              deliverables: "serial", game_name: "dokkan", tier: "rare" } }
+    end
+
+    product = Product.order(:id).last
+    assert_redirected_to edit_product_path(product)
+    assert_equal ["Fresh account", "hidden", "serial", "rare"], [product.title, product.visibility, product.deliverables, product.tier]
+
+    follow_redirect!
+    assert_response :ok
+  end
+
+  test "creating a product without a title re-renders the form" do
+    sign_in_admin
+
+    assert_no_difference "Product.count" do
+      post products_url, params: { product: { title: "", visibility: "live", payment_type: "stripe",
+                                              deliverables: "static", game_name: "dokkan" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "form[action=?]", products_path
+  end
+
+  test "an update that fails validation re-renders the editor" do
+    sign_in_admin
+
+    patch product_url(@product), params: { product: { title: "" } }
+
+    assert_response :unprocessable_entity
+    assert_equal "Test Product", @product.reload.title
+  end
+
+  test "admin deletes a product and its orders keep their items" do
+    sign_in_admin
+    variant = @product.variants.create!(title: "V", price: 500, stock: 2)
+    order = Order.create!(email: "buyer@example.com", status: "paid")
+    item = order.order_items.create!(product: @product, variant: variant, quantity: 1, price: 500)
+
+    assert_difference "Product.count", -1 do
+      delete product_url(@product)
+    end
+
+    assert_redirected_to dashboard_products_path
+    assert_includes flash[:notice], "Test Product"
+    assert_equal [nil, nil, 500], item.reload.values_at(:product_id, :variant_id, :price)
+
+    # The order page and the orders list still render without the product.
+    get dashboard_order_url(order)
+    assert_response :ok
+    get dashboard_orders_url
+    assert_response :ok
+  end
+
+  test "update_priorities with nothing changed says so and goes back" do
+    sign_in_admin
+    @product.update!(priority: 3)
+
+    patch update_priorities_products_url, params: { priorities: { @product.id => 3 } }
+
+    assert_redirected_to dashboard_products_path
+    assert_equal "No order changes to save.", flash[:notice]
   end
 end

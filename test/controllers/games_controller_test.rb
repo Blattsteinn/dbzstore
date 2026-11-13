@@ -62,13 +62,16 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "admin actions require an admin" do
+    # Signed out: Devise sends you to the sign-in page.
     get new_game_url
-    assert_redirected_to root_path
+    assert_redirected_to new_user_session_path
 
     assert_no_difference("Game.count") do
       post games_url, params: { game: { name: "optc", official_name: "One Piece Treasure Cruise" } }
     end
-    assert_redirected_to root_path
+    assert_redirected_to new_user_session_path
+
+    # Signed in without the admin flag: back to the home page.
 
     sign_in User.create!(email: "user@example.com", password: "password123", admin: false)
     get edit_game_url(@dokkan)
@@ -169,5 +172,22 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("Game.count") { delete game_url(@dokkan) }
     assert_redirected_to dashboard_games_path
     assert_match /still has 1 product/, flash[:alert]
+  end
+  test "admin can open the new game form" do
+    sign_in_as_admin
+
+    get new_game_url
+
+    assert_response :ok
+    assert_select "form[action=?]", games_path
+  end
+
+  test "update re-renders the form on invalid input" do
+    sign_in_as_admin
+
+    patch game_url(@dokkan), params: { game: { name: "Not A Slug!", official_name: "" } }
+
+    assert_response :unprocessable_entity
+    assert_equal "dokkan", @dokkan.reload.name
   end
 end

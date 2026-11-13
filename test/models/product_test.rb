@@ -32,8 +32,9 @@ class ProductTest < ActiveSupport::TestCase
                                             serials_attributes: [{ id: removed.id, _destroy: "1" }] }])
 
     variant.reload
-    assert_equal %w[BBB CCC DDD], variant.serials.pluck(:code)
-    assert_equal 3, variant.stock
+    # BBB was pasted again: repeated codes are kept, each line is one unit.
+    assert_equal %w[BBB CCC DDD BBB], variant.serials.pluck(:code)
+    assert_equal 4, variant.stock
   end
 
   test "a static product keeps its manual stock" do
@@ -49,6 +50,8 @@ class ProductTest < ActiveSupport::TestCase
     variant = product.variants.first
     variant.serials.find_by!(code: "AAA").update!(available: false)
 
+    # Loaded fresh, as the editor does (the objects above still hold the unsold AAA).
+    product = Product.find(product.id)
     product.update!(variants_attributes: [{ id: variant.id, new_serial_codes: "AAA\nCCC" }])
 
     variant.reload
@@ -133,5 +136,27 @@ class ProductTest < ActiveSupport::TestCase
     assert first.live?
     assert_not hidden.live?
     assert_equal [elsewhere], Product.visible.for_game("legends").to_a
+  end
+  test "a product without images has no primary image, thumbnail or display image" do
+    product = build_product(deliverables: "static")
+    product.save!
+
+    assert_nil product.primary_image
+    assert_nil product.thumbnail
+    assert_nil product.display_image
+  end
+
+  test "a serial variant being removed is left alone while stock is synced" do
+    product = build_product(deliverables: "serial", variants_attributes: [
+      { title: "Keep", new_serial_codes: "AAA" }, { title: "Drop", new_serial_codes: "BBB\nCCC" }
+    ])
+    product.save!
+    keep, drop = Product.find(product.id).variants.to_a
+
+    Product.find(product.id).update!(variants_attributes: [{ id: drop.id, _destroy: "1" }])
+
+    assert_equal [keep.id], product.reload.variants.pluck(:id)
+    assert_equal 1, keep.reload.stock
+    assert_equal 0, Serial.where(variant_id: drop.id).count
   end
 end

@@ -144,4 +144,12 @@ class FaqsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to dashboard_faqs_url
   end
+  test "update with invalid params re-renders the edit form" do
+    sign_in_as_admin
+
+    patch faq_url(@faq), params: { faq: { question: "", answer: "" } }
+
+    assert_response :unprocessable_entity
+    assert_equal "How fast is delivery?", @faq.reload.question
+  end
 end

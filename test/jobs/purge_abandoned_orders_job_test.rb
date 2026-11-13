@@ -28,4 +28,27 @@ class PurgeAbandonedOrdersJobTest < ActiveJob::TestCase
     assert Order.exists?(paid.id)
     assert Order.exists?(refunded.id)
   end
+  test "an order that gets paid while the job runs is not purged" do
+    order = Order.create!(email: "slow@example.com", status: "pending", created_at: 26.hours.ago)
+
+    # The webhook marks it paid after the job picked it up but before the job locks it.
+    Order.class_eval do
+      alias_method :destroy_if_pending_without_race, :destroy_if_pending
+      define_method(:destroy_if_pending) do
+        Order.where(id: id).update_all(status: "paid")
+        destroy_if_pending_without_race
+      end
+    end
+
+    begin
+      PurgeAbandonedOrdersJob.perform_now
+    ensure
+      Order.class_eval do
+        alias_method :destroy_if_pending, :destroy_if_pending_without_race
+        remove_method :destroy_if_pending_without_race
+      end
+    end
+
+    assert_equal "paid", order.reload.status
+  end
 end

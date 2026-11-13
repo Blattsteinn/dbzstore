@@ -25,7 +25,8 @@ class OrderItemTest < ActiveSupport::TestCase
   end
 
   test "deleting the product keeps the item and its price" do
-    @product.destroy
+    # Reloaded: @product still holds the empty variants list from before @variant existed.
+    @product.reload.destroy
 
     @item.reload
     assert_nil @item.product_id

@@ -109,16 +109,22 @@ class RackAttackTest < ActionDispatch::IntegrationTest
   end
 
   test "a format suffix still counts towards the throttle" do
-    10.times { post "/users/sign_in.json", params: { user: { email: "u@example.com", password: "x" } } }
+    # Different emails, so only the per-IP limit is in play (a request stopped by the
+    # per-email throttle isn't counted by the ones after it).
+    10.times { |i| post "/users/sign_in.json", params: { user: { email: "u#{i}@example.com", password: "x" } } }
 
     post "/users/sign_in.json", params: { user: { email: "other@example.com", password: "x" } }
     assert_equal 429, response.status
   end
 
   test "a malformed JSON body does not crash the throttles" do
-    post user_session_path, params: "{not json", headers: { "CONTENT_TYPE" => "application/json" }
+    # Straight through the middleware: in the test environment Rails' own error page
+    # for an unparseable body fails to render, which would hide what we're checking.
+    env = Rack::MockRequest.env_for("/users/sign_in", method: "POST", input: "{not json",
+                                    "CONTENT_TYPE" => "application/json")
+    status, = Rack::Attack.new(->(_env) { [200, {}, ["ok"]] }).call(env)
 
-    assert_not_equal 500, response.status
+    assert_equal 200, status
   end
 
   test "Active Storage direct uploads are blocked" do

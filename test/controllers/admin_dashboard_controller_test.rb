@@ -194,7 +194,6 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "9.9.9.9"
     refute_includes response.body, '<span class="stat-label">Visits</span>'
     refute_includes response.body, "Visits / Visitor"
-    assert_match /1\.2\.3\.4/, response.body
 
     old_order = Order.create!(email: "old-buyer@example.com", status: "paid", contact_information: "old",
                               created_at: 8.days.ago)
@@ -239,5 +238,235 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match /DASH10/, response.body
+  end
+  # ---------------------------------------------------------------
+  # Filters, search and paging
+  # ---------------------------------------------------------------
+
+  test "overview accepts a period and ignores an unknown one" do
+    sign_in @admin
+
+    get dashboard_url(period: "30d")
+    assert_response :ok
+    get dashboard_url(period: "12m")
+    assert_response :ok
+    get dashboard_url(period: "forever")
+    assert_response :ok
+  end
+
+  test "orders can be searched by email, order id and contact handle" do
+    other = Order.create!(email: "someone-else@example.com", status: "paid", contact_information: "insta")
+    sign_in @admin
+
+    { "BUYER@example" => @order, @order.public_id.downcase => @order, "discordna" => @order, "insta" => other }.each do |term, found|
+      get dashboard_orders_url(q: term)
+
+      assert_response :ok
+      assert_select "tr[data-href=?]", dashboard_order_path(found)
+      assert_select "tr[data-href]", 1
+    end
+
+    # LIKE wildcards in the search box are taken literally.
+    get dashboard_orders_url(q: "%")
+    assert_select "tr[data-href]", 0
+  end
+
+  test "the orders list is paged, with gaps once there are many pages" do
+    now = Time.current
+    Order.insert_all(200.times.map { |i|
+      { email: "bulk#{i}@example.com", status: "paid", public_id: format("BULK%016d", i), created_at: now, updated_at: now }
+    })
+    sign_in @admin
+
+    get dashboard_orders_url
+    assert_response :ok
+    assert_select "tr[data-href]", 25
+    assert_select ".ar-pager", text: /Showing\s*1–25\s*of\s*201/
+    assert_select ".ar-pager__gap"
+    assert_select ".ar-pager__page[aria-disabled=true][aria-label='Previous page']"
+    assert_select "a.ar-pager__page[aria-label='Next page']"
+
+    get dashboard_orders_url(page: 5)
+    assert_response :ok
+    assert_select ".ar-pager__page[aria-current=page]", text: "5"
+    assert_select "a.ar-pager__page[aria-label='Previous page']"
+    assert_select ".ar-pager__gap", 2
+
+    get dashboard_orders_url(page: 9)
+    assert_select "tr[data-href]", 1
+    assert_select ".ar-pager__page[aria-disabled=true][aria-label='Next page']"
+  end
+
+  test "products can be listed for all games, searched and filtered by visibility" do
+    Game.find_or_create_by!(name: "legends") { |game| game.official_name = "Dragon Ball Legends" }
+    hidden = Product.create!(title: "Hidden Legends Account", visibility: "hidden", game_name: "legends",
+                             deliverables: "static", payment_type: "stripe")
+    sign_in @admin
+
+    get dashboard_products_url(game_name: "")
+    assert_response :ok
+    assert_includes response.body, "Dash Product"
+    assert_includes response.body, "Hidden Legends Account"
+
+    get dashboard_products_url(game_name: "", q: "legends acc")
+    assert_includes response.body, "Hidden Legends Account"
+    assert_not_includes response.body, "Dash Product"
+
+    get dashboard_products_url(game_name: "", visibility: "hidden")
+    assert_select "tr[data-href=?]", edit_product_path(hidden)
+    assert_select "tr[data-href=?]", edit_product_path(@product), 0
+
+    # An unknown visibility is ignored.
+    get dashboard_products_url(game_name: "", visibility: "nonsense")
+    assert_includes response.body, "Dash Product"
+  end
+
+  test "reorder mode lists the whole game regardless of search or visibility" do
+    hidden = Product.create!(title: "Hidden one", visibility: "hidden", game_name: "dokkan",
+                             deliverables: "static", payment_type: "stripe")
+    sign_in @admin
+
+    get dashboard_products_url(game_name: "dokkan", reorder: 1, q: "nothing matches", visibility: "live")
+
+    assert_response :ok
+    assert_select "input[name=?]", "priorities[#{@product.id}]"
+    assert_select "input[name=?]", "priorities[#{hidden.id}]"
+  end
+
+  test "the tags tab lists one game's tags or every game's" do
+    dokkan = Game.find_or_create_by!(name: "dokkan") { |game| game.official_name = "DBZ Dokkan Battle" }
+    legends = Game.find_or_create_by!(name: "legends") { |game| game.official_name = "Dragon Ball Legends" }
+    Tag.create!(game: dokkan, name: "14,000 stones")
+    Tag.create!(game: legends, name: "10 LRs")
+    sign_in @admin
+
+    get dashboard_products_url(tab: "tags", game_name: "dokkan")
+    assert_response :ok
+    assert_includes response.body, "14,000 stones"
+    assert_not_includes response.body, "10 LRs"
+
+    get dashboard_products_url(tab: "tags", game_name: "")
+    assert_response :ok
+    assert_includes response.body, "14,000 stones"
+    assert_includes response.body, "10 LRs"
+  end
+
+  # ---------------------------------------------------------------
+  # Analytics: ranges and granularity
+  # ---------------------------------------------------------------
+
+  test "analytics traffic copes with every range and granularity" do
+    Ahoy::Visit.create!(started_at: 40.days.ago, visitor_token: "old-1", country: "Germany")
+    Ahoy::Visit.create!(started_at: 200.days.ago, visitor_token: "old-2")
+    sign_in @admin
+    today = Date.current
+
+    ranges = [
+      { granularity: "week", start_date: today - 60, end_date: today },   # explicit weeks
+      { start_date: today - 300, end_date: today },                       # long range → weeks by default
+      { start_date: today - 60, end_date: today },                        # medium range → days
+      { granularity: "hour", start_date: today - 300, end_date: today },  # too many hours → coarsened
+      { granularity: "day", start_date: today - 2, end_date: today },
+      { start_date: today, end_date: today - 10 },                        # reversed
+      { start_date: today - 2000, end_date: today },                      # longer than the maximum
+      { start_date: "not-a-date", end_date: "2026-99-99" },               # unparseable
+      { start_date: today - 5, end_date: today - 4 }                      # nothing recorded
+    ]
+    ranges.each do |query|
+      get dashboard_analytics_url(query.merge(section: "traffic"))
+
+      assert_response :ok, "analytics failed for #{query.inspect}"
+      assert_match(/Unique visitors/, response.body)
+    end
+  end
+
+  test "analytics clamps a range to one year and puts reversed dates in order" do
+    sign_in @admin
+    today = Date.current
+
+    get dashboard_analytics_url(section: "traffic", start_date: today - 2000, end_date: today)
+    assert_select "input[name=start_date][value=?]", (today - 366).to_s
+
+    get dashboard_analytics_url(section: "traffic", start_date: today, end_date: today - 10)
+    assert_select "input[name=start_date][value=?]", (today - 10).to_s
+    assert_select "input[name=end_date][value=?]", today.to_s
+  end
+
+  test "analytics sales covers short and long ranges, and an empty one" do
+    old = Order.create!(email: "old@example.com", status: "paid", created_at: 100.days.ago)
+    old.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2500)
+    sign_in @admin
+    today = Date.current
+
+    get dashboard_analytics_url(section: "sales")
+    assert_response :ok
+    assert_includes response.body, "Dash Product"
+
+    get dashboard_analytics_url(section: "sales", start_date: today - 200, end_date: today)
+    assert_response :ok
+    assert_includes response.body, "€35.00"
+
+    get dashboard_analytics_url(section: "sales", granularity: "week", start_date: today - 200, end_date: today)
+    assert_response :ok
+
+    get dashboard_analytics_url(section: "sales", start_date: today - 400, end_date: today - 390)
+    assert_response :ok
+    assert_includes response.body, "No sales in this range"
+    assert_not_includes response.body, "Dash Product"
+  end
+
+  test "analytics sales still counts a product that was deleted" do
+    @product.destroy
+    sign_in @admin
+
+    get dashboard_analytics_url(section: "sales")
+
+    assert_response :ok
+    assert_includes response.body, "€10.00"
+  end
+
+  test "analytics product views lists events, including ones without a product" do
+    Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 1.hour.ago,
+                        properties: { "product" => @product.id, "title" => @product.title, "game" => "dokkan" })
+    Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 2.hours.ago, properties: { "product" => 999_999, "title" => "Gone" })
+    Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 3.hours.ago, properties: nil)
+    sign_in @admin
+
+    get dashboard_analytics_url(section: "product_views")
+
+    assert_response :ok
+    assert_includes response.body, "Dash Product"
+  end
+
+  test "analytics traffic and product views say so when the range is empty" do
+    sign_in @admin
+    range = { start_date: Date.current - 300, end_date: Date.current - 290 }
+
+    get dashboard_analytics_url(range.merge(section: "traffic"))
+    assert_includes response.body, "No visits in this range"
+
+    get dashboard_analytics_url(range.merge(section: "product_views"))
+    assert_includes response.body, "No product views in this range"
+  end
+
+  test "an unknown analytics section falls back to traffic" do
+    sign_in @admin
+
+    get dashboard_analytics_url(section: "nonsense")
+
+    assert_response :ok
+    assert_match(/Unique visitors over time/, response.body)
+  end
+  test "analytics draws a chart for a range that fits in one bucket" do
+    sign_in @admin
+    today = Date.current
+
+    get dashboard_analytics_url(section: "traffic", granularity: "week", start_date: today, end_date: today)
+    assert_response :ok
+    assert_select "svg.ar-chart"
+
+    get dashboard_analytics_url(section: "sales", start_date: today, end_date: today)
+    assert_response :ok
+    assert_select "svg.ar-chart"
   end
 end

@@ -142,4 +142,10 @@ class VariantTest < ActiveSupport::TestCase
     assert_nil item.reload.variant_id
     assert_equal 0, Serial.where(variant_id: @variant.id).count
   end
+  test "nested serials with a blank code are ignored" do
+    @product.reload.update!(variants_attributes: [{ id: @variant.id, serials_attributes: [{ code: "" }, { code: "REAL-1" }] }])
+
+    assert_equal %w[REAL-1], @variant.reload.serials.pluck(:code)
+    assert_equal 1, @variant.stock
+  end
 end

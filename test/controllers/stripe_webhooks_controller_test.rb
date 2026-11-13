@@ -285,4 +285,76 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
   end
+  # ---------------------------------------------------------------
+  # Signature and unknown events
+  # ---------------------------------------------------------------
+
+  test "a request without a valid Stripe signature is rejected and changes nothing" do
+    payload = { id: "evt_1", type: "checkout.session.completed",
+                data: { object: { id: @order.stripe_session_id, payment_status: "paid" } } }.to_json
+
+    assert_no_enqueued_emails do
+      post stripe_webhooks_url, params: payload, headers: { "CONTENT_TYPE" => "application/json" }
+      assert_response :bad_request
+      assert_equal "Invalid signature", response.body
+
+      post stripe_webhooks_url, params: payload,
+                                headers: { "CONTENT_TYPE" => "application/json", "Stripe-Signature" => "t=1,v1=forged" }
+      assert_response :bad_request
+    end
+
+    assert_equal "pending", @order.reload.status
+  end
+
+  test "a correctly signed event is accepted" do
+    secret = "whsec_test_secret"
+    payload = { id: "evt_1", object: "event", type: "checkout.session.expired",
+                data: { object: { id: @order.stripe_session_id, object: "checkout.session" } } }.to_json
+    timestamp = Time.now.to_i
+    signature = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{timestamp}.#{payload}")
+
+    original = ENV["STRIPE_WEBHOOK_SECRET"]
+    ENV["STRIPE_WEBHOOK_SECRET"] = secret
+    begin
+      assert_difference "Order.count", -1 do
+        post stripe_webhooks_url, params: payload,
+                                  headers: { "CONTENT_TYPE" => "application/json", "Stripe-Signature" => "t=#{timestamp},v1=#{signature}" }
+      end
+    ensure
+      ENV["STRIPE_WEBHOOK_SECRET"] = original
+    end
+
+    assert_response :ok
+  end
+
+  test "an unreadable payload is rejected" do
+    Stripe::Webhook.stub :construct_event, ->(*) { raise JSON::ParserError, "bad" } do
+      post stripe_webhooks_url
+    end
+
+    assert_response :bad_request
+    assert_equal "Invalid payload", response.body
+  end
+
+  test "an event type we don't handle is acknowledged and ignored" do
+    Stripe::Webhook.stub :construct_event, session_event("payment_intent.succeeded") do
+      assert_no_enqueued_emails do
+        post stripe_webhooks_url
+      end
+    end
+
+    assert_response :ok
+    assert_equal "pending", @order.reload.status
+  end
+
+  test "an expired or failed checkout for an unknown session is acknowledged" do
+    @order.destroy
+
+    %w[checkout.session.expired checkout.session.async_payment_failed].each do |type|
+      Stripe::Webhook.stub :construct_event, session_event(type) do
+        post stripe_webhooks_url
+      end
+      assert_response :ok
+    end
+  end
 end

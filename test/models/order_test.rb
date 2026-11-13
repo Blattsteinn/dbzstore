@@ -169,4 +169,14 @@ class OrderTest < ActiveSupport::TestCase
     end
     assert_equal 1, variant.reload.stock
   end
+  test "fulfill! an order without items still marks it paid, with a code for any game" do
+    order = Order.create!(email: "buyer@example.com")
+
+    discount, serial, deliverables = order.fulfill!
+
+    assert order.reload.paid?
+    assert_nil discount.game_name
+    assert_nil serial
+    assert_equal "static", deliverables
+  end
 end

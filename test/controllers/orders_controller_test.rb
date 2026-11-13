@@ -82,7 +82,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Wrong inputs", flash[:alert]
   end
 
-
+  test "missing variant_id redirects home with an alert" do
     assert_no_difference "Order.count" do
       post orders_url, params: { email: @email, quantity: 1 }
     end
@@ -228,9 +228,10 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
 
   test "a single-use code only discounts the first of two simultaneous checkouts" do
     discount = Discount.create!(code: "ONCE20", amount: 1, remaining: 1, percentage: 20)
-    fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
+    # Each checkout gets its own Stripe session (orders.stripe_session_id is unique).
+    sessions = %w[cs_test_1 cs_test_2].map { |id| Struct.new(:id, :url).new(id, "https://checkout.stripe.com/pay/#{id}") }
 
-    Stripe::Checkout::Session.stub :create, ->(params) { fake_session } do
+    Stripe::Checkout::Session.stub :create, ->(params) { sessions.shift } do
       2.times do
         post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1, code: "ONCE20" }
       end

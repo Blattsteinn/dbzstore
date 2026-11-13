@@ -45,7 +45,7 @@ class PurchaseFormTest < ApplicationSystemTestCase
   test "a sold-out variant is shown but can't be picked" do
     find(".hero-variant-summary").click
 
-    assert_selector "label.hero-variant-option.is-out-of-stock", text: "Out of stock"
+    assert_selector "label.hero-variant-option.is-out-of-stock", text: /out of stock/i
     assert find("label.hero-variant-option.is-out-of-stock input[type=radio]", visible: :all).disabled?
   end
 

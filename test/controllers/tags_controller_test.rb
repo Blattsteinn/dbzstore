@@ -15,6 +15,12 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("Tag.count") do
       post tags_url, params: { tag: { name: "10 LRs", game_id: @game.id } }
     end
+    assert_redirected_to new_user_session_path
+
+    sign_in User.create!(email: "user@example.com", password: "password123", admin: false)
+    assert_no_difference("Tag.count") do
+      post tags_url, params: { tag: { name: "10 LRs", game_id: @game.id } }
+    end
     assert_redirected_to root_path
   end
 
@@ -65,5 +71,15 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
     patch product_url(product), params: { product: { tag_ids: ["", tag.id] } }
     assert_equal [tag], product.reload.tags
+  end
+  test "a tag for a game that doesn't exist is refused" do
+    sign_in_as_admin
+
+    assert_no_difference("Tag.count") do
+      post tags_url, params: { tag: { name: "10 LRs", game_id: 0 } }
+    end
+
+    assert_redirected_to dashboard_products_path(game_name: "", tab: "tags")
+    assert_match(/Tag not created/, flash[:alert])
   end
 end
