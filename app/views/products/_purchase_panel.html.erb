@@ -47,11 +47,11 @@
     <%= form.hidden_field :code, value: "none" %>
 
         <%= form.label :email, "Email (required)" %>
-        <%= form.email_field :email, placeholder: "you@example.com", required: true,
+        <%= form.email_field :email, placeholder: "you@example.com", required: true, maxlength: Order::EMAIL_MAX_LENGTH,
         data: { action: "focus->checkout-form#positionEmailField" } %>
 
     <%= form.label :contact_information, "Instagram / Discord (optional)" %>
-    <%= form.text_field :contact_information, placeholder: "username" %>
+    <%= form.text_field :contact_information, placeholder: "username", maxlength: Order::CONTACT_MAX_LENGTH %>
 
     <div class="ev-pay">
         <span class="ev-pay-label">Supported methods</span>

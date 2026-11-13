@@ -7,7 +7,13 @@ class Order < ApplicationRecord
 
     before_validation :generate_public_id, on: :create
     validates :status, inclusion: { in: STATUSES }
+    # Customer-typed text is capped: it's stored, emailed to the owner and shown in the dashboard.
+    EMAIL_MAX_LENGTH = 254
+    CONTACT_MAX_LENGTH = 100
+    # Length is checked on create only, so an older, longer row can still change status.
     validates :email, presence: true
+    validates :email, length: { maximum: EMAIL_MAX_LENGTH }, on: :create
+    validates :contact_information, length: { maximum: CONTACT_MAX_LENGTH }, on: :create
 
     belongs_to :user, optional: true
     has_many :order_items, dependent: :destroy

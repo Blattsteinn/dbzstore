@@ -25,4 +25,14 @@ class OrderTest < ActiveSupport::TestCase
     assert_not order.destroy_if_pending
     assert_equal 1, discount.reload.remaining # given back once, not twice
   end
+
+  test "email and contact information have a maximum length" do
+    order = Order.new(email: "#{'a' * 250}@example.com", contact_information: "x" * 101)
+
+    assert_not order.valid?
+    assert order.errors[:email].any?
+    assert order.errors[:contact_information].any?
+
+    assert Order.new(email: "buyer@example.com", contact_information: "x" * 100).valid?
+  end
 end

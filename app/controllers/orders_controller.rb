@@ -103,6 +103,8 @@ class OrdersController < ApplicationController
 
     def load_checkout
         valid = params[:email].to_s.match?(URI::MailTo::EMAIL_REGEXP) &&
+            params[:email].to_s.length <= Order::EMAIL_MAX_LENGTH &&
+            params[:contact_information].to_s.length <= Order::CONTACT_MAX_LENGTH &&
             params[:variant_id].present? && params[:quantity].present?
         return redirect_to(root_path, alert: "Wrong inputs") unless valid
 
@@ -114,8 +116,8 @@ class OrdersController < ApplicationController
         return redirect_to(root_path, alert: "Invalid quantity") if @quantity != 1
 
         @product = @variant.product
-        @contact_information = params[:contact_information]
-        @email               = params[:email]
+        @contact_information = params[:contact_information].to_s.presence
+        @email               = params[:email].to_s
     end
 
     # --- Params ---

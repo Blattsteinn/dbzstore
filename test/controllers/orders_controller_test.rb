@@ -61,7 +61,28 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Wrong inputs", flash[:alert]
   end
 
-  test "missing variant_id redirects home with an alert" do
+  test "an over-long email is rejected without creating an order" do
+    assert_no_difference "Order.count" do
+      post orders_url, params: { email: "#{'a' * 250}@example.com", variant_id: @variant.id, quantity: 1 }
+    end
+
+    assert_redirected_to root_path
+    assert_equal "Wrong inputs", flash[:alert]
+  end
+
+  test "over-long contact information is rejected without creating an order" do
+    assert_no_difference "Order.count" do
+      post orders_url, params: {
+        email: @email, variant_id: @variant.id, quantity: 1,
+        contact_information: "x" * (Order::CONTACT_MAX_LENGTH + 1)
+      }
+    end
+
+    assert_redirected_to root_path
+    assert_equal "Wrong inputs", flash[:alert]
+  end
+
+
     assert_no_difference "Order.count" do
       post orders_url, params: { email: @email, quantity: 1 }
     end
