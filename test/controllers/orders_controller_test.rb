@@ -127,6 +127,42 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Invalid product", flash[:alert]
   end
 
+  # Every rejected checkout: no order, no Stripe call, discount use untouched.
+  def assert_checkout_rejected
+    discount = Discount.create!(code: "SAVE20", amount: 10, remaining: 5, percentage: 20)
+
+    Stripe::Checkout::Session.stub :create, ->(_params) { flunk "Stripe must not be called" } do
+      assert_no_difference "Order.count" do
+        post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1, code: "SAVE20" }
+      end
+    end
+
+    assert_equal 5, discount.reload.remaining
+  end
+
+  test "a hidden product can't be bought by posting its variant id" do
+    @product.update!(visibility: "hidden")
+
+    assert_checkout_rejected
+    assert_redirected_to root_path
+    assert_equal "Invalid product", flash[:alert]
+  end
+
+  test "a sold-out variant can't be bought" do
+    @variant.update!(stock: 0)
+
+    assert_checkout_rejected
+    assert_redirected_to game_product_path(@product.game_name, @product)
+    assert_equal "Sorry, this option is sold out.", flash[:alert]
+  end
+
+  test "a variant without a price can't be bought" do
+    @variant.update!(price: 0)
+
+    assert_checkout_rejected
+    assert_redirected_to root_path
+  end
+
   test "valid params create an order and order item, then redirect to stripe" do
     fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
     captured = nil

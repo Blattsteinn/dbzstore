@@ -125,6 +125,13 @@ class OrdersController < ApplicationController
         return redirect_to(root_path, alert: "Invalid quantity") if @quantity != 1
 
         @product = @variant.product
+        # Variant ids are sequential, so the id alone proves nothing: only sell what the
+        # storefront shows. A hidden product looks the same as an unknown one.
+        return redirect_to(root_path, alert: "Invalid product") unless @product.live? && @variant.price.to_i > 0
+        unless @variant.stock.to_i > 0
+            return redirect_to(game_product_path(@product.game_name, @product), alert: "Sorry, this option is sold out.")
+        end
+
         @contact_information = params[:contact_information].to_s.presence
         @email               = params[:email].to_s
     end
