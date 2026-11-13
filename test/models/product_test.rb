@@ -101,4 +101,37 @@ class ProductTest < ActiveSupport::TestCase
 
     assert_equal [1, 5], [a.reload.priority, b.reload.priority]
   end
+
+  test "units_sold counts paid orders only" do
+    product = build_product(deliverables: "static", variants_attributes: [{ title: "Basic", price: 1000, stock: 9 }])
+    product.save!
+    other = build_product(deliverables: "static", variants_attributes: [{ title: "Basic", price: 1000, stock: 9 }])
+    other.save!
+
+    sell = ->(item_product, status) do
+      order = Order.create!(email: "buyer@example.com", status: status)
+      order.order_items.create!(product: item_product, variant: item_product.variants.first, quantity: 1, price: 1000)
+    end
+    sell.call(product, "paid")
+    sell.call(product, "paid")
+    sell.call(product, "pending")
+    sell.call(product, "refunded")
+    sell.call(other, "paid")
+
+    assert_equal 2, product.units_sold
+    assert_equal 1, other.units_sold
+    assert_equal 0, build_product(deliverables: "static").tap(&:save!).units_sold
+  end
+
+  test "visible, for_game and by_priority pick the storefront's products in order" do
+    second = build_product(deliverables: "static").tap { |p| p.update!(visibility: "live", priority: 2) }
+    first = build_product(deliverables: "static").tap { |p| p.update!(visibility: "live", priority: 1) }
+    hidden = build_product(deliverables: "static").tap { |p| p.update!(priority: 0) }
+    elsewhere = build_product(deliverables: "static").tap { |p| p.update!(visibility: "live", game_name: "legends") }
+
+    assert_equal [first, second], Product.visible.for_game("dokkan").by_priority.to_a
+    assert first.live?
+    assert_not hidden.live?
+    assert_equal [elsewhere], Product.visible.for_game("legends").to_a
+  end
 end

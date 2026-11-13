@@ -66,6 +66,8 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
   gem "minitest-mock"
+  # Coverage report, only when asked for: COVERAGE=1 bin/rails test
+  gem "simplecov", require: false
 end
 
 gem "devise", "~> 5.0"
