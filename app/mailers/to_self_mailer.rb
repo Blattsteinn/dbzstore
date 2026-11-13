@@ -9,17 +9,6 @@ class ToSelfMailer < ApplicationMailer
         mail(to: @email, subject: "Order received, #{@price} EUR")
     end
 
-    # A Stripe checkout was paid but no order matches its session (e.g. deleted
-    # before the customer paid). Needs a manual refund or fulfillment.
-    def unmatched_payment(session_id, customer_email = nil, amount_total = nil, currency = nil)
-        @session_id = session_id
-        @customer_email = customer_email
-        @amount = amount_total
-        @currency = currency.to_s.upcase.presence || "EUR"
-
-        mail(to: OWNER_EMAIL, subject: "ACTION NEEDED: payment without an order (#{@session_id})")
-    end
-
     # Stripe reports a different amount or currency than the order's total. The order
     # was delivered anyway; this only asks the owner to look at it.
     def payment_mismatch(order, amount_paid = nil, currency = nil)

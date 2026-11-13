@@ -245,14 +245,14 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal "refunded", @order.reload.status
   end
 
-  test "completed checkout without a matching order alerts the owner" do
+  test "completed checkout that isn't one of our orders is ignored" do
     @order.destroy
-    session = Struct.new(:id, :payment_status, :customer_email, :amount_total, :currency)
-                    .new("cs_webhook_test", "paid", "lost@example.com", 900, "eur")
+    session = Struct.new(:id, :payment_status, :amount_total, :currency)
+                    .new("cs_webhook_test", "paid", 900, "eur")
     event = Struct.new(:type, :data).new("checkout.session.completed", Struct.new(:object).new(session))
 
     Stripe::Webhook.stub :construct_event, event do
-      assert_enqueued_email_with ToSelfMailer, :unmatched_payment, args: ["cs_webhook_test", "lost@example.com", 900, "eur"] do
+      assert_no_enqueued_emails do
         post stripe_webhooks_url
       end
     end

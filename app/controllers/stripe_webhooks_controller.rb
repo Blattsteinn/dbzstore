@@ -45,10 +45,10 @@ class StripeWebhooksController < ApplicationController
   end
 
   # Payment confirmed: deliver. The order's discount code use was already taken at
-  # checkout (Discount.redeem_code).
+  # checkout (Discount.redeem_code). A session that isn't one of our orders is ignored.
   def fulfill(session)
     order = Order.find_by(stripe_session_id: session.id)
-    return report_unmatched_payment(session) unless order
+    return unless order
     warn_if_amount_differs(order, session) if order.status == "pending"
 
     discount, serial, deliverables = order.fulfill!
@@ -78,19 +78,6 @@ class StripeWebhooksController < ApplicationController
   end
 
   # --- Notifications ---
-
-  # Money was taken but we have no order for it — tell the owner so it can be
-  # fulfilled or refunded from the Stripe dashboard instead of going unnoticed.
-  def report_unmatched_payment(session)
-    Rails.logger.error("[Stripe] checkout.session.completed with no matching order: #{session.id}")
-    # Plain values only: deliver_later can't serialize a Stripe object.
-    ToSelfMailer.unmatched_payment(
-      session.id,
-      session.try(:customer_details).try(:email) || session.try(:customer_email),
-      session.try(:amount_total),
-      session.try(:currency)
-    ).deliver_later
-  end
 
   def send_purchase_emails(order, discount, serial, deliverables)
     case deliverables
