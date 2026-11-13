@@ -30,6 +30,31 @@ module AccountRift
       Rails.root.join("app/models/sales")
     )
 
+    # Active Record encryption (Serial#code - the codes we sell). There is no credentials
+    # file, so the keys come from the environment; generate a set with
+    # `bin/rails db:encryption:init`. LOSING THE PRODUCTION KEYS LOSES EVERY CODE - see
+    # docs/deployment.md. Development and test fall back to fixed, non-secret keys so
+    # they work without setup. (The Docker build has no secrets: SECRET_KEY_BASE_DUMMY.)
+    encryption_keys = {
+      primary_key:         ENV["ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY"].presence,
+      deterministic_key:   ENV["ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"].presence,
+      key_derivation_salt: ENV["ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT"].presence
+    }
+    if Rails.env.production? && ENV["SECRET_KEY_BASE_DUMMY"].blank?
+      missing = encryption_keys.select { |_name, value| value.nil? }.keys
+      if missing.any?
+        raise "Missing ACTIVE_RECORD_ENCRYPTION_* variables: #{missing.map { |name| name.to_s.upcase }.join(', ')}"
+      end
+    end
+    config.active_record.encryption.primary_key         = encryption_keys[:primary_key]         || "dev-and-test-only-primary-key-00"
+    config.active_record.encryption.deterministic_key   = encryption_keys[:deterministic_key]   || "dev-and-test-only-deterministic0"
+    config.active_record.encryption.key_derivation_salt = encryption_keys[:key_derivation_salt] || "dev-and-test-only-derivation-salt"
+    # Rows written before encryption (and during the deploy that introduced it) are still
+    # readable as plain text. `rake serials:encrypt` / the EncryptSerialCodes migration
+    # encrypts them; once `rake serials:encryption_status` reports 0 plain rows in
+    # production this can be set to false.
+    config.active_record.encryption.support_unencrypted_data = true
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

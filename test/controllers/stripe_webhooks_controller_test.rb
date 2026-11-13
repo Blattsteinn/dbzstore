@@ -166,7 +166,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
   test "the NOCODE test serial is used up but sends the without-code email" do
     make_serial_product(%w[NOCODE REAL])
-    test_serial = @variant.serials.find_by!(code: "NOCODE")
+    test_serial = @variant.serials.detect { |serial| serial.code == "NOCODE" }
 
     Stripe::Webhook.stub :construct_event, completed_event do
       assert_enqueued_email_with PurchaseSuccessMailerSerial, :successful_purchase, args: ->(args) { args.last.nil? } do
@@ -178,7 +178,7 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
     assert_not test_serial.reload.available?
     assert_equal @order.order_items.first, test_serial.order_item
-    assert @variant.serials.find_by!(code: "REAL").available?
+    assert @variant.serials.detect { |serial| serial.code == "REAL" }.available?
   end
 
   test "a duplicate completed event does not claim a second serial" do
