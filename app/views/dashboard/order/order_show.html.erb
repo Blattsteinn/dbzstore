@@ -23,7 +23,7 @@
   </div>
   <div class="ar-pagehead__actions">
     <%# Excel row: date stays yyyy-mm-dd (not ar_datetime) so Excel reads it as a date. Keep in sync with orders_index. %>
-    <% copy_line = [
+    <% copy_line = excel_row([
          @order.public_id,
          @order.email,
          first_item&.product&.title,
@@ -32,7 +32,7 @@
          ar_money(total),
          @order.created_at.in_time_zone.strftime("%Y-%m-%d"),
          @order.contact_information
-       ].join("\t") %>
+       ]) %>
     <button type="button" class="ar-btn ar-btn--secondary" data-controller="clipboard"
             data-clipboard-text-value="<%= copy_line %>" data-action="click->clipboard#copy"><%= ar_icon("copy") %>Copy row for Excel</button>
   </div>

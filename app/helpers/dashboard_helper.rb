@@ -46,6 +46,19 @@ module DashboardHelper
     number_to_currency(cents.to_i / 100.0, unit: "€", precision: 2, delimiter: ",", separator: ".", format: "%u%n", negative_format: "-%u%n")
   end
 
+  # One cell of the "Copy row for Excel" line. Customer text (an email may start with
+  # = + -) would run as a formula when pasted, so those cells get a leading apostrophe,
+  # which Excel/Sheets read as "plain text". Tabs/newlines would shift the columns.
+  def excel_cell(value)
+    text = value.to_s.gsub(/[\t\r\n]+/, " ").strip
+    text.match?(/\A[=+\-@]/) ? "'#{text}" : text
+  end
+
+  # Tab-separated row for pasting into a spreadsheet.
+  def excel_row(values)
+    values.map { |value| excel_cell(value) }.join("\t")
+  end
+
   # €5.99–€89.99 (or a single price, or an em dash when there's none).
   def ar_money_range(prices)
     prices = prices.compact
