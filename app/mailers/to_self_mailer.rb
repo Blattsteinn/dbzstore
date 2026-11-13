@@ -20,6 +20,17 @@ class ToSelfMailer < ApplicationMailer
         mail(to: OWNER_EMAIL, subject: "ACTION NEEDED: payment without an order (#{@session_id})")
     end
 
+    # Stripe charged something other than the order's total (amount or currency),
+    # so the webhook delivered nothing. Needs a manual check: refund or fulfill.
+    def payment_mismatch(order, amount_paid = nil, currency = nil)
+        @order = order
+        @expected = order.order_items.sum("price * quantity")
+        @amount_paid = amount_paid
+        @currency = currency.to_s.upcase.presence || "unknown currency"
+
+        mail(to: OWNER_EMAIL, subject: "ACTION NEEDED: payment does not match order #{@order.public_id}")
+    end
+
     # A serial product was paid but its variant had no available serial left
     # (e.g. two buyers took the last code at once). The customer was told the
     # code follows manually.

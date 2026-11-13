@@ -5,8 +5,10 @@ class StripeWebhooksController < ApplicationController
     event = verified_event or return
 
     case event.type
-    when "checkout.session.completed" then checkout_completed(event.data.object)
-    when "checkout.session.expired"   then checkout_expired(event.data.object)
+    when "checkout.session.completed"               then checkout_completed(event.data.object)
+    when "checkout.session.async_payment_succeeded" then fulfill(event.data.object)
+    when "checkout.session.async_payment_failed"    then checkout_expired(event.data.object)
+    when "checkout.session.expired"                 then checkout_expired(event.data.object)
     end
 
     render plain: "OK", status: :ok
@@ -31,10 +33,23 @@ class StripeWebhooksController < ApplicationController
 
   # --- Event handlers ---
 
-  # The order's discount code use was already taken at checkout (Discount.redeem_code).
+  # "completed" means the checkout finished, not that the money arrived: a delayed
+  # payment method (bank debit/transfer) completes with payment_status "unpaid" and
+  # reports the result later as async_payment_succeeded / async_payment_failed.
   def checkout_completed(session)
+    if session.payment_status == "paid"
+      fulfill(session)
+    else
+      Rails.logger.info("[Stripe] #{session.id} completed with payment_status=#{session.payment_status}; waiting for the payment")
+    end
+  end
+
+  # Payment confirmed: deliver. The order's discount code use was already taken at
+  # checkout (Discount.redeem_code).
+  def fulfill(session)
     order = Order.find_by(stripe_session_id: session.id)
     return report_unmatched_payment(session) unless order
+    return if order.status == "pending" && !paid_in_full?(order, session)
 
     discount, serial, deliverables = order.fulfill!
     return unless discount # duplicate delivery — already processed
@@ -42,6 +57,24 @@ class StripeWebhooksController < ApplicationController
     send_purchase_emails(order, discount, serial, deliverables)
   end
 
+  # Stripe must have charged exactly what the order says, in EUR. If not, nothing is
+  # delivered and the owner is told. (With Stripe's Adaptive Pricing the customer pays
+  # in a local currency; the EUR amount is then in session.currency_conversion.)
+  def paid_in_full?(order, session)
+    conversion = session.try(:currency_conversion)
+    amount   = conversion ? conversion.try(:amount_total)    : session.amount_total
+    currency = conversion ? conversion.try(:source_currency) : session.currency
+    expected = order.order_items.sum("price * quantity")
+    return true if amount == expected && currency.to_s.casecmp?("eur")
+
+    Rails.logger.error(
+      "[Stripe] #{session.id} paid #{amount.inspect} #{currency.inspect}, " \
+      "order #{order.public_id} expects #{expected} eur - not delivered")
+    ToSelfMailer.payment_mismatch(order, amount, currency.to_s).deliver_later
+    false
+  end
+
+  # Also used for async_payment_failed: the delayed payment didn't arrive.
   def checkout_expired(session)
     Order.find_by(stripe_session_id: session.id)&.destroy_if_pending
   end

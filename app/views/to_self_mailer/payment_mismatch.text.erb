@@ -1,0 +1,17 @@
+PAYMENT DOES NOT MATCH THE ORDER
+================================
+
+Stripe reports a payment for this order, but the amount or currency is not
+what the order says. Nothing was delivered, the order is still "pending" and
+the customer got no confirmation email.
+
+  Order:          <%= @order.public_id %>
+  Customer email: <%= @order.email %>
+  Stripe session: <%= @order.stripe_session_id %>
+  Order total:    <%= format("%.2f", @expected / 100.0) %> EUR
+  Stripe charged: <%= @amount_paid ? format("%.2f", @amount_paid / 100.0) : "unknown" %> <%= @currency %>
+
+ACTION NEEDED: open the session in the Stripe dashboard (Payments -> search
+the session id). Either refund it, or - if the payment is right - deliver by
+hand and set the order to "paid" in the dashboard. A pending order is deleted
+automatically after 25 hours.

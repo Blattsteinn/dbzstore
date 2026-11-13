@@ -14,10 +14,78 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     @order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 900)
   end
 
-  def completed_event
-    object = Struct.new(:id).new(@order.stripe_session_id)
-    data = Struct.new(:object).new(object)
-    Struct.new(:type, :data).new("checkout.session.completed", data)
+  # A Stripe event for the order's session. Defaults: paid in full, in EUR.
+  def session_event(type, payment_status: "paid", amount_total: 900, currency: "eur")
+    object = Struct.new(:id, :payment_status, :amount_total, :currency)
+                   .new(@order.stripe_session_id, payment_status, amount_total, currency)
+    Struct.new(:type, :data).new(type, Struct.new(:object).new(object))
+  end
+
+  def completed_event(**session)
+    session_event("checkout.session.completed", **session)
+  end
+
+  test "a completed checkout that is not paid yet delivers nothing" do
+    make_serial_product(%w[CODE])
+
+    Stripe::Webhook.stub :construct_event, completed_event(payment_status: "unpaid") do
+      assert_no_enqueued_emails do
+        assert_no_difference ["Discount.count", -> { @variant.serials.available.count }] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_response :ok
+    assert_equal "pending", @order.reload.status
+  end
+
+  test "async_payment_succeeded fulfils the order" do
+    Stripe::Webhook.stub :construct_event, session_event("checkout.session.async_payment_succeeded") do
+      assert_enqueued_emails 2 do
+        assert_difference -> { @variant.reload.stock }, -1 do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert @order.reload.paid?
+  end
+
+  test "async_payment_failed destroys the pending order and gives the discount use back" do
+    Stripe::Webhook.stub :construct_event, session_event("checkout.session.async_payment_failed", payment_status: "unpaid") do
+      assert_difference "Order.count", -1 do
+        assert_difference -> { @discount.reload.remaining }, 1 do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_response :ok
+  end
+
+  test "a payment for the wrong amount delivers nothing and alerts the owner" do
+    Stripe::Webhook.stub :construct_event, completed_event(amount_total: 100) do
+      assert_enqueued_email_with ToSelfMailer, :payment_mismatch, args: [@order, 100, "eur"] do
+        assert_no_difference ["Discount.count", -> { @variant.reload.stock }] do
+          post stripe_webhooks_url
+        end
+      end
+    end
+
+    assert_response :ok
+    assert_equal "pending", @order.reload.status
+    assert_equal [["ToSelfMailer", "payment_mismatch"]], enqueued_mails
+  end
+
+  test "a payment in another currency delivers nothing and alerts the owner" do
+    Stripe::Webhook.stub :construct_event, completed_event(currency: "usd") do
+      assert_enqueued_email_with ToSelfMailer, :payment_mismatch, args: [@order, 900, "usd"] do
+        post stripe_webhooks_url
+      end
+    end
+
+    assert_equal "pending", @order.reload.status
   end
 
   test "completed checkout marks order paid, decrements stock, enqueues mailers" do
@@ -171,7 +239,8 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
 
   test "completed checkout without a matching order alerts the owner" do
     @order.destroy
-    session = Struct.new(:id, :customer_email, :amount_total, :currency).new("cs_webhook_test", "lost@example.com", 900, "eur")
+    session = Struct.new(:id, :payment_status, :customer_email, :amount_total, :currency)
+                    .new("cs_webhook_test", "paid", "lost@example.com", 900, "eur")
     event = Struct.new(:type, :data).new("checkout.session.completed", Struct.new(:object).new(session))
 
     Stripe::Webhook.stub :construct_event, event do
