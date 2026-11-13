@@ -20,6 +20,9 @@ Rails.application.routes.draw do
   get "tos",          to: "legal#terms",               as: :tos
   get "privacy",      to: "legal#privacy",             as: :privacy
 
+  # Browsers post Content-Security-Policy violations here (see content_security_policy.rb).
+  post "csp-reports", to: "csp_reports#create", format: false
+
   # --- Checkout & payments ---------------------------------------------------
 
   get "discounts/check_discount", to: "discounts#check_discount", as: :check_discount

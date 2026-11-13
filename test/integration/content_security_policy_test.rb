@@ -27,4 +27,30 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
 
     assert_not_equal first, csp_nonce
   end
+
+  test "the policy locks down base-uri, framing, form targets and the default source" do
+    get faqs_path
+    csp = response.headers["Content-Security-Policy"]
+
+    assert_match(/default-src 'self'(;|\z)/, csp)
+    assert_match(/base-uri 'self'(;|\z)/, csp)
+    assert_match(/frame-ancestors 'none'(;|\z)/, csp)
+    assert_match(%r{form-action 'self' https://checkout\.stripe\.com(;|\z)}, csp)
+    assert_match(%r{report-uri /csp-reports(;|\z)}, csp)
+  end
+
+  test "a violation report is accepted and nothing is stored" do
+    report = { "csp-report" => { "document-uri" => "https://accountrift.com/", "violated-directive" => "script-src" } }
+
+    assert_no_difference ["Ahoy::Visit.count", "Ahoy::Event.count"] do
+      post "/csp-reports", params: report.to_json, headers: { "CONTENT_TYPE" => "application/csp-report" }
+    end
+    assert_response :no_content
+  end
+
+  test "a malformed violation report does not raise" do
+    post "/csp-reports", params: "not json", headers: { "CONTENT_TYPE" => "application/csp-report" }
+
+    assert_response :no_content
+  end
 end

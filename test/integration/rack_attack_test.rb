@@ -76,4 +76,14 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     post user_password_path, params: { user: { email: "admin@example.com" } }
     assert_equal 429, response.status
   end
+
+  test "CSP reports are throttled per IP after 20 a minute" do
+    20.times do
+      post "/csp-reports", params: "{}", headers: { "CONTENT_TYPE" => "application/csp-report" }
+      assert_not_equal 429, response.status
+    end
+
+    post "/csp-reports", params: "{}", headers: { "CONTENT_TYPE" => "application/csp-report" }
+    assert_equal 429, response.status
+  end
 end

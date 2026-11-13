@@ -20,6 +20,11 @@ class Rack::Attack
     client_ip.(req) if req.path == "/discounts/check_discount" && req.get?
   end
 
+  # CSP violation reports are only logged; cap them so nobody can flood the log.
+  throttle("csp_reports/ip", limit: 20, period: 1.minute) do |req|
+    client_ip.(req) if req.path == "/csp-reports" && req.post?
+  end
+
   # --- Admin sign-in / password reset (Devise) ---
   # Devise downcases + strips the email (case_insensitive_keys / strip_whitespace_keys),
   # so normalize the same way or "Admin@x.com " would get its own bucket.

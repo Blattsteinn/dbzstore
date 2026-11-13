@@ -6,15 +6,23 @@
 
 Rails.application.configure do
   config.content_security_policy do |policy|
-    policy.default_src :self, :https
+    # Anything without its own directive below (fetch/XHR, frames, media, workers) is same-origin only.
+    policy.default_src :self
     policy.font_src    :self, :https, :data
     policy.img_src     :self, :https, :data
     policy.object_src  :none
     # Only our own origin: importmap serves every script locally, Stripe Checkout is a redirect.
     policy.script_src  :self
     policy.style_src   :self, :https
-    # Specify URI for violation reports
-    # policy.report_uri "/csp-violation-report-endpoint"
+    # An injected <base> tag can't repoint our relative URLs.
+    policy.base_uri    :self
+    # Nobody may show the site in a frame (clickjacking).
+    policy.frame_ancestors :none
+    # Forms post to us only. Chrome also applies form-action to the redirect that follows
+    # a form post, and the buy button (POST /orders) redirects to Stripe Checkout.
+    policy.form_action :self, "https://checkout.stripe.com"
+    # Browsers POST what they blocked here; CspReportsController writes it to the log.
+    policy.report_uri "/csp-reports"
   end
 
   # Generate session nonces for permitted importmap, inline scripts, and inline styles.
