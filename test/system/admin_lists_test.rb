@@ -1,0 +1,239 @@
+require "application_system_test_case"
+
+# Admin lists and shell in a real browser: whole-row links, ⋯ menus, the delete
+# dialog, instant filters, reorder mode, copy buttons, the phone sidebar, chart
+# tooltips and the slug-rename notice (row_link / menu / admin_confirm /
+# auto_submit / sortable / clipboard / admin_nav / analytics_chart / reveal controllers).
+class AdminListsTest < ApplicationSystemTestCase
+  setup do
+    @dokkan = Game.find_or_create_by!(name: "dokkan") { |game| game.official_name = "DBZ Dokkan Battle" }
+    Game.find_or_create_by!(name: "legends") { |game| game.official_name = "Dragon Ball Legends" }
+    @first  = make_product("Alpha Account", priority: 1)
+    @second = make_product("Beta Account", priority: 2, visibility: "hidden")
+    @third  = make_product("Gamma Account", priority: 3)
+    @order = Order.create!(email: "=buyer@example.com", status: "paid", contact_information: "discordname")
+    @order.order_items.create!(product: @first, variant: @first.variants.first, quantity: 1, price: 3999)
+    sign_in_admin
+  end
+
+  def make_product(title, priority:, visibility: "live")
+    product = Product.create!(title: title, priority: priority, visibility: visibility, game_name: "dokkan",
+                              deliverables: "static", payment_type: "single_payment")
+    Variant.create!(product: product, title: "Android", price: 3999, stock: 2)
+    product
+  end
+
+  def row(product)
+    find("tr[data-href='#{edit_product_path(product)}']")
+  end
+
+  def open_menu(table_row)
+    table_row.find("details.ar-menu-wrap summary").click
+    table_row.find("details.ar-menu-wrap[open] .ar-menu")
+  end
+
+  # --- Rows and menus ---
+
+  test "clicking anywhere on a row opens the record" do
+    visit dashboard_products_path
+
+    row(@second).find("td", text: "Hidden").click
+
+    assert_current_path edit_product_path(@second)
+  end
+
+  test "a row's menu opens without opening the record, one at a time, and closes on Escape or outside" do
+    visit dashboard_products_path
+
+    menu = open_menu(row(@first))
+    assert_current_path dashboard_products_path, ignore_query: true
+    assert menu.matches_css?(".ar-menu--floating")
+    within(menu) { assert_link "Edit"; assert_button "Duplicate" }
+
+    open_menu(row(@second))
+    assert_selector "details.ar-menu-wrap[open]", count: 1
+
+    send_keys :escape
+    assert_no_selector "details.ar-menu-wrap[open]"
+
+    open_menu(row(@third))
+    find("h1").click
+    assert_no_selector "details.ar-menu-wrap[open]"
+  end
+
+  test "deleting from a row's menu goes through the dialog" do
+    visit dashboard_products_path
+
+    open_menu(row(@third)).click_button "Delete product…"
+    within "dialog.ar-dialog" do
+      assert_selector "h2", text: "Gamma Account"
+      click_button "Cancel"
+    end
+    assert Product.exists?(@third.id)
+
+    open_menu(row(@third)).click_button "Delete product…"
+    within("dialog.ar-dialog") { find("button[value=confirm]").click }
+
+    assert_text "deleted"
+    assert_no_selector "tr[data-href='#{edit_product_path(@third)}']"
+    assert_not Product.exists?(@third.id)
+  end
+
+  test "duplicating from the menu opens the copy in the editor" do
+    visit dashboard_products_path
+
+    open_menu(row(@first)).click_button "Duplicate"
+
+    assert_selector "h1", text: "Alpha Account Copy"
+  end
+
+  # --- Filters ---
+
+  test "the product search and filters apply as you type or choose" do
+    visit dashboard_products_path
+
+    fill_in "Search products", with: "beta"
+    assert_no_selector "tr[data-href='#{edit_product_path(@first)}']"
+    assert_selector "tr[data-href='#{edit_product_path(@second)}']"
+    assert_includes current_url, "q=beta"
+
+    click_link "Clear"
+    assert_selector "tr[data-href]", count: 3
+
+    find("select[name=visibility]").select("Hidden")
+    assert_selector "tr[data-href]", count: 1
+    assert_includes current_url, "visibility=hidden"
+
+    find("select[name=game_name]").select("Dragon Ball Legends")
+    assert_no_selector "tr[data-href]"
+    assert_includes current_url, "game_name=legends"
+  end
+
+  test "the order search applies as you type" do
+    Order.create!(email: "other@example.com", status: "paid")
+    visit dashboard_orders_path
+    assert_selector "tr[data-href]", count: 2
+
+    fill_in "Search orders", with: "discordna"
+
+    assert_selector "tr[data-href]", count: 1
+    assert_selector "tr[data-href='#{dashboard_order_path(@order)}']"
+  end
+
+  # --- Reorder mode ---
+
+  test "reorder mode moves rows with the arrow keys and saves the new order" do
+    visit dashboard_products_path(game_name: "dokkan", reorder: 1)
+    titles = -> { all(".ar-sortable li .title").map(&:text) }
+
+    assert_equal ["Alpha Account", "Beta Account", "Gamma Account"], titles.call
+    assert_button "Save order", disabled: true
+
+    grip = find("button[aria-label='Move Gamma Account']")
+    grip.send_keys :up
+    grip.send_keys :up
+    assert_equal ["Gamma Account", "Alpha Account", "Beta Account"], titles.call
+    assert_equal %w[1 2 3], all(".ar-sortable li .pos").map(&:text)
+
+    find("button[aria-label='Move Alpha Account']").send_keys :down
+    assert_equal ["Gamma Account", "Beta Account", "Alpha Account"], titles.call
+
+    click_button "Save order"
+    assert_text "Product order updated."
+    assert_equal [3, 2, 1], [@first, @second, @third].map { |product| product.reload.priority }
+  end
+
+  test "reorder mode moves rows by dragging" do
+    visit dashboard_products_path(game_name: "dokkan", reorder: 1)
+    items = all(".ar-sortable li")
+
+    items[0].drag_to(items[2])
+
+    assert_equal ["Beta Account", "Gamma Account", "Alpha Account"], all(".ar-sortable li .title").map(&:text)
+    assert_button "Save order", disabled: false
+    assert_no_selector ".ar-sortable li.is-dragging"
+  end
+
+  # --- Copy buttons ---
+
+  test "copy buttons put the order id and the formula-safe Excel row on the clipboard" do
+    visit dashboard_orders_path
+    page.execute_script(<<~JS)
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: (text) => { window.__copied = text; return Promise.resolve() }
+      } })
+    JS
+
+    # The copy button only shows while the order id is hovered.
+    find(".ar-copy").hover
+    find("button[aria-label='Copy order ID']").click
+    assert_selector "button[aria-label='Copy order ID']", text: "✓"
+    assert_equal @order.public_id, page.evaluate_script("window.__copied")
+
+    find("button[aria-label='Copy row for Excel']").click
+    cells = page.evaluate_script("window.__copied").split("\t")
+    assert_equal @order.public_id, cells[0]
+    assert_equal "'=buyer@example.com", cells[1]
+    assert_equal ["Alpha Account", "Android", "paid", "€39.99"], cells[2..5]
+    assert_match(/\A\d{4}-\d{2}-\d{2}\z/, cells[6])
+    assert_equal "discordname", cells[7]
+
+    # The row itself was not opened by clicking its buttons.
+    assert_current_path dashboard_orders_path, ignore_query: true
+  end
+
+  # --- Shell ---
+
+  test "on a phone the Menu button opens the sidebar, and Escape or an outside tap closes it" do
+    resize_to(390, 800)
+    visit dashboard_path
+    button = find(".ar-topbar button", text: "Menu")
+
+    assert_no_selector ".ar-side", visible: true
+    button.click
+    assert_selector ".ar-shell.is-nav-open .ar-side"
+    assert_equal "true", button["aria-expanded"]
+
+    send_keys :escape
+    assert_no_selector ".ar-shell.is-nav-open"
+    assert_equal "false", button["aria-expanded"]
+
+    # A tap on the page beside the open sidebar.
+    button.click
+    assert_selector ".ar-shell.is-nav-open"
+    page.driver.browser.action.move_to_location(300, 400).click.perform
+    assert_no_selector ".ar-shell.is-nav-open"
+
+    button.click
+    within(".ar-side") { click_link "Orders" }
+    assert_current_path dashboard_orders_path
+  end
+
+  # --- Analytics chart ---
+
+  test "hovering a chart point shows its details" do
+    Ahoy::Visit.create!(started_at: Time.current, visitor_token: "visitor-1", country: "Italy")
+    visit dashboard_analytics_path
+    assert_no_selector ".ar-tip", visible: true
+
+    first(".ar-chart .hit").hover
+    assert_selector ".ar-tip", text: /Unique visitors: \d/
+
+    find("h1").hover
+    assert_no_selector ".ar-tip", visible: true
+  end
+
+  # --- Game form ---
+
+  test "renaming a game's slug shows the warning only while it differs" do
+    visit edit_game_path(@dokkan)
+    notice = "[data-reveal-target=notice]"
+    assert_no_selector notice
+
+    fill_in "URL slug", with: "dokkan-battle"
+    assert_selector notice
+
+    fill_in "URL slug", with: "dokkan"
+    assert_no_selector notice
+  end
+end
