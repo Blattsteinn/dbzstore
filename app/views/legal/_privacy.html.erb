@@ -9,14 +9,15 @@
 <% end %>
 
 <% legal_section "Information We Collect" do %>
-  <p>We collect the following personal information when you create an account or place an order on our website:</p>
+  <p>You do not need an account to use our website. We collect the following personal information when you place an order or contact us:</p>
   <ul>
-    <li><strong>Email address</strong> (required) — used for order delivery and account communication</li>
-    <li><strong>Country</strong></li>
-    <li><strong>Payment information</strong> (required for purchases) — processed securely through Stripe. We do not store full credit card details; Stripe handles all payment processing</li>
-    <li><strong>Instagram / Discord</strong> — optional, used as a communication channel for easier support</li>
+    <li><strong>Email address</strong> (required) — used for order delivery and to communicate with you about your order</li>
+    <li><strong>Payment information</strong> (required for purchases) — processed securely through Stripe. We do not store card details; Stripe handles all payment processing</li>
+    <li><strong>Instagram / Discord handle</strong> — optional, used as a communication channel for easier support</li>
+    <li><strong>Support messages and feedback</strong> — if you contact us or leave a review, we store your email address (for support messages), the message or review text, and the order it relates to</li>
   </ul>
-  <p>Only your <strong>email address</strong> is compulsory. Payment information is required only when making a purchase. All other fields are optional — you may use an alias or alternate contact details for these fields.</p>
+  <p>Only your <strong>email address</strong> is compulsory. Payment information is required only when making a purchase. Your Instagram / Discord handle is optional — you may use an alias or alternate contact details.</p>
+  <p>We also keep anonymous visit statistics that do not identify you; see "Visitor Statistics" below.</p>
 <% end %>
 
 <% legal_section "How We Use Your Information" do %>
@@ -25,8 +26,7 @@
     <li>To deliver your order (via email)</li>
     <li>To communicate with you regarding your order, account, or inquiries</li>
     <li>To escalate to relevant parties or authorities in cases of fraud, scam attempts, or legal obligations</li>
-    <li>To improve and personalize your experience on our website</li>
-    <li>To analyze trends and administer the website</li>
+    <li>To understand how the website is used (anonymous visit statistics) and to administer it</li>
   </ul>
   <p>We do <strong>not</strong> sell, trade, or rent your personal information to third parties for marketing purposes.</p>
 <% end %>
@@ -50,7 +50,9 @@
 <% legal_section "Third-Party Services" do %>
   <p>Account Rift may use third-party services for payment processing (such as Stripe), analytics, and other business operations. These third-party service providers have their own privacy policies regarding how they handle user data. We recommend reviewing the privacy policies of these providers:</p>
   <ul>
-    <li><strong>Stripe</strong> — <a href="https://stripe.com/privacy" target="_blank" rel="noopener">https://stripe.com/privacy</a></li>
+    <li><strong>Stripe</strong> (payments) — <a href="https://stripe.com/privacy" target="_blank" rel="noopener">https://stripe.com/privacy</a></li>
+    <li><strong>Resend</strong> (sending order and support emails) — <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener">https://resend.com/legal/privacy-policy</a></li>
+    <li><strong>Railway</strong> (website hosting) — <a href="https://railway.com/legal/privacy" target="_blank" rel="noopener">https://railway.com/legal/privacy</a></li>
   </ul>
   <p>Account Rift's Privacy Policy does not apply to other advertisers or websites. We advise you to consult the respective Privacy Policies of these third-party servers for more detailed information.</p>
 <% end %>
@@ -68,6 +70,15 @@
   </ul>
   <p>If you make a request, we have one month to respond to you. If you would like to exercise any of these rights, please contact us at <strong>dokkanriftmanagement@tuta.com</strong>.</p>
   <p>We do not sell your personal information.</p>
+<% end %>
+
+<% legal_section "Legal Basis for Processing (GDPR)" do %>
+  <p>Under the GDPR we process your personal data on these legal bases:</p>
+  <ul>
+    <li><strong>Performance of a contract</strong> — your email address and order details, to deliver what you bought and handle support and refunds.</li>
+    <li><strong>Legal obligation</strong> — keeping order records for accounting and tax purposes.</li>
+    <li><strong>Legitimate interests</strong> — anonymous visit statistics to understand and improve the website, and preventing fraud and abuse. These statistics contain no IP address and cannot identify you.</li>
+  </ul>
 <% end %>
 
 <% legal_section "GDPR Data Protection Rights" do %>
