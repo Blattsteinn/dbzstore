@@ -1,4 +1,4 @@
-# Privacy-first analytics (see docs/security-vulnerabilities.md #14 and the privacy page).
+# Privacy-first analytics (see docs/data-collection.md and the privacy page).
 #
 # We keep only: country, OS, device type (Mobile/Desktop/Tablet), landing page (path, no query string), an anonymous visitor
 # token and the "Viewed product(s)" events. We never store IPs, user agents, browsers,
