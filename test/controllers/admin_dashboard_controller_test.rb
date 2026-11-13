@@ -15,7 +15,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     @feedback = Feedback.create!(order: @order, rating: 5, feedback: "Amazing service, very fast!")
     @faq = Faq.create!(question: "Question?", answer: "Answer.")
     @discount = Discount.create!(code: "DASH10", amount: 10, percentage: 10, remaining: 5)
-    @visit = Ahoy::Visit.create!(started_at: 1.hour.ago, visitor_token: "visitor-1", ip: "1.2.3.4")
+    @visit = Ahoy::Visit.create!(started_at: 1.hour.ago, visitor_token: "visitor-1", country: "Italy", os: "Android", landing_page: "/dokkan/products")
     SupportMessage.create!(title: "Help", email: "buyer@example.com",
                            message: "I need help with my order please.", order: @order)
   end
@@ -211,7 +211,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   test "admin can view the merged analytics page" do
     Ahoy::Event.create!(visit: @visit, name: "Viewed product", time: 1.hour.ago,
                         properties: { "product" => @product.id, "title" => @product.title, "game" => @product.game_name })
-    Ahoy::Visit.create!(started_at: 1.day.ago, visitor_token: "yesterday", ip: "9.9.9.9")
+    Ahoy::Visit.create!(started_at: 1.day.ago, visitor_token: "yesterday")
     sign_in @admin
 
     # Defaults to the Traffic tab.

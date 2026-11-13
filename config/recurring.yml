@@ -16,6 +16,3 @@ production:
   purge_abandoned_orders:
     class: PurgeAbandonedOrdersJob
     schedule: every hour at minute 27
-  prune_personal_data:
-    class: PrunePersonalDataJob
-    schedule: every day at 4am

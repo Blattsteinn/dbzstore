@@ -31,7 +31,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     Discount.create!(code: "AUDIT", amount: 5, percentage: 10, remaining: 5)
     Faq.create!(question: "Q", answer: "A")
     25.times do |i|
-      v = Ahoy::Visit.create!(started_at: i.hours.ago, visitor_token: "tok#{i}", ip: "1.2.3.#{i % 250}", user_agent: "Chrome")
+      v = Ahoy::Visit.create!(started_at: i.hours.ago, visitor_token: "tok#{i}", country: "Italy", os: "Linux", landing_page: "/dokkan/products")
       Ahoy::Event.create!(visit: v, name: "Viewed products", time: i.hours.ago, properties: {})
     end
     Ahoy::Event.create!(visit: Ahoy::Visit.first, name: "Viewed product", time: 1.hour.ago,

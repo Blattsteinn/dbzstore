@@ -276,11 +276,10 @@ class DashboardController < ApplicationController
 
         @series = build_series(visits)
 
-        @top_referrers = breakdown(visits, :referring_domain, blank: "Direct")
-        @top_browsers  = breakdown(visits, :browser)
-        @top_devices   = breakdown(visits, :device_type)
-        @top_os        = breakdown(visits, :os)
-        @top_countries = breakdown(visits, :country)
+        @top_landing_pages = breakdown(visits, :landing_page, blank: "Unknown")
+        @top_os            = breakdown(visits, :os)
+        @top_devices       = breakdown(visits, :device_type)
+        @top_countries     = breakdown(visits, :country)
 
         @pagy, @visits = pagy(:offset,
                               visits

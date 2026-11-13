@@ -82,11 +82,10 @@
   </div>
 
   <div class="ar-breakdowns">
-    <%= breakdown_card("Referrers", @top_referrers) %>
     <%= breakdown_card("Countries", @top_countries) %>
     <%= breakdown_card("Devices", @top_devices) %>
-    <%= breakdown_card("Browsers", @top_browsers) %>
     <%= breakdown_card("Operating systems", @top_os) %>
+    <%= breakdown_card("Landing pages", @top_landing_pages) %>
   </div>
 
   <div class="ar-card">
@@ -102,11 +101,8 @@
               <th>Date</th>
               <th>Country</th>
               <th>Device</th>
-              <th>Browser</th>
               <th>OS</th>
-              <th>Referrer</th>
               <th>Landing page</th>
-              <th>IP</th>
               <th class="is-num">Events</th>
             </tr>
           </thead>
@@ -115,18 +111,15 @@
               <tr>
                 <td class="ar-num"><%= ar_datetime(visit.started_at) %></td>
                 <td><%= visit.country.presence || tag.span("—", class: "ar-subtle") %></td>
-                <td><%= visit.device_type.present? ? visit.device_type.titleize : tag.span("—", class: "ar-subtle") %></td>
-                <td><%= visit.browser || "—" %></td>
-                <td><%= visit.os || "—" %></td>
-                <td><%= visit.referring_domain.presence || tag.span("Direct", class: "ar-subtle") %></td>
+                <td><%= visit.device_type.presence || tag.span("—", class: "ar-subtle") %></td>
+                <td><%= visit.os.presence || tag.span("—", class: "ar-subtle") %></td>
                 <td class="is-trunc">
                   <% if visit.landing_page.present? %>
-                    <%= link_to visit.landing_page.truncate(40), visit.landing_page, target: "_blank", rel: "noopener", class: "ar-rowlink", title: visit.landing_page %>
+                    <span class="ar-mono" title="<%= visit.landing_page %>"><%= visit.landing_page.truncate(40) %></span>
                   <% else %>
                     <span class="ar-subtle">—</span>
                   <% end %>
                 </td>
-                <td class="ar-mono"><%= visit.ip %></td>
                 <td class="is-num"><%= visit.events_count %></td>
               </tr>
             <% end %>
@@ -196,8 +189,8 @@
               <th>Game</th>
               <th>Country</th>
               <th>Device</th>
-              <th>Browser</th>
-              <th>IP</th>
+              <th>OS</th>
+              <th>Landing page</th>
             </tr>
           </thead>
           <tbody>
@@ -215,9 +208,9 @@
                 </td>
                 <td><%= props["game"].present? ? ar_game_name(props["game"]) : "—" %></td>
                 <td><%= event.visit&.country.presence || tag.span("—", class: "ar-subtle") %></td>
-                <td><%= event.visit&.device_type&.titleize || "—" %></td>
-                <td><%= event.visit&.browser || "—" %></td>
-                <td class="ar-mono"><%= event.visit&.ip || "—" %></td>
+                <td><%= event.visit&.device_type.presence || "—" %></td>
+                <td><%= event.visit&.os.presence || "—" %></td>
+                <td class="is-trunc ar-mono"><%= event.visit&.landing_page.presence || "—" %></td>
               </tr>
             <% end %>
           </tbody>

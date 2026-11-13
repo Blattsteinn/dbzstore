@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_13_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,29 +55,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_140000) do
   end
 
   create_table "ahoy_visits", force: :cascade do |t|
-    t.string "app_version"
-    t.string "browser"
-    t.string "city"
     t.string "country"
     t.string "device_type"
-    t.string "ip"
     t.text "landing_page"
-    t.float "latitude"
-    t.float "longitude"
     t.string "os"
-    t.string "os_version"
-    t.string "platform"
-    t.text "referrer"
-    t.string "referring_domain"
-    t.string "region"
     t.datetime "started_at"
-    t.text "user_agent"
     t.bigint "user_id"
-    t.string "utm_campaign"
-    t.string "utm_content"
-    t.string "utm_medium"
-    t.string "utm_source"
-    t.string "utm_term"
     t.string "visit_token"
     t.string "visitor_token"
     t.index ["started_at"], name: "index_ahoy_visits_on_started_at"

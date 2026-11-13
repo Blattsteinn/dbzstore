@@ -12,7 +12,7 @@ class LegalController < ApplicationController
     }
   }.freeze
 
-  UPDATED_ON = Date.new(2026, 6, 15)
+  UPDATED_ON = Date.new(2026, 11, 13)
 
   def terms
     render_document "terms"
