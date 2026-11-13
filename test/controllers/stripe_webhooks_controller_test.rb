@@ -64,28 +64,36 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
-  test "a payment for the wrong amount delivers nothing and alerts the owner" do
+  test "a payment for a different amount is still delivered, and the owner is told" do
     Stripe::Webhook.stub :construct_event, completed_event(amount_total: 100) do
       assert_enqueued_email_with ToSelfMailer, :payment_mismatch, args: [@order, 100, "eur"] do
-        assert_no_difference ["Discount.count", -> { @variant.reload.stock }] do
+        assert_difference -> { @variant.reload.stock }, -1 do
           post stripe_webhooks_url
         end
       end
     end
 
     assert_response :ok
-    assert_equal "pending", @order.reload.status
-    assert_equal [["ToSelfMailer", "payment_mismatch"]], enqueued_mails
+    assert @order.reload.paid?
+    assert_includes enqueued_mails, ["PurchaseSuccessMailerStatic", "successful_purchase"]
   end
 
-  test "a payment in another currency delivers nothing and alerts the owner" do
+  test "a payment reported in another currency is still delivered, and the owner is told" do
     Stripe::Webhook.stub :construct_event, completed_event(currency: "usd") do
       assert_enqueued_email_with ToSelfMailer, :payment_mismatch, args: [@order, 900, "usd"] do
         post stripe_webhooks_url
       end
     end
 
-    assert_equal "pending", @order.reload.status
+    assert @order.reload.paid?
+  end
+
+  test "a matching payment sends no mismatch email" do
+    Stripe::Webhook.stub :construct_event, completed_event do
+      post stripe_webhooks_url
+    end
+
+    assert_not_includes enqueued_mails, ["ToSelfMailer", "payment_mismatch"]
   end
 
   test "completed checkout marks order paid, decrements stock, enqueues mailers" do

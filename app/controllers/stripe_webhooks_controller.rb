@@ -49,7 +49,7 @@ class StripeWebhooksController < ApplicationController
   def fulfill(session)
     order = Order.find_by(stripe_session_id: session.id)
     return report_unmatched_payment(session) unless order
-    return if order.status == "pending" && !paid_in_full?(order, session)
+    warn_if_amount_differs(order, session) if order.status == "pending"
 
     discount, serial, deliverables = order.fulfill!
     return unless discount # duplicate delivery — already processed
@@ -57,21 +57,19 @@ class StripeWebhooksController < ApplicationController
     send_purchase_emails(order, discount, serial, deliverables)
   end
 
-  # Stripe must have charged exactly what the order says, in EUR. If not, nothing is
-  # delivered and the owner is told. (With Stripe's Adaptive Pricing the customer pays
-  # in a local currency; the EUR amount is then in session.currency_conversion.)
-  def paid_in_full?(order, session)
-    conversion = session.try(:currency_conversion)
-    amount   = conversion ? conversion.try(:amount_total)    : session.amount_total
-    currency = conversion ? conversion.try(:source_currency) : session.currency
+  # Sanity check only - it never holds a delivery back. The session is created by us
+  # with the order's price, so a difference would mean a bug or a Stripe-side setting,
+  # and the owner should hear about it. With Adaptive Pricing the customer pays in a
+  # local currency, but amount_total / currency stay in ours (EUR); the local figures
+  # are in session.presentment_details.
+  def warn_if_amount_differs(order, session)
     expected = order.order_items.sum("price * quantity")
-    return true if amount == expected && currency.to_s.casecmp?("eur")
+    return if session.amount_total == expected && session.currency.to_s.casecmp?("eur")
 
     Rails.logger.error(
-      "[Stripe] #{session.id} paid #{amount.inspect} #{currency.inspect}, " \
-      "order #{order.public_id} expects #{expected} eur - not delivered")
-    ToSelfMailer.payment_mismatch(order, amount, currency.to_s).deliver_later
-    false
+      "[Stripe] #{session.id} paid #{session.amount_total.inspect} #{session.currency.inspect}, " \
+      "order #{order.public_id} expects #{expected} eur")
+    ToSelfMailer.payment_mismatch(order, session.amount_total, session.currency.to_s).deliver_later
   end
 
   # Also used for async_payment_failed: the delayed payment didn't arrive.
