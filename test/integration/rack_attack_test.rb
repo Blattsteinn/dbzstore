@@ -77,6 +77,50 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_equal 429, response.status
   end
 
+  test "a JSON-body login counts towards the per-email limit" do
+    5.times do
+      post user_session_path, params: { user: { email: "admin@example.com", password: "x" } }, as: :json
+      assert_not_equal 429, response.status
+    end
+
+    post user_session_path, params: { user: { email: "admin@example.com", password: "x" } }, as: :json
+    assert_equal 429, response.status
+  end
+
+  test "a JSON-body checkout counts towards the per-email limit" do
+    10.times { post orders_path, params: { email: "buyer@example.com" }, as: :json }
+
+    post orders_path, params: { email: "Buyer@example.com" }, as: :json
+    assert_equal 429, response.status
+  end
+
+  test "a format suffix does not reach the rate-limited actions" do
+    post "/users/sign_in.json", params: { user: { email: "admin@example.com", password: "x" } }
+    assert_response :not_found
+
+    post "/users/password.json", params: { user: { email: "admin@example.com" } }
+    assert_response :not_found
+
+    post "/orders.json", params: { email: "buyer@example.com" }
+    assert_response :not_found
+
+    get "/discounts/check_discount.json", params: { code: "X" }
+    assert_response :not_found
+  end
+
+  test "a format suffix still counts towards the throttle" do
+    10.times { post "/users/sign_in.json", params: { user: { email: "u@example.com", password: "x" } } }
+
+    post "/users/sign_in.json", params: { user: { email: "other@example.com", password: "x" } }
+    assert_equal 429, response.status
+  end
+
+  test "a malformed JSON body does not crash the throttles" do
+    post user_session_path, params: "{not json", headers: { "CONTENT_TYPE" => "application/json" }
+
+    assert_not_equal 500, response.status
+  end
+
   test "CSP reports are throttled per IP after 20 a minute" do
     20.times do
       post "/csp-reports", params: "{}", headers: { "CONTENT_TYPE" => "application/csp-report" }

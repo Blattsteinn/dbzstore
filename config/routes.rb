@@ -3,7 +3,8 @@ Rails.application.routes.draw do
   get "up", to: "rails/health#show", as: :rails_health_check
 
   # Admin sign-in (the storefront itself is userless).
-  devise_for :users
+  # format: false - no /users/sign_in.json twin of the login (see rack_attack.rb).
+  devise_for :users, format: false
 
   # --- Storefront ------------------------------------------------------------
 
@@ -24,11 +25,12 @@ Rails.application.routes.draw do
   post "csp-reports", to: "csp_reports#create", format: false
 
   # --- Checkout & payments ---------------------------------------------------
+  # format: false: these are rate-limited by exact path in rack_attack.rb.
 
-  get "discounts/check_discount", to: "discounts#check_discount", as: :check_discount
+  get "discounts/check_discount", to: "discounts#check_discount", as: :check_discount, format: false
 
-  resources :orders, only: [:create, :update, :destroy]
-  get "orders/:public_id/cancel", to: "orders#cancel_stripe_checkout", as: :cancel_stripe_checkout_order
+  resources :orders, only: [:create, :update, :destroy], format: false
+  get "orders/:public_id/cancel", to: "orders#cancel_stripe_checkout", as: :cancel_stripe_checkout_order, format: false
 
   post "stripe/webhooks", to: "stripe_webhooks#create", as: :stripe_webhooks
 
