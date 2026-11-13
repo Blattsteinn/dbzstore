@@ -26,7 +26,7 @@ class ProductTest < ActiveSupport::TestCase
     product = build_product(deliverables: "serial", variants_attributes: [{ title: "V", new_serial_codes: "AAA\nBBB" }])
     product.save!
     variant = product.variants.first
-    removed = variant.serials.detect { |serial| serial.code == "AAA" }
+    removed = variant.serials.find_by!(code: "AAA")
 
     product.update!(variants_attributes: [{ id: variant.id, new_serial_codes: "CCC\nDDD\nBBB",
                                             serials_attributes: [{ id: removed.id, _destroy: "1" }] }])
@@ -47,7 +47,7 @@ class ProductTest < ActiveSupport::TestCase
     product = build_product(deliverables: "serial", variants_attributes: [{ title: "V", new_serial_codes: "AAA\nBBB" }])
     product.save!
     variant = product.variants.first
-    variant.serials.detect { |serial| serial.code == "AAA" }.update!(available: false)
+    variant.serials.find_by!(code: "AAA").update!(available: false)
 
     product.update!(variants_attributes: [{ id: variant.id, new_serial_codes: "AAA\nCCC" }])
 
