@@ -222,6 +222,20 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Payment could not be started. Please try again in a moment.", flash[:alert]
   end
 
+  test "a checkout that can't be saved gives the discount use back and leaves no order" do
+    discount = Discount.create!(code: "SAVE20", amount: 10, remaining: 5, percentage: 20)
+
+    OrderItem.stub :create!, ->(*) { raise ActiveRecord::RecordInvalid.new(OrderItem.new) } do
+      assert_no_difference "Order.count" do
+        post orders_url, params: { email: @email, variant_id: @variant.id, quantity: 1, code: "SAVE20" }
+      end
+    end
+
+    assert_equal 5, discount.reload.remaining
+    assert_redirected_to game_products_path(@product.game_name)
+    assert_equal "Payment could not be started. Please try again in a moment.", flash[:alert]
+  end
+
   test "checkout sessions expire after 30 minutes" do
     fake_session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/pay/cs_test_123")
     captured = nil
@@ -369,6 +383,17 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to game_products_path(@product.game_name)
+    assert_equal "Payment was cancelled", flash[:alert]
+  end
+
+  test "cancel of an order whose product is gone redirects home instead of raising" do
+    order = Order.create!(email: @email)
+
+    assert_difference "Order.count", -1 do
+      get cancel_stripe_checkout_order_url(public_id: order.public_id)
+    end
+
+    assert_redirected_to root_path
     assert_equal "Payment was cancelled", flash[:alert]
   end
 

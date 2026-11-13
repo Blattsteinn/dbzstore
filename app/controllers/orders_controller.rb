@@ -8,24 +8,27 @@ class OrdersController < ApplicationController
     # --- Checkout (public) ---
 
     def create
-        # Takes one use of the code - keep this right before Order.create!
-        discount = Discount.redeem_code(params[:code], @product.game_name)
+        # One transaction: if the order or its item can't be saved, the discount use
+        # taken by redeem_code is rolled back with them (no lost use, no empty order).
+        ActiveRecord::Base.transaction do
+            discount = Discount.redeem_code(params[:code], @product.game_name)
 
-        @order = Order.create!(
-            email: @email,
-            contact_information: @contact_information,
-            discount: discount,
-            discount_percentage: discount&.percentage.to_i
-        )
+            @order = Order.create!(
+                email: @email,
+                contact_information: @contact_information,
+                discount: discount,
+                discount_percentage: discount&.percentage.to_i
+            )
 
-        discounted_price = @variant.price * (100 - @order.discount_percentage) / 100.0
-        OrderItem.create!(
-            order_id: @order.id,
-            product_id: @variant.product_id,
-            variant_id: @variant.id,
-            quantity: @quantity,
-            price: discounted_price.round,
-        )
+            discounted_price = @variant.price * (100 - @order.discount_percentage) / 100.0
+            OrderItem.create!(
+                order_id: @order.id,
+                product_id: @variant.product_id,
+                variant_id: @variant.id,
+                quantity: @quantity,
+                price: discounted_price.round,
+            )
+        end
 
         line_items = @order.order_items.map do |item|
             {
@@ -57,6 +60,10 @@ class OrdersController < ApplicationController
         @order&.destroy
         Rails.logger.error("Stripe error: #{e.class}: #{e.message}")
         redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
+    # The transaction above already rolled back the order and the discount use.
+    rescue ActiveRecord::RecordInvalid => e
+        Rails.logger.error("Checkout could not be saved: #{e.message}")
+        redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
     end
 
     # Close the session before deleting, otherwise a customer could go Back
@@ -65,7 +72,9 @@ class OrdersController < ApplicationController
         @order = Order.find_by!(public_id: params[:public_id])
 
         if @order.status == "pending"
-            product = @order.order_items.first.product
+            # The product may have been deleted since the checkout started.
+            game_name = @order.order_items.first&.product&.game_name
+            back_to = game_name ? game_products_path(game_name) : root_path
 
             case @order.close_stripe_session
             when :paid
@@ -76,7 +85,7 @@ class OrdersController < ApplicationController
             end
             # :unknown (Stripe unreachable) keeps the order: if they still pay, the webhook
             # finds it; if not, the session's own expiry webhook deletes it.
-            redirect_to game_products_path(product.game_name), alert: "Payment was cancelled"
+            redirect_to back_to, alert: "Payment was cancelled"
         else
             redirect_to instructions_url
         end
