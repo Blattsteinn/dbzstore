@@ -95,6 +95,32 @@ class StorefrontTest < ApplicationSystemTestCase
     assert page.evaluate_script("window.__sameDocument"), "the page was reloaded"
   end
 
+  test "the tier chips hide whole tier groups" do
+    visit game_products_path("dokkan")
+
+    assert_selector ".gp-group", count: 2
+    find(".ev-chip", text: "Common").click
+    assert_selector ".gp-group", count: 1
+    assert_selector ".gp-group--common a.product-box", text: "Starter Account"
+
+    find(".ev-chip", text: "All").click
+    assert_selector ".gp-group", count: 2
+  end
+
+  test "the Legends festival countdown ticks every second" do
+    Product.create!(title: "Legends Account", game_name: "legends", visibility: "live",
+                    deliverables: "static", payment_type: "single_payment")
+    skip "Legends Festival 2026 is over" unless Festival.active_for("legends")
+
+    visit game_products_path("legends")
+    seconds = find(".gp-festival [data-countdown-target=seconds]")
+    first = seconds.text
+
+    assert_selector ".gp-festival [data-countdown-target=seconds]", text: /\A\d\d\z/
+    assert_no_selector ".gp-festival [data-countdown-target=seconds]", text: first, wait: 3
+    assert_selector ".gp-festival-dates", text: "End: 2027/1/30 15:00 (JST)"
+  end
+
   test "a tier link opens already filtered" do
     visit game_products_path("dokkan", tier: "common")
 
@@ -105,7 +131,7 @@ class StorefrontTest < ApplicationSystemTestCase
 
   # --- Gallery + lightbox ---
 
-  test "the gallery steps through the images with arrows and dots" do
+  test "the gallery steps through the images with arrows and thumbnails" do
     3.times { add_image(@common) }
     visit game_product_path("dokkan", @common)
     counter = "[data-product-view-target=imageCounter]"
@@ -115,13 +141,13 @@ class StorefrontTest < ApplicationSystemTestCase
 
     find(".carousel-next").click
     assert_selector counter, text: "2 / 3"
-    assert_selector ".carousel-dot.active[data-index='1']"
+    assert_selector ".carousel-thumb.active[data-index='1']"
 
     find(".carousel-prev").click
     find(".carousel-prev").click
     assert_selector counter, text: "3 / 3"
 
-    find(".carousel-dot[data-index='0']").click
+    find(".carousel-thumb[data-index='0']").click
     assert_selector counter, text: "1 / 3"
     assert_selector "#product-image-container img", count: 1
   end
@@ -152,7 +178,7 @@ class StorefrontTest < ApplicationSystemTestCase
     page.go_back
     assert_no_selector "#image-lightbox"
     assert_current_path game_product_path("dokkan", @common)
-    assert_selector "h1", text: "Starter Account"
+    assert_selector "h1", text: /Starter Account/i # uppercased by CSS
   end
 
   test "a single image has no carousel controls" do

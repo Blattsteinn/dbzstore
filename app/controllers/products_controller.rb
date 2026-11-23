@@ -14,6 +14,21 @@ class ProductsController < ApplicationController
         @tier_counts = @all_products.map(&:tier).tally
         @products = @tier ? @all_products.select { |product| product.tier == @tier } : @all_products
 
+        # Hero roster set up in the game editor, as [slot, product] pairs: a slot linking
+        # an account shows while that account is live here; a slot with art and no
+        # account is a plain picture ([slot, nil]).
+        live_by_id = @all_products.index_by(&:id)
+        @roster = @game.roster_slots.with_attached_art.filter_map do |slot|
+            if slot.product_id
+                product = live_by_id[slot.product_id]
+                [slot, product] if product
+            elsif slot.art.attached?
+                [slot, nil]
+            end
+        end
+
+        @festival = Festival.active_for(@game.name)
+
         ahoy.track "Viewed products", game: @game.name
     end
 

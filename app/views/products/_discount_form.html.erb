@@ -6,14 +6,14 @@
   <%= form.label :code, "Discount code" %>
 
   <div class="discount-input-row">
-    <%= form.text_field :code, class: "discount-input",
+    <%= form.text_field :code, class: "pp-input discount-input",
         placeholder: "Enter code",
         autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: false,
         data: { discount_target: "input" } %>
 
-    <%= form.submit "Apply", class: "discount-submit ev-btn ev-btn--sm",
+    <%= form.submit "Apply", class: "discount-submit ev-btn",
         data: { discount_target: "button" } %>
   </div>
 
-  <p class="discount-status" data-discount-target="status"></p>
+  <p class="discount-status" data-discount-target="status" role="status"></p>
 <% end %>

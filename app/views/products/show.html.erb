@@ -5,27 +5,34 @@
 <% content_for(:title) { "#{@product.title} — Account Rift" } %>
 <% content_for(:meta_description) { "Buy \"#{@product.title}\" for #{@game.official_name}. Instant email delivery with secure Stripe checkout at Account Rift." } %>
 
+<% sold_out = sold_out?(@product) %>
+
 <div class="ev-page product-page">
 
   <%= link_to "← Back to #{@game.official_name} accounts", game_products_path(@game.name), class: "pp-back" %>
 
-  <%# Dimmed HUD banner: tier, title, everything the account contains %>
-  <section class="pp-banner" data-controller="product-view">
+  <%# Mission HUD banner: stock status, tier, title, everything the account contains %>
+  <section class="pp-banner" data-controller="product-view" aria-labelledby="product-title">
+    <%= image_tag @product.hero_image, class: "product-hero-bg", alt: @product.title, id: "hero-bg-image", fetchpriority: "high",
+        data: { action: "click->product-view#openLightbox", product_view_target: "image" } if @product.hero_image %>
+    <div class="pp-shade" aria-hidden="true"></div>
     <span class="ev-br ev-br--tl" aria-hidden="true"></span>
     <span class="ev-br ev-br--tr" aria-hidden="true"></span>
     <span class="ev-br ev-br--bl" aria-hidden="true"></span>
     <span class="ev-br ev-br--br" aria-hidden="true"></span>
 
-    <%= image_tag @product.hero_image, class: "product-hero-bg", alt: @product.title, id: "hero-bg-image", fetchpriority: "high",
-        data: { action: "click->product-view#openLightbox", product_view_target: "image" } if @product.hero_image %>
-    <div class="pp-shade" aria-hidden="true"></div>
+    <span class="pp-status<%= " is-out" if sold_out %>"><i aria-hidden="true"></i><%= sold_out ? "Sold out" : "In stock" %></span>
+    <% if @product.hero_image %>
+      <button type="button" class="pp-zoom" aria-label="View image full screen" data-action="product-view#openLightbox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    <% end %>
 
     <div class="pp-banner-over">
       <div class="pp-chips">
-        <%= rarity_badge(@product.tier) %>
         <span class="ev-eyebrow"><%= @game.official_name %></span>
       </div>
-      <h1 class="pp-title"><%= @product.title %></h1>
+      <h1 class="pp-title" id="product-title"><%= @product.title %></h1>
       <% chips = stat_tags(@product) %>
       <% if chips.any? %>
         <div class="pp-chips">
@@ -41,35 +48,39 @@
 
     <div class="hero-desc-panel" id="hero-description">
 
-      <%# Language switch + one spec-sheet body per language %>
-      <%= render 'products/language_switcher' if @descriptions.any? %>
+      <%# Spec sheet: sticky head with the language switch, one body per language %>
+      <%= render "products/language_switcher" if @descriptions.any? %>
 
-      <%# Gallery — click to open fullscreen %>
-      <%= render 'products/image_gallery' if @images.any? %>
+      <%= render "products/image_gallery" if @images.any? %>
 
-      <%# Contact block is literal HTML (not markdown) so the email address is NOT
-          auto-linked as a naked anchor — the only link has descriptive text. %>
-      <div class="hero-desc-body">
-        <h2>Contact information</h2>
-        <ul>
-          <li>Instagram / Discord: @dokkanarnis</li>
-          <li>Email: dokkanriftmanagement@tuta.com — <a href="mailto:dokkanriftmanagement@tuta.com" target="_blank" rel="noopener noreferrer">send us an email</a></li>
-        </ul>
-      </div>
+      <%# Literal HTML (not markdown) so the email address is NOT auto-linked as a
+          naked anchor — the only link has descriptive text. %>
+      <section class="pp-contact" aria-labelledby="contact-heading">
+        <div>
+          <h2 id="contact-heading">Questions before you buy?</h2>
+          <p>Message us — same handle on both apps. Or email dokkanriftmanagement@tuta.com —
+            <a href="mailto:dokkanriftmanagement@tuta.com" target="_blank" rel="noopener noreferrer">send us an email</a>.</p>
+        </div>
+        <span class="ev-handle">Discord / Instagram: <b>@dokkanarnis</b></span>
+      </section>
 
     </div>
 
     <aside class="hero-purchase-panel" id="hero-purchase" aria-labelledby="purchase-heading">
+      <span class="ev-br ev-br--tl" aria-hidden="true"></span>
+      <span class="ev-br ev-br--tr" aria-hidden="true"></span>
+      <span class="ev-br ev-br--bl" aria-hidden="true"></span>
+      <span class="ev-br ev-br--br" aria-hidden="true"></span>
       <h2 class="panel-title" id="purchase-heading">Select variant &amp; purchase</h2>
 
-      <%= render 'products/purchase_panel' %>
+      <%= render "products/purchase_panel" %>
 
-      <%= render 'products/discount_form', game_name: @product.game_name %>
+      <%= render "products/discount_form", game_name: @product.game_name %>
     </aside>
 
   </div>
 
   <%# Stripe redirect loading overlay %>
-  <%= render 'products/stripe_loading' %>
+  <%= render "products/stripe_loading" %>
 
 </div>

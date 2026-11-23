@@ -1,25 +1,36 @@
-<div id="product-image-container" data-controller="product-view">
+<%# Gallery: main image with arrows + counter, a thumbnail strip below (product_view_controller.js;
+    the thumbnails are its `dot` targets). Click an image to open it fullscreen. %>
+<section class="pp-gallery" aria-label="Gallery" data-controller="product-view">
+  <div id="product-image-container">
     <% @images.each do |image| %>
-    <%= image_tag image.display, alt: @product.title, loading: "lazy",
-        srcset: "#{url_for(image.thumbnail)} 600w, #{url_for(image.display)} 1200w",
-        sizes: "(max-width: 768px) 100vw, 600px",
-        data: { product_view_target: "image", action: "click->product-view#openLightbox" } %>
+      <%= image_tag image.display, alt: @product.title, loading: "lazy",
+          srcset: "#{url_for(image.thumbnail)} 600w, #{url_for(image.display)} 1200w",
+          sizes: "(max-width: 860px) 100vw, 760px",
+          data: { product_view_target: "image", action: "click->product-view#openLightbox" } %>
     <% end %>
 
     <% if @images.size > 1 %>
-    <button type="button" class="carousel-arrow carousel-prev" data-action="click->product-view#prevImage" aria-label="Previous image">‹</button>
-    <button type="button" class="carousel-arrow carousel-next" data-action="click->product-view#nextImage" aria-label="Next image">›</button>
+      <button type="button" class="carousel-arrow carousel-prev" data-action="click->product-view#prevImage" aria-label="Previous image">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button type="button" class="carousel-arrow carousel-next" data-action="click->product-view#nextImage" aria-label="Next image">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <span class="carousel-counter" data-product-view-target="imageCounter">1 / <%= @images.size %></span>
+    <% end %>
+  </div>
 
-    <div class="carousel-dots">
-        <% @images.each_with_index do |_, i| %>
-        <button type="button" class="carousel-dot <%= 'active' if i == 0 %>"
+  <% if @images.size > 1 %>
+    <div class="carousel-thumbs">
+      <% @images.each_with_index do |image, i| %>
+        <button type="button" class="carousel-thumb<%= " active" if i.zero? %>"
                 data-product-view-target="dot"
                 data-index="<%= i %>"
                 data-action="click->product-view#goToImage"
-                aria-label="Image <%= i + 1 %>"></button>
-        <% end %>
+                aria-label="Show image <%= i + 1 %>">
+          <%= image_tag image.thumbnail, alt: "", loading: "lazy" %>
+        </button>
+      <% end %>
     </div>
-
-    <span class="carousel-counter" data-product-view-target="imageCounter">1 / <%= @images.size %></span>
-    <% end %>
-</div>
+  <% end %>
+</section>

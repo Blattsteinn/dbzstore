@@ -1,74 +1,82 @@
-<%= form_with url: orders_path, method: :post, data: { turbo: false, 
+<%= form_with url: orders_path, method: :post, data: { turbo: false,
         controller: "checkout-form", action: "submit->checkout-form#submit" },
         html: { class: "hero-purchase-form" } do |form| %>
 
-        <%= form.text_field :contact_me_by_fax_only, 
-        style: "position:absolute;left:-9999px;", 
-        tabindex: "-1", 
-        autocomplete: "off", hidden: true%>
+  <%# Honeypot: hidden from people; a filled value short-circuits the order (AGENTS.md Gotcha #10). %>
+  <%= form.text_field :contact_me_by_fax_only,
+        style: "position:absolute;left:-9999px;",
+        tabindex: "-1",
+        autocomplete: "off", hidden: true %>
 
-    <details class="hero-variant-picker" data-controller="variant-picker"
-             data-action="change->variant-picker#select variant-prices-updated->variant-picker#updateSelected">
-      <summary class="hero-variant-summary">
-        <span class="hero-variant-radio-indicator" aria-hidden="true"></span>
-        <span class="hero-variant-info">
-          <span class="v-name" data-variant-picker-target="title">Select variant</span>
-        </span>
-        <span class="hero-variant-pricing">
-          <span class="hero-variant-price ev-amount" data-variant-picker-target="price"></span>
-        </span>
-      </summary>
-      <div class="hero-variant-list" role="radiogroup" aria-label="Choose a variant">
-        <% @product.variants.each do |variant| %>
-          <% out_of_stock = variant.stock.to_i <= 0 %>
-          <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>"
-                 data-price="<%= convert_from_cents(variant.price) %>">
-            <%= form.radio_button :variant_id, variant.id, required: true,
-                disabled: out_of_stock,
-                class: "hero-variant-radio" %>
-            <span class="hero-variant-info">
-              <span class="v-name"><%= variant.title %></span>
+  <details class="hero-variant-picker" data-controller="variant-picker"
+           data-action="change->variant-picker#select variant-prices-updated->variant-picker#updateSelected">
+    <summary class="hero-variant-summary">
+      <span class="hero-variant-radio-indicator" aria-hidden="true"></span>
+      <span class="hero-variant-info">
+        <small class="hero-variant-label">Selected</small>
+        <span class="v-name" data-variant-picker-target="title">Select variant</span>
+      </span>
+      <span class="hero-variant-pricing">
+        <span class="hero-variant-price ev-amount" data-variant-picker-target="price"></span>
+      </span>
+      <svg class="hv-caret" width="12" height="12" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </summary>
+    <div class="hero-variant-list" role="radiogroup" aria-label="Choose a variant">
+      <% @product.variants.each do |variant| %>
+        <% out_of_stock = variant.stock.to_i <= 0 %>
+        <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>"
+               data-price="<%= convert_from_cents(variant.price) %>">
+          <%= form.radio_button :variant_id, variant.id, required: true,
+              disabled: out_of_stock,
+              class: "hero-variant-radio" %>
+          <span class="hero-variant-info">
+            <span class="v-name"><%= variant.title %></span>
+            <% if out_of_stock %>
+              <span class="hero-variant-stock">Out of stock</span>
+            <% end %>
+          </span>
+          <span class="hero-variant-pricing">
+            <%# With a discount applied, the original price shows struck through above the new one. %>
+            <span class="hero-variant-price-row">
+              <span class="hero-variant-price ev-amount"><%= split_euro(variant.price) %></span>
+              <span class="hero-variant-price-discounted ev-amount" hidden></span>
             </span>
-            <span class="hero-variant-pricing">
-              <span class="hero-variant-price-row">
-                <span class="hero-variant-price ev-amount"><%= split_euro(variant.price) %></span>
-                <span class="hero-variant-price-discounted ev-amount" hidden></span>
-              </span>
-              <% if out_of_stock %>
-                <span class="hero-variant-stock">Out of stock</span>
-              <% end %>
-            </span>
-          </label>
-        <% end %>
-      </div>
-    </details>
-
-    <%= form.hidden_field :quantity, value: 1 %>
-    <%= form.hidden_field :code, value: "none" %>
-
-        <%= form.label :email, "Email (required)" %>
-        <%= form.email_field :email, placeholder: "you@example.com", required: true, maxlength: Order::EMAIL_MAX_LENGTH,
-        data: { action: "focus->checkout-form#positionEmailField" } %>
-
-    <%= form.label :contact_information, "Instagram / Discord (optional)" %>
-    <%= form.text_field :contact_information, placeholder: "username", maxlength: Order::CONTACT_MAX_LENGTH %>
-
-    <div class="ev-pay">
-        <span class="ev-pay-label">Supported methods</span>
-        <ul class="ev-pay-list">
-            <li class="ev-pay-tile"><%= image_tag 'visa.png', alt: 'Visa', loading: "lazy" %></li>
-            <li class="ev-pay-tile"><%= image_tag 'mastercard.png', alt: 'Mastercard', loading: "lazy" %></li>
-            <li class="ev-pay-tile"><%= image_tag 'paypal.png', alt: 'PayPal', loading: "lazy" %></li>
-            <li class="ev-pay-tile"><%= image_tag 'apple-pay.png', alt: 'Apple Pay', loading: "lazy" %></li>
-            <li class="ev-pay-tile"><%= image_tag 'google-pay.png', alt: 'Google Pay', loading: "lazy" %></li>
-        </ul>
+          </span>
+        </label>
+      <% end %>
     </div>
+  </details>
 
-    <%= button_tag type: 'submit', class: 'hero-checkout-btn ev-btn ev-btn--primary ev-btn--block' do %>
-    Buy now
-    <% end %>
+  <%= form.hidden_field :quantity, value: 1 %>
+  <%= form.hidden_field :code, value: "none" %>
 
-    <p class="hero-payment-methods">
-    🔒 Secure checkout powered by Stripe
-    </p>
+  <div class="pp-field">
+    <%= form.label :email do %>Email <span>(required)</span><% end %>
+    <%= form.email_field :email, class: "pp-input", placeholder: "you@example.com", required: true,
+        maxlength: Order::EMAIL_MAX_LENGTH, data: { action: "focus->checkout-form#positionEmailField" } %>
+  </div>
+
+  <div class="pp-field">
+    <%= form.label :contact_information do %>Instagram / Discord <span>(optional)</span><% end %>
+    <%= form.text_field :contact_information, class: "pp-input", placeholder: "username",
+        maxlength: Order::CONTACT_MAX_LENGTH %>
+  </div>
+
+  <div class="ev-pay">
+    <span class="ev-pay-label">Supported methods</span>
+    <ul class="ev-pay-list">
+      <li class="ev-pay-tile"><%= image_tag "visa.png", alt: "Visa", loading: "lazy" %></li>
+      <li class="ev-pay-tile"><%= image_tag "mastercard.png", alt: "Mastercard", loading: "lazy" %></li>
+      <li class="ev-pay-tile"><%= image_tag "paypal.png", alt: "PayPal", loading: "lazy" %></li>
+      <li class="ev-pay-tile"><%= image_tag "apple-pay.png", alt: "Apple Pay", loading: "lazy" %></li>
+      <li class="ev-pay-tile"><%= image_tag "google-pay.png", alt: "Google Pay", loading: "lazy" %></li>
+    </ul>
+  </div>
+
+  <%= button_tag "Buy now", type: "submit", class: "hero-checkout-btn ev-btn ev-btn--primary ev-btn--block" %>
+
+  <p class="hero-payment-methods">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    Secure checkout powered by Stripe
+  </p>
 <% end %>

@@ -1,37 +1,44 @@
-<div class="pp-desc"
+<section class="pp-desc" aria-labelledby="spec-heading"
      data-controller="language-switcher"
      data-language-switcher-languages-value='["en","es","fr","de","it"]'>
 
-<%# LanguageSelect: sticky top-right of the description, takes no row of its own %>
-<div class="pp-lang">
-  <div class="lang-switcher"
-       data-action="click->language-switcher#toggleDropdown click@window->language-switcher#closeOnClickOutside"
-       data-language-switcher-target="langSwitcher">
-    <span class="lang-current">
-      <svg class="lang-globe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13"/>
-      </svg>
-      <span class="ev-sr">Language:</span>
-      <span class="lang-label" data-language-switcher-target="langLabel">EN</span>
-    </span>
-    <span class="lang-dropdown-arrow" aria-hidden="true">▾</span>
-    <div class="lang-dropdown" data-language-switcher-target="dropdown">
-      <% @descriptions.each do |desc| %>
-        <button type="button" class="lang-option"
-                data-language-switcher-target="langButton"
-                data-action="click->language-switcher#switchTo"
-                data-language-switcher-lang-param="<%= desc.language.name %>">
-          <%= desc.language.full_name %>
-        </button>
-      <% end %>
+  <%# Sticky head: title left, LanguageSelect right %>
+  <div class="pp-desc-head">
+    <div>
+
+      <h2 id="spec-heading">Product information</h2>
+    </div>
+
+    <div class="pp-lang">
+      <div class="lang-switcher"
+           data-action="click->language-switcher#toggleDropdown click@window->language-switcher#closeOnClickOutside"
+           data-language-switcher-target="langSwitcher">
+        <span class="lang-current">
+          <svg class="lang-globe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13"/>
+          </svg>
+          <span class="ev-sr">Language:</span>
+          <span class="lang-label" data-language-switcher-target="langLabel">EN</span>
+        </span>
+        <span class="lang-dropdown-arrow" aria-hidden="true">▾</span>
+        <div class="lang-dropdown" data-language-switcher-target="dropdown">
+          <% @descriptions.each do |desc| %>
+            <button type="button" class="lang-option"
+                    data-language-switcher-target="langButton"
+                    data-action="click->language-switcher#switchTo"
+                    data-language-switcher-lang-param="<%= desc.language.name %>">
+              <%= desc.language.full_name %> <b><%= desc.language.name.upcase %></b>
+            </button>
+          <% end %>
+        </div>
+      </div>
     </div>
   </div>
-</div>
 
-<% @descriptions.each do |desc| %>
-  <div class="hero-desc-body" id="<%= desc.language.name %>" hidden>
-    <%= raw spec_sheet(demote_headings(markdown(desc.description))) %>
-  </div>
-<% end %>
+  <% @descriptions.each do |desc| %>
+    <div class="hero-desc-body" id="<%= desc.language.name %>" hidden>
+      <%= raw spec_sheet(demote_headings(markdown(desc.description))) %>
+    </div>
+  <% end %>
 
-</div>
+</section>

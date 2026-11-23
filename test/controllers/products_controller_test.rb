@@ -39,15 +39,16 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.product-box", 1
   end
 
-  test "index cards show the product's tier badge" do
+  test "index cards and roster slots carry the tier only as a class, without a badge" do
     Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
                     deliverables: "static", payment_type: "stripe", tier: "epic")
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
-    assert_select "a.product-box.ev-card--epic .ev-rarity--epic", text: "Epic"
-    assert_select "a.product-box.ev-card--common .ev-rarity--common", text: "Common"
+    assert_select "a.product-box.ev-card--epic", 1
+    assert_select "a.product-box.ev-card--common", 1
+    assert_select "#product-index-page .ev-rarity", 0
   end
 
   test "every card gets the gold BUY button regardless of tier" do
@@ -74,8 +75,116 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.product-box:not([hidden])", 1
     assert_select "a.product-box:not([hidden]) .ev-card-title", text: "Rare Product"
     assert_select "a.product-box[data-tier=rare]", 1
-    assert_select ".ev-filters .ev-chip.is-active", text: "Rare"
+    assert_select ".ev-filters .ev-chip.is-active", text: /Rare/
     assert_select ".ev-filters .ev-chip[data-action='tier-filter#select']", 3
+  end
+
+  test "index groups the cards by tier, highest first, and hides off-tier groups" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 1)
+    epic = Product.create!(title: "Epic Product", game_name: "dokkan", visibility: "live",
+                           deliverables: "static", payment_type: "stripe", tier: "epic")
+    Variant.create!(product: epic, title: "Base", price: 4999, stock: 1)
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".gp-group[data-tier-filter-target=group]", 2
+    assert_select ".gp-group:first-child[data-tier=epic] h3", text: "Epic"
+    assert_select ".gp-group--common a.product-box .ev-card-title", text: "Test Product"
+    assert_select ".gp-group[hidden]", 0
+
+    get game_products_url("dokkan", tier: "epic"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-group[data-tier=common][hidden]", 1
+    assert_select ".gp-group[data-tier=epic]:not([hidden])", 1
+  end
+
+  test "index hero has a tier bar for every tier and a roster of buyable accounts" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 0)
+    epic = Product.create!(title: "Epic Product", game_name: "dokkan", visibility: "live",
+                           deliverables: "static", payment_type: "stripe", tier: "epic")
+    Variant.create!(product: epic, title: "Base", price: 4999, stock: 1)
+
+    get game_products_url("dokkan", tier: "epic"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-tierbar a.gp-tier[data-action='tier-filter#select']", 4
+    assert_select ".gp-tierbar a.gp-tier--all b", text: "2"
+    assert_select ".gp-tierbar a.gp-tier--rare b", text: "0"
+    assert_select ".gp-tierbar a.gp-tier--epic.is-active[aria-current=page]"
+    # Sold-out accounts stay out of the roster and get the stamp on their card.
+    assert_select ".gp-roster a.gp-slot", 1
+    assert_select ".gp-roster a.gp-slot b", text: "Epic Product"
+    assert_select "a.product-box.is-sold-out .gp-sold-stamp", text: "Sold out"
+    assert_select ".gp-hero p", text: /1 available right now/
+  end
+
+  test "index roster uses the game's slots and their art, skipping slots whose account isn't live" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 0) # sold out, but chosen by the admin
+    hidden = Product.create!(title: "Hidden Product", game_name: "dokkan", visibility: "hidden",
+                             deliverables: "static", payment_type: "stripe")
+    game = Game.find_by!(name: "dokkan")
+    slot = RosterSlot.create!(game: game, position: 2, product: @product,
+                              art: fixture_file_upload("game.png", "image/png"),
+                              crop_x: 0, crop_y: 0, crop_w: 0.5, crop_h: 1)
+    RosterSlot.create!(game: game, position: 1, product: hidden)
+    RosterSlot.create!(game: game, position: 3) # nothing set: skipped
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".gp-roster .gp-slot", 1
+    assert_select ".gp-roster a.gp-slot", 1
+    assert_select ".gp-roster a.gp-slot[href=?] b", game_product_path("dokkan", @product), text: "Test Product"
+    assert_select ".gp-roster img.gp-slot-art[src*='#{slot.art.blob.filename.base}']"
+  end
+
+  test "index roster shows an art-only slot as a plain picture" do
+    RosterSlot.create!(game: Game.find_by!(name: "dokkan"), position: 1,
+                       art: fixture_file_upload("game.png", "image/png"))
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".gp-roster div.gp-slot.gp-slot--art[aria-hidden=true] img.gp-slot-art", 1
+    assert_select ".gp-roster a.gp-slot", 0
+    assert_select ".gp-roster .gp-slot-name", 0
+  end
+
+  test "the Legends page shows the festival heading and countdown while the festival runs" do
+    Game.create!(name: "legends", official_name: "Dragon Ball Legends")
+    Product.create!(title: "Legends Account", game_name: "legends", visibility: "live",
+                    deliverables: "static", payment_type: "stripe")
+
+    travel_to Time.find_zone("Asia/Tokyo").parse("2026-11-23 22:11:19") do
+      get game_products_url("legends"), headers: { "User-Agent" => BROWSER_UA }
+
+      assert_response :ok
+      assert_select "#accounts-heading", text: "Festival-ready accounts"
+      assert_select "#accounts-heading + p", text: "Delivered by email, usually within minutes, so you can summon tonight."
+      assert_select "[data-tier-filter-target=heading]", 0
+      assert_select ".gp-hero .gp-festival[role=timer][data-countdown-ends-at-value]", 1
+      assert_select ".gp-festival-label", text: /Legends Festival 2026 ends in/
+      assert_select ".gp-festival [data-countdown-target=days]", text: "67"
+      # "Ends in 67d 16h 48m 41s"
+      assert_select ".gp-festival [data-countdown-target=hours]", text: "16"
+      assert_select ".gp-festival [data-countdown-target=minutes]", text: "48"
+      assert_select ".gp-festival [data-countdown-target=seconds]", text: "41"
+      assert_select ".gp-festival-dates", text: "Start: 2026/11/21 12:00 (JST) ~ End: 2027/1/30 15:00 (JST)"
+    end
+
+    travel_to Time.find_zone("Asia/Tokyo").parse("2027-01-30 15:00") do
+      get game_products_url("legends"), headers: { "User-Agent" => BROWSER_UA }
+
+      assert_select ".gp-festival", 0
+      assert_select "#accounts-heading", text: "All accounts"
+    end
+  end
+
+  test "other games get no festival" do
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-festival", 0
+    assert_select "#accounts-heading[data-tier-filter-target=heading]", text: "All accounts"
   end
 
   test "an unknown tier filter shows every product" do
@@ -147,12 +256,14 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index cards ship a 600w/1200w srcset" do
-    attach_image(@product)
+    attach_image(@product).image.analyze # Active Storage does this in a job after upload
 
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
     assert_select ".ev-card-art img[srcset*='600w'][srcset*='1200w'][sizes]"
+    # Shown whole at its own aspect ratio; width/height from the original reserve the space.
+    assert_select ".ev-card-art.gp-card-art--photo img.ev-art-img[width][height]", 1
   end
 
   test "product image variants are webp with metadata stripped" do
@@ -186,7 +297,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match %r{carousel-counter[^>]*>1 / 2}, response.body
-    assert_select ".carousel-dot", 2
+    assert_select ".carousel-thumb[data-product-view-target=dot]", 2
   end
 
   test "show renders live product and tracks a product view event" do
@@ -216,6 +327,22 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form.hero-purchase-form .hero-variant-summary [data-variant-picker-target=title]", text: "Select variant"
   end
 
+  test "show banner shows stock status and a full-screen button for the hero image" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 0)
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".pp-banner .pp-status.is-out", text: "Sold out"
+    assert_select ".pp-zoom", 0
+
+    @product.variants.first.update!(stock: 1)
+    attach_image(@product)
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".pp-banner .pp-status:not(.is-out)", text: "In stock"
+    assert_select ".pp-banner .pp-zoom[data-action='product-view#openLightbox']", 1
+  end
+
   test "show renders the tier badge and tag chips in the banner" do
     @product.update!(tier: "rare")
     @product.tags << Tag.create!(game: Game.find_by!(name: "dokkan"), name: "10 LRs")
@@ -223,7 +350,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
-    assert_select ".pp-banner .ev-rarity--rare", text: "Rare"
+    assert_select ".pp-banner .ev-rarity", 0 # no tier badge on the product page
     assert_select ".pp-banner .ev-stat b", text: "10"
     assert_select "h1", 1
   end

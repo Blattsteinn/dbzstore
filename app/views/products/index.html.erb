@@ -1,4 +1,3 @@
-
 <% content_for :head do %>
   <%= stylesheet_link_tag "product/product_index" %>
 <% end %>
@@ -6,73 +5,137 @@
 <% content_for(:title) { "#{@game.official_name} Accounts — Account Rift" } %>
 <% content_for(:meta_description) { "Buy #{@game.official_name} accounts and in-game items at Account Rift. Instant email delivery, secure Stripe checkout, and support before and after your order." } %>
 
-<% lowest_price = @all_products.flat_map { |product| product.variants.filter_map(&:price) }.min %>
+<%
+  tiers_high_first = Product::TIERS.reverse # epic, rare, common
+  available_count  = @all_products.count { |product| !sold_out?(product) }
+  # Roster: the slots set up in the game editor ([slot, product]); without any, the
+  # top three buyable accounts, highest tier first (store order within a tier).
+  featured = @roster.presence ||
+             @all_products.reject { |product| sold_out?(product) }
+                          .sort_by.with_index { |product, index| [tiers_high_first.index(product.tier), index] }
+                          .first(3).map { |product| [nil, product] }
+  tier_links = [["all", "All tiers", @all_products.size]] +
+               tiers_high_first.map { |tier| [tier, tier.capitalize, @tier_counts.fetch(tier, 0)] }
+%>
 
-<div id="product-index-page" class="ev-page">
+<div id="product-index-page" class="ev-page" data-controller="tier-filter">
 
   <nav class="ev-crumb" aria-label="Breadcrumb">
     <%= link_to "Games", root_path %> / <%= @game.official_name %>
   </nav>
 
-  <%# HeroBanner variant="hud" %>
-  <section class="ev-hero ev-hero--hud">
+  <%# Character Select hero: intro + featured roster, tier bar along the bottom %>
+  <section class="ev-hero gp-hero" aria-labelledby="game-title">
     <div class="ev-hero-sky" aria-hidden="true"></div>
     <span class="ev-br ev-br--tl" aria-hidden="true"></span>
     <span class="ev-br ev-br--tr" aria-hidden="true"></span>
-    <span class="ev-br ev-br--bl" aria-hidden="true"></span>
-    <span class="ev-br ev-br--br" aria-hidden="true"></span>
 
-    <div class="ev-hud-top">
-      <span><i aria-hidden="true">● </i><%= pluralize(@all_products.size, "account") %> available</span>
-    </div>
+    <div class="gp-hero-main">
+      <div class="gp-hero-text">
 
-    <div class="ev-hud-body">
-      <div class="ev-hero-text">
-        <h1><%= @game.official_name %> accounts</h1>
-        <p>Skip the grind. Ready-to-play accounts, delivered by email.</p>
+        <h1 id="game-title"><%= @game.official_name %></h1>
+        <p>
+          Skip the grind. Ready-to-play accounts, delivered by email.
+          <% if available_count.positive? %><%= available_count %> available right now.<% end %>
+        </p>
         <div class="ev-hero-cta">
           <% if @all_products.any? %>
             <%= link_to "Choose an account", "#accounts", class: "ev-btn ev-btn--primary" %>
           <% end %>
-          <% if lowest_price %>
-            <span class="ev-stat"><b>from <%= euro(lowest_price) %></b></span>
-          <% end %>
-          <span class="ev-handle">Discord / Instagram: @dokkanarnis</span>
+          <span class="ev-handle">Discord / Instagram: <b>@dokkanarnis</b></span>
         </div>
       </div>
 
-      <div class="ev-mission">
-        <h2>How it works <span>3 steps</span></h2>
-        <ol>
-          <li class="ev-obj is-done"><i aria-hidden="true"></i><span>Pick an account</span></li>
-          <li class="ev-obj"><i aria-hidden="true"></i><span>Buy — no sign-up needed</span></li>
-          <li class="ev-obj"><i aria-hidden="true"></i><span>Receive your login by email</span></li>
-        </ol>
-      </div>
+      <% if featured.any? %>
+        <%# Above the fold: eager images, the first one is the LCP candidate. %>
+        <div class="gp-roster">
+          <% featured.each_with_index do |(slot, product), index| %>
+            <% slot_body = capture do %>
+              <% if slot&.art&.attached? %>
+                <%= image_tag slot.portrait, alt: "", class: "gp-slot-art",
+                      fetchpriority: ("high" if index.zero?) %>
+              <% elsif product&.primary_image %>
+                <%= image_tag product.thumbnail, alt: "", class: "gp-slot-art",
+                      fetchpriority: ("high" if index.zero?) %>
+              <% else %>
+                <span class="gp-slot-art ev-art-ph" aria-hidden="true"></span>
+              <% end %>
+              <% if product %>
+                <span class="gp-slot-name"><b><%= product.title %></b></span>
+              <% end %>
+            <% end %>
+            <%# A slot with an account opens it; art without one is just a picture. %>
+            <% if product %>
+              <%= link_to slot_body, game_product_path(@game.name, product), class: "gp-slot" %>
+            <% else %>
+              <%= tag.div slot_body, class: "gp-slot gp-slot--art", aria: { hidden: true } %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
+
+    <%# Tier bar: real links (no-JS fallback), filtered client-side by tier_filter_controller.js %>
+    <nav class="gp-tierbar" aria-label="Filter by tier" hidden="true">
+      <% tier_links.each do |key, label, count| %>
+        <% tier = key == "all" ? nil : key %>
+        <%= link_to game_products_path(@game.name, tier: tier, anchor: "accounts"),
+              class: ["gp-tier", "gp-tier--#{key}", ("is-active" if @tier == tier)],
+              "aria-current": (@tier == tier ? "page" : nil),
+              data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: tier.to_s } do %>
+          <b><%= count %></b><span><%= label %></span>
+        <% end %>
+      <% end %>
+    </nav>
+
+    <% if @festival %>
+      <%# Festival countdown (countdown_controller.js ticks it; the server-rendered value works without JS). %>
+      <% days, hours, minutes, seconds = @festival.time_left %>
+      <div class="gp-festival" role="timer" aria-label="Time left in <%= @festival.name %>"
+           data-controller="countdown" data-countdown-ends-at-value="<%= @festival.ends_at.iso8601 %>">
+        <span class="gp-festival-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg>
+          <%= @festival.name %> ends in
+        </span>
+        <div class="gp-festival-units">
+          <% [[days, "days", "days"], [hours, "hrs", "hours"], [minutes, "min", "minutes"], [seconds, "sec", "seconds"]].each_with_index do |(value, unit, target), index| %>
+            <% if index.positive? %><i aria-hidden="true">:</i><% end %>
+            <span class="gp-festival-unit"><b data-countdown-target="<%= target %>"><%= format("%02d", value) %></b><small><%= unit %></small></span>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </section>
 
-  <%# Tier chips filter client-side (tier_filter_controller.js); the links are
-      the no-JS fallback (first visit runs no JS — see AGENTS.md Gotchas #18).
-      Every card is rendered; cards outside the active tier are `hidden`. %>
-  <section id="accounts" aria-labelledby="accounts-heading"
-           data-controller="tier-filter">
+  <%# Summon Portal: every card is rendered, grouped by tier; off-tier cards and
+      groups are `hidden` (first visit runs no JS — see AGENTS.md Gotchas #18). %>
+  <section id="accounts" class="gp-accounts" aria-labelledby="accounts-heading">
     <div class="ev-section-head">
       <div>
-        <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
-        <p data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></p>
+        <% if @festival %>
+          <%# During a festival the heading stays put (no heading/count targets for the tier filter). %>
+          <h2 id="accounts-heading">Festival-ready accounts</h2>
+          <p>Delivered by email, usually within minutes, so you can summon tonight.</p>
+        <% else %>
+          <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
+          <p><span data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></span> · grouped by tier</p>
+        <% end %>
       </div>
 
       <% if @tier_counts.size > 1 || @tier %>
-        <nav class="ev-filters" aria-label="Filter by tier">
-          <%= link_to "All", game_products_path(@game.name, anchor: "accounts"),
+        <nav class="ev-filters" aria-label="Filter accounts by tier">
+          <%= link_to game_products_path(@game.name, anchor: "accounts"),
                 class: ["ev-chip", ("is-active" unless @tier)], "aria-current": (@tier ? nil : "page"),
-                data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: "" } %>
-          <% Product::TIERS.reverse_each do |tier| %>
+                data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: "" } do %>
+            All <span><%= @all_products.size %></span>
+          <% end %>
+          <% tiers_high_first.each do |tier| %>
             <% next unless @tier_counts[tier] %>
-            <%= link_to tier.capitalize, game_products_path(@game.name, tier: tier, anchor: "accounts"),
+            <%= link_to game_products_path(@game.name, tier: tier, anchor: "accounts"),
                   class: ["ev-chip", ("is-active" if @tier == tier)], "aria-current": (@tier == tier ? "page" : nil),
-                  data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: tier } %>
+                  data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: tier } do %>
+              <%= tier.capitalize %> <span><%= @tier_counts[tier] %></span>
+            <% end %>
           <% end %>
         </nav>
       <% end %>
@@ -84,62 +147,83 @@
         <p class="empty-state-hint">Check back soon — new accounts are on the way!</p>
       </div>
     <% else %>
-      <%# Only reachable server-side (?tier= with no matches); JS chips always have products. %>
+      <%# Shown when the active tier has no accounts. %>
       <div class="empty-state" data-tier-filter-target="empty" <%= "hidden" if @products.any? %>>
-        <p class="empty-state-text">No <%= @tier %> accounts right now</p>
+        <p class="empty-state-text">No accounts in this tier right now</p>
         <p class="empty-state-hint"><%= link_to "Show all accounts", game_products_path(@game.name, anchor: "accounts"),
               data: { action: "tier-filter#select", tier_filter_tier_param: "" } %></p>
       </div>
 
       <div id="product-container">
-        <% @all_products.each_with_index do |product, index| %>
-          <% sold_out = sold_out?(product) %>
-          <%# AccountCard plain: neutral frame, tier shown by the badge; BUY is always gold %>
-          <%= link_to game_product_path(@game.name, product),
-                class: ["product-box", "ev-card", "ev-card--#{product.tier}", "ev-card--plain", ("is-sold-out" if sold_out)],
-                hidden: (@tier && product.tier != @tier),
-                data: { tier_filter_target: "card", tier: product.tier } do %>
-            <div class="ev-card-art">
-              <% if product.primary_image %>
-                <%# First row is above the fold: load it eagerly so the LCP image isn't deferred. %>
-                <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title,
-                      loading: (index < 4 ? "eager" : "lazy"), fetchpriority: ("high" if index.zero?),
-                      srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
-                      sizes: "(max-width: 420px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
-              <% else %>
-                <div class="ev-art-ph" aria-hidden="true"></div>
-              <% end %>
-              <div class="ev-card-tags"><%= rarity_badge(product.tier) %></div>
+        <% card_index = 0 %>
+        <% tiers_high_first.each do |tier| %>
+          <% group = @all_products.select { |product| product.tier == tier } %>
+          <% next if group.empty? %>
+          <div class="gp-group gp-group--<%= tier %>" data-tier-filter-target="group" data-tier="<%= tier %>"
+               <%= "hidden" if @tier && @tier != tier %>>
+            <div class="gp-group-head">
+              <h3><i aria-hidden="true"></i><%= tier.capitalize %></h3>
+              <span><%= pluralize(group.size, "account") %></span>
             </div>
 
-            <div class="ev-card-body">
-              <h3 class="ev-card-title"><%= product.title %></h3>
+            <div class="gp-card-grid">
+              <% group.each do |product| %>
+                <% sold_out = sold_out?(product) %>
+                <%= link_to game_product_path(@game.name, product),
+                      class: ["product-box", "ev-card", "ev-card--#{product.tier}", ("is-sold-out" if sold_out)],
+                      hidden: (@tier && product.tier != @tier),
+                      data: { tier_filter_target: "card", tier: product.tier } do %>
+                  <% photo = product.primary_image %>
+                  <div class="ev-card-art<%= " gp-card-art--photo" if photo %>">
+                    <% if photo %>
+                      <%# The whole image at full card width: its own aspect ratio sets the art's height.
+                          width/height (from the original) reserve the space before it loads.
+                          The first row may be in view on tall screens: keep it eager. %>
+                      <% size = photo.metadata.values_at("width", "height") %>
+                      <%= image_tag product.thumbnail, class: "ev-art-img", alt: product.title,
+                            width: size[0], height: size[1],
+                            loading: (card_index < 4 ? "eager" : "lazy"),
+                            srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
+                            sizes: "(max-width: 420px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
+                    <% else %>
+                      <div class="ev-art-ph" aria-hidden="true"></div>
+                    <% end %>
+                    <span class="gp-card-beam" aria-hidden="true"></span>
+                    <% if sold_out %><span class="gp-sold-stamp">Sold out</span><% end %>
+                  </div>
 
-              <% chips = stat_tags(product, limit: 3) %>
-              <% if chips.any? %>
-                <div class="ev-card-stats">
-                  <% chips.each do |product_tag| %>
-                    <%= stat_chip(product_tag) %>
-                  <% end %>
-                </div>
-              <% end %>
+                  <div class="ev-card-body">
+                    <h4 class="ev-card-title"><%= product.title %></h4>
 
-              <div class="ev-card-foot">
-                <div class="ev-price">
-                  <% prices = product.variants.filter_map(&:price) %>
-                  <% if prices.any? %>
-                    <% if prices.uniq.size > 1 %><small>from</small><% end %>
-                    <span class="ev-amount"><%= split_euro(prices.min) %></span>
-                  <% end %>
-                </div>
-                <% if sold_out %>
-                  <span class="ev-btn ev-btn--sm is-disabled">Sold out</span>
-                <% else %>
-                  <span class="ev-btn ev-btn--sm ev-btn--primary">Buy</span>
+                    <% chips = stat_tags(product, limit: 3) %>
+                    <% if chips.any? %>
+                      <div class="ev-card-stats">
+                        <% chips.each do |product_tag| %>
+                          <%= stat_chip(product_tag) %>
+                        <% end %>
+                      </div>
+                    <% end %>
+
+                    <div class="ev-card-foot">
+                      <div class="ev-price">
+                        <% prices = product.variants.filter_map(&:price) %>
+                        <% if prices.any? %>
+                          <% if prices.uniq.size > 1 %><small>from</small><% end %>
+                          <span class="ev-amount"><%= split_euro(prices.min) %></span>
+                        <% end %>
+                      </div>
+                      <% if sold_out %>
+                        <span class="ev-btn ev-btn--sm is-disabled">Sold out</span>
+                      <% else %>
+                        <span class="ev-btn ev-btn--sm ev-btn--primary">Buy</span>
+                      <% end %>
+                    </div>
+                  </div>
                 <% end %>
-              </div>
+                <% card_index += 1 %>
+              <% end %>
             </div>
-          <% end %>
+          </div>
         <% end %>
       </div>
     <% end %>

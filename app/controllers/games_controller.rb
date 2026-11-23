@@ -49,6 +49,7 @@ class GamesController < ApplicationController
     end
 
     def game_params
-        params.expect(game: [:name, :official_name, :image])
+        params.expect(game: [:name, :official_name, :image,
+            roster_slots_attributes: [[:id, :position, :product_id, :art, :remove_art, :crop_x, :crop_y, :crop_w, :crop_h]]])
     end
 end
