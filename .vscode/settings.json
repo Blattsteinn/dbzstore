@@ -3,5 +3,41 @@
     "editor.defaultFormatter": "none",
     "editor.formatOnSave": false
   },
-  "rubyLsp.formatter": "none"
+  "rubyLsp.formatter": "none",
+  "files.exclude": {
+    "log": true,
+    "tmp": true,
+    "vendor": true,
+    "storage": true,
+    "node_modules": true,
+    "coverage": true,
+    "public/assets": true,
+    ".bundle": true,
+    ".ruby-lsp": true,
+    "bin": true,
+    "script": true,
+    ".kamal": true,
+    ".gitattributes": true,
+    ".dockerignore": true,
+    ".ruby-version": true,
+    ".rubocop.yml": true,
+    "config.ru": true,
+    "Rakefile": true,
+    "**/.keep": true
+  },
+  "files.watcherExclude": {
+    "**/log/**": true,
+    "**/tmp/**": true,
+    "**/storage/**": true,
+    "**/node_modules/**": true,
+    "**/coverage/**": true,
+    "**/public/assets/**": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "Gemfile": "Gemfile.lock",
+    ".env": ".env.*",
+    "README.md": "AGENTS.md"
+  }
 }
