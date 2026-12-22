@@ -56,3 +56,5 @@
 
 # SimpleCov report (COVERAGE=1 bin/rails test)
 /coverage/
+
+/docs
