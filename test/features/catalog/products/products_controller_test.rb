@@ -150,40 +150,9 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".gp-roster .gp-slot-name", 0
   end
 
-  test "the Legends page shows the festival heading and countdown while the festival runs" do
-    Game.create!(name: "legends", official_name: "Dragon Ball Legends")
-    Product.create!(title: "Legends Account", game_name: "legends", visibility: "live",
-                    deliverables: "static", payment_type: "stripe")
-
-    travel_to Time.find_zone("Asia/Tokyo").parse("2026-11-23 22:11:19") do
-      get game_products_url("legends"), headers: { "User-Agent" => BROWSER_UA }
-
-      assert_response :ok
-      assert_select "#accounts-heading", text: "Festival-ready accounts"
-      assert_select "#accounts-heading + p", text: "Delivered by email, usually within minutes, so you can summon tonight."
-      assert_select "[data-tier-filter-target=heading]", 0
-      assert_select ".gp-hero .gp-festival[role=timer][data-countdown-ends-at-value]", 1
-      assert_select ".gp-festival-label", text: /Legends Festival 2026 ends in/
-      assert_select ".gp-festival [data-countdown-target=days]", text: "67"
-      # "Ends in 67d 16h 48m 41s"
-      assert_select ".gp-festival [data-countdown-target=hours]", text: "16"
-      assert_select ".gp-festival [data-countdown-target=minutes]", text: "48"
-      assert_select ".gp-festival [data-countdown-target=seconds]", text: "41"
-      assert_select ".gp-festival-dates", text: "Start: 2026/11/21 12:00 (JST) ~ End: 2027/1/30 15:00 (JST)"
-    end
-
-    travel_to Time.find_zone("Asia/Tokyo").parse("2027-01-30 15:00") do
-      get game_products_url("legends"), headers: { "User-Agent" => BROWSER_UA }
-
-      assert_select ".gp-festival", 0
-      assert_select "#accounts-heading", text: "All accounts"
-    end
-  end
-
-  test "other games get no festival" do
+  test "the accounts heading is filled in by the tier filter" do
     get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
-    assert_select ".gp-festival", 0
     assert_select "#accounts-heading[data-tier-filter-target=heading]", text: "All accounts"
   end
 

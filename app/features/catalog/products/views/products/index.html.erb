@@ -87,24 +87,6 @@
         <% end %>
       <% end %>
     </nav>
-
-    <% if @festival %>
-      <%# Festival countdown (countdown_controller.js ticks it; the server-rendered value works without JS). %>
-      <% days, hours, minutes, seconds = @festival.time_left %>
-      <div class="gp-festival" role="timer" aria-label="Time left in <%= @festival.name %>"
-           data-controller="countdown" data-countdown-ends-at-value="<%= @festival.ends_at.iso8601 %>">
-        <span class="gp-festival-label">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg>
-          <%= @festival.name %> ends in
-        </span>
-        <div class="gp-festival-units">
-          <% [[days, "days", "days"], [hours, "hrs", "hours"], [minutes, "min", "minutes"], [seconds, "sec", "seconds"]].each_with_index do |(value, unit, target), index| %>
-            <% if index.positive? %><i aria-hidden="true">:</i><% end %>
-            <span class="gp-festival-unit"><b data-countdown-target="<%= target %>"><%= format("%02d", value) %></b><small><%= unit %></small></span>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
   </section>
 
   <%# Summon Portal: every card is rendered, grouped by tier; off-tier cards and
@@ -112,14 +94,8 @@
   <section id="accounts" class="gp-accounts" aria-labelledby="accounts-heading">
     <div class="ev-section-head">
       <div>
-        <% if @festival %>
-          <%# During a festival the heading stays put (no heading/count targets for the tier filter). %>
-          <h2 id="accounts-heading">Festival-ready accounts</h2>
-          <p>Delivered by email, usually within minutes, so you can summon tonight.</p>
-        <% else %>
-          <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
-          <p><span data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></span> · grouped by tier</p>
-        <% end %>
+        <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
+        <p><span data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></span> · grouped by tier</p>
       </div>
 
       <% if @tier_counts.size > 1 || @tier %>

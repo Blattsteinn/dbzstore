@@ -27,8 +27,6 @@ class ProductsController < ApplicationController
             end
         end
 
-        @festival = Festival.active_for(@game.name)
-
         ahoy.track "Viewed products", game: @game.name
     end
 

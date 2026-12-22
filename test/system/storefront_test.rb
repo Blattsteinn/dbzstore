@@ -107,20 +107,6 @@ class StorefrontTest < ApplicationSystemTestCase
     assert_selector ".gp-group", count: 2
   end
 
-  test "the Legends festival countdown ticks every second" do
-    Product.create!(title: "Legends Account", game_name: "legends", visibility: "live",
-                    deliverables: "static", payment_type: "single_payment")
-    skip "Legends Festival 2026 is over" unless Festival.active_for("legends")
-
-    visit game_products_path("legends")
-    seconds = find(".gp-festival [data-countdown-target=seconds]")
-    first = seconds.text
-
-    assert_selector ".gp-festival [data-countdown-target=seconds]", text: /\A\d\d\z/
-    assert_no_selector ".gp-festival [data-countdown-target=seconds]", text: first, wait: 3
-    assert_selector ".gp-festival-dates", text: "End: 2027/1/30 15:00 (JST)"
-  end
-
   test "a tier link opens already filtered" do
     visit game_products_path("dokkan", tier: "common")
 
