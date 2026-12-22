@@ -32,12 +32,5 @@
     "**/node_modules/**": true,
     "**/coverage/**": true,
     "**/public/assets/**": true
-  },
-  "explorer.fileNesting.enabled": true,
-  "explorer.fileNesting.expand": false,
-  "explorer.fileNesting.patterns": {
-    "Gemfile": "Gemfile.lock",
-    ".env": ".env.*",
-    "README.md": "AGENTS.md"
   }
 }
