@@ -27,8 +27,14 @@ module AccountRift
     # top-level (Variant, not Catalog::Variant), so table names and associations are unchanged.
     Rails.autoloaders.main.collapse(
       Rails.root.join("app/models/catalog"),
-      Rails.root.join("app/models/sales")
+      Rails.root.join("app/models/sales"),
+      Rails.root.join("app/features/*"),
+      Rails.root.join("app/features/*/*")
     )
+
+    config.paths["app/views"].concat(Dir[Rails.root.join("app/features/*/*/views")].sort)
+    config.helpers_paths.concat(Dir[Rails.root.join("app/features/*/*")].sort)
+    config.action_mailer.preview_paths << Rails.root.join("test/features/mailers/previews").to_s
 
     # Configuration for the application, engines, and railties goes here.
     #
