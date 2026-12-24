@@ -4,8 +4,9 @@ class GamesController < ApplicationController
 
     def index
         @games = Game.with_attached_image.order(:created_at)
-        # Live accounts per game, for the game tiles.
-        @product_counts = Product.visible.group(:game_name).count
+        @products_by_game = Product.visible.by_priority
+            .includes(:variants, :tags, product_images: { image_attachment: :blob })
+            .group_by(&:game_name)
     end
 
     def new

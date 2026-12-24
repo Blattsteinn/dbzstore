@@ -31,57 +31,86 @@
     <% if @games.any? %>
       <nav class="ev-roster" aria-label="Games">
         <%# Hero roster is above the fold: no lazy loading (LCP candidate). %>
-        <% @games.first(3).each_with_index do |game, index| %>
+        <% @games.each_with_index do |game, index| %>
           <%= link_to game_products_path(game.name), class: "ev-slot" do %>
             <%= game_image_tag(game, sizes: "(max-width: 760px) 33vw, 200px", alt: "",
                   fetchpriority: ("high" if index.zero?)) %>
             <b><%= game.official_name %></b>
-            <small><%= pluralize(@product_counts.fetch(game.name, 0), "account") %></small>
+            <small><%= pluralize(@products_by_game.fetch(game.name, []).size, "account") %></small>
           <% end %>
-        <% end %>
-        <% (3 - @games.size).clamp(0, 1).times do %>
-          <div class="ev-slot is-locked" aria-hidden="true">
-            <b>More games</b>
-            <small>Coming soon</small>
-          </div>
         <% end %>
       </nav>
     <% end %>
   </section>
 
-  <section aria-labelledby="choose-game-heading">
-    <div class="ev-section-head">
-      <div>
-        <h2 id="choose-game-heading">Choose your game</h2>
-        <p>Select a game to browse available accounts.</p>
-      </div>
+  <% if @games.empty? %>
+    <div class="empty-state">
+      <p class="empty-state-text">No games available yet</p>
+      <p class="empty-state-hint">Check back soon — new games are on the way!</p>
     </div>
+  <% end %>
 
-    <% if @games.any? %>
-      <div id="games-container">
-        <% @games.each do |game| %>
-          <% count = @product_counts.fetch(game.name, 0) %>
-          <%= link_to game_products_path(game.name), class: "game-card ev-tile" do %>
-            <div class="ev-tile-art">
-              <%= game_image_tag(game, sizes: "(max-width: 900px) 100vw, 400px",
-                    alt: game.official_name, class: "ev-art-img", loading: "lazy") ||
-                  tag.div(class: "ev-art-ph", aria: { hidden: true }) %>
-            </div>
-            <span class="ev-tile-name"><%= game.official_name %></span>
-            <span class="ev-tile-meta">
-              <span class="ev-dot<%= " ev-dot--off" if count.zero? %>" aria-hidden="true"></span>
-              <b><%= count %></b> <%= count == 1 ? "account" : "accounts" %> available
-            </span>
-          <% end %>
+  <% games_with_accounts = @games.select { |game| @products_by_game.key?(game.name) } %>
+  <% games_with_accounts.each_with_index do |game, game_index| %>
+    <% products = @products_by_game[game.name] %>
+    <section class="home-accounts" aria-labelledby="accounts-<%= game.name %>">
+      <div class="home-accounts-head">
+        <h2 id="accounts-<%= game.name %>"><%= game.official_name %></h2>
+        <%= link_to (products.one? ? "See the account" : "See all #{products.size} accounts"),
+              game_products_path(game.name), class: "home-accounts-more" %>
+      </div>
+
+      <ul class="home-cards">
+        <% featured_products(products).each do |product| %>
+          <% sold_out = sold_out?(product) %>
+          <li>
+            <%= link_to game_product_path(game.name, product),
+                  class: ["home-card", "home-card--#{product.tier}", ("is-sold-out" if sold_out)] do %>
+              <div class="home-card-art">
+                <% if product.primary_image %>
+                  <%= image_tag product.thumbnail, alt: "", class: "ev-art-img",
+                        loading: (game_index.zero? ? "eager" : "lazy"),
+                        srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
+                        sizes: "(max-width: 760px) 100vw, 380px" %>
+                <% else %>
+                  <div class="ev-art-ph" aria-hidden="true"></div>
+                <% end %>
+                <%= rarity_badge(product.tier) %>
+              </div>
+
+              <div class="home-card-body">
+                <h3><%= product.title %></h3>
+
+                <% chips = stat_tags(product, limit: 3) %>
+                <% if chips.any? %>
+                  <div class="ev-card-stats">
+                    <% chips.each do |product_tag| %>
+                      <%= stat_chip(product_tag) %>
+                    <% end %>
+                  </div>
+                <% end %>
+
+                <div class="home-card-foot">
+                  <span class="home-card-price">
+                    <% prices = product.variants.filter_map(&:price) %>
+                    <% if prices.any? %>
+                      <% if prices.uniq.size > 1 %>from<% end %>
+                      <span class="ev-amount"><%= split_euro(prices.min) %></span>
+                    <% end %>
+                  </span>
+                  <% if sold_out %>
+                    <span class="ev-btn is-disabled">Sold out</span>
+                  <% else %>
+                    <span class="ev-btn ev-btn--primary">Buy</span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </li>
         <% end %>
-      </div>
-    <% else %>
-      <div class="empty-state">
-        <p class="empty-state-text">No games available yet</p>
-        <p class="empty-state-hint">Check back soon — new games are on the way!</p>
-      </div>
-    <% end %>
-  </section>
+      </ul>
+    </section>
+  <% end %>
 
   <section aria-labelledby="how-it-works-heading">
     <div class="ev-section-head">

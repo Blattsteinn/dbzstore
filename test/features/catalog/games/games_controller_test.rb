@@ -15,7 +15,8 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :ok
-    assert_select ".game-card", 2
+    assert_select ".ev-roster a.ev-slot", 2
+    assert_select ".ev-slot.is-locked", 0
     assert_match /DBZ Dokkan Battle/, response.body
     assert_match /DRAGON BALL LEGENDS/, response.body
   end
@@ -31,8 +32,8 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :ok
-    assert_select "a.game-card[href=?]", game_products_path("dokkan")
-    assert_select "a.game-card[href=?]", game_products_path("legends")
+    assert_select "a.ev-slot[href=?]", game_products_path("dokkan")
+    assert_select "a.ev-slot[href=?]", game_products_path("legends")
   end
 
   test "index renders an empty state when there are no games" do
@@ -50,7 +51,49 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :ok
-    assert_select "a.game-card[href=?] img.ev-art-img[srcset*='600w'][srcset*='1200w']", game_products_path("dokkan")
+    assert_select "a.ev-slot[href=?] img[srcset*='600w'][srcset*='1200w']", game_products_path("dokkan")
+  end
+
+  def create_account(title, game: "dokkan", stock: 1, **attributes)
+    product = Product.create!(title: title, game_name: game, visibility: "live", deliverables: "static",
+                              payment_type: "stripe", **attributes)
+    Variant.create!(product: product, title: "Base", price: 3999, stock: stock)
+    product
+  end
+
+  test "index shows three accounts per game in store order, sold-out ones last" do
+    create_account("Sold out first", priority: 1, stock: 0)
+    create_account("Third", priority: 4)
+    create_account("14,000 Dragon stones + GDC LRs account (Global)", priority: 2, tier: "epic")
+    create_account("Second", priority: 3)
+    create_account("Hidden", priority: 0).update!(visibility: "hidden")
+
+    get root_url
+
+    assert_select "section[aria-labelledby=accounts-dokkan]" do
+      titles = css_select("section[aria-labelledby=accounts-dokkan] .home-card h3").map(&:text)
+      assert_equal ["14,000 Dragon stones + GDC LRs account (Global)", "Second", "Third"], titles
+      assert_select ".home-card--epic .ev-rarity--epic", text: "Epic"
+      assert_select ".home-accounts-more[href=?]", game_products_path("dokkan"), text: "See all 4 accounts"
+    end
+  end
+
+  test "index marks a sold-out account and links each card to its product" do
+    product = create_account("Gone", stock: 0)
+
+    get root_url
+
+    assert_select "a.home-card.is-sold-out[href=?] .ev-btn.is-disabled", game_product_path("dokkan", product), text: "Sold out"
+    assert_select ".home-accounts-more", text: "See the account"
+  end
+
+  test "index leaves out the accounts section of a game without accounts" do
+    create_account("Acc")
+
+    get root_url
+
+    assert_select ".home-accounts", 1
+    assert_select ".ev-slot[href=?] small", game_products_path("legends"), text: "0 accounts"
   end
 
   # ---------------------------------------------------------------
@@ -105,7 +148,7 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     assert game.image.attached?
 
     get root_url
-    assert_select "a.game-card[href=?] img.ev-art-img", game_products_path("optc")
+    assert_select "a.ev-slot[href=?] img", game_products_path("optc")
   end
 
   test "create re-renders the form on invalid input" do

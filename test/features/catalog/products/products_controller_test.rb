@@ -99,20 +99,32 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".gp-group[data-tier=epic]:not([hidden])", 1
   end
 
-  test "index hero has a tier bar for every tier and counts the buyable accounts" do
+  test "index stamps sold-out accounts" do
     Variant.create!(product: @product, title: "Base", price: 999, stock: 0)
-    epic = Product.create!(title: "Epic Product", game_name: "dokkan", visibility: "live",
-                           deliverables: "static", payment_type: "stripe", tier: "epic")
-    Variant.create!(product: epic, title: "Base", price: 4999, stock: 1)
 
-    get game_products_url("dokkan", tier: "epic"), headers: { "User-Agent" => BROWSER_UA }
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
 
-    assert_select ".gp-tierbar a.gp-tier[data-action='tier-filter#select']", 4
-    assert_select ".gp-tierbar a.gp-tier--all b", text: "2"
-    assert_select ".gp-tierbar a.gp-tier--rare b", text: "0"
-    assert_select ".gp-tierbar a.gp-tier--epic.is-active[aria-current=page]"
     assert_select "a.product-box.is-sold-out .gp-sold-stamp", text: "Sold out"
-    assert_select ".gp-hero p", text: /1 available right now/
+  end
+
+  test "index hero shows the game's picture beside the intro" do
+    Game.find_by!(name: "dokkan").image.attach(fixture_file_upload("game.png", "image/png"))
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-hero--art img.gp-hero-art[alt=''][srcset*='1200w']", 1
+    assert_select ".gp-hero h1", text: "DBZ Dokkan Battle"
+    assert_select ".gp-hero a[href='#accounts']", text: "Choose an account"
+  end
+
+  test "index hero works without a picture" do
+    Game.create!(name: "optc", official_name: "One Piece Treasure Cruise")
+
+    get game_products_url("optc"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_response :ok
+    assert_select ".gp-hero--art", 0
+    assert_select ".gp-hero img", 0
   end
 
   test "the accounts heading is filled in by the tier filter" do

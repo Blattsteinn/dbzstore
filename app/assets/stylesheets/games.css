@@ -4,12 +4,65 @@
    lays out the page. Everything is scoped to #games-index-page because
    admin pages load every stylesheet. */
 
-/* == Game tiles == */
-#games-index-page #games-container {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+/* == Hero: the games == */
+#games-index-page .ev-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 400px; justify-self: end; padding-top: 0; }
+#games-index-page .ev-roster:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
+#games-index-page .ev-slot small { color: var(--ink); }
+#games-index-page .ev-slot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 45%, rgba(7, 8, 12, 0.85)); }
+#games-index-page .ev-slot b,
+#games-index-page .ev-slot small { z-index: 1; }
+
+/* == Accounts per game == */
+#games-index-page .home-accounts { display: flex; flex-direction: column; gap: var(--space-4); }
+#games-index-page .home-accounts-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px var(--space-6); }
+
+#games-index-page .home-accounts-head h2,
+#games-index-page #how-it-works-heading {
+  margin: 0;
+  font: 900 clamp(18px, 5.6vw, 28px)/1.15 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
+
+#games-index-page .home-accounts-more { display: inline-flex; align-items: center; min-height: 44px; color: var(--ki); font-weight: 600; text-decoration: none; }
+#games-index-page .home-accounts-more:hover { text-decoration: underline; }
+#games-index-page .home-accounts-more:focus-visible { outline: 2px solid var(--ki); outline-offset: 2px; }
+
+#games-index-page .home-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+#games-index-page .home-cards > li { min-width: 0; }
+
+#games-index-page .home-card {
+  --tc: var(--rarity-common);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-100);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+
+#games-index-page .home-card--rare { --tc: var(--rarity-rare); }
+#games-index-page .home-card--epic { --tc: var(--rarity-epic); }
+#games-index-page .home-card:hover { transform: translateY(-3px); border-color: var(--tc); box-shadow: var(--lift); }
+#games-index-page .home-card:focus-visible { outline: 2px solid var(--ki); outline-offset: 2px; }
+#games-index-page .home-card.is-sold-out .ev-art-img,
+#games-index-page .home-card.is-sold-out .ev-art-ph { filter: grayscale(1) brightness(0.55); }
+
+#games-index-page .home-card-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ki-deep); }
+#games-index-page .home-card-art .ev-art-img { position: absolute; inset: 0; }
+#games-index-page .home-card-art .ev-rarity { position: absolute; top: 14px; right: 12px; border-radius: var(--radius-pill); padding: 6px 10px 6px 9px; }
+
+#games-index-page .home-card-body { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+#games-index-page .home-card-body h3 { margin: 0; font: 600 18px/1.3 var(--font-sans); overflow-wrap: anywhere; text-wrap: balance; }
+#games-index-page .home-card .ev-stat { height: 30px; padding: 0 10px; color: var(--ink-soft); }
+#games-index-page .home-card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+#games-index-page .home-card-price { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: var(--ink-muted); }
+#games-index-page .home-card-price .ev-amount { font: 700 26px/1 var(--font-sans); color: var(--ink); }
 
 /* == How it works == */
 #games-index-page .games-steps {
@@ -53,6 +106,16 @@
 #games-index-page .empty-state-hint { margin: 6px 0 0; font-size: 13px; color: var(--ink-muted); }
 
 @media (max-width: 900px) {
-  #games-index-page #games-container,
   #games-index-page .games-steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  #games-index-page .ev-hero--select { padding: 40px 20px 36px; }
+  #games-index-page .ev-roster { max-width: none; }
+  #games-index-page .home-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #games-index-page .home-card { transition: none; }
+  #games-index-page .home-card:hover { transform: none; }
 }

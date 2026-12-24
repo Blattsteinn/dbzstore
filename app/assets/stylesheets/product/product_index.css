@@ -1,6 +1,6 @@
 /* ================================================================
    Game page (products#index) — "Account Rift — Storefront (final picks)":
-   Character Select hero (intro + tier bar) on top,
+   Hero (the game's picture beside the intro) on top,
    Summon Portal accounts (cards grouped by tier) below.
    Tokens + shared ev-* components live in design_system.css; everything
    here is scoped to #product-index-page. Page-only pieces use `gp-`.
@@ -10,72 +10,38 @@
 #product-index-page #accounts { scroll-margin-top: 80px; }
 #product-index-page [hidden] { display: none !important; }
 
-/* ---------- Character Select hero ---------- */
-#product-index-page .gp-hero { isolation: isolate; border-color: rgba(34, 211, 238, 0.16); }
-#product-index-page .gp-hero .ev-hero-sky { z-index: -1; }
-#product-index-page .gp-hero .ev-br { width: 18px; height: 18px; opacity: 1; }
+/* ---------- Hero ---------- */
+#product-index-page .gp-hero { border-color: rgba(34, 211, 238, 0.16); }
+#product-index-page .gp-hero--art::after { display: none; }
+#product-index-page .gp-hero-main { position: relative; display: flex; align-items: center; padding: 48px; }
+#product-index-page .gp-hero--art .gp-hero-main { min-height: 400px; }
 
-#product-index-page .gp-hero-main {
-  position: relative;
-  z-index: 2;
-  padding: 44px 44px 32px;
+#product-index-page .gp-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 64%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%);
+  mask-image: linear-gradient(90deg, transparent, #000 38%);
 }
+
+#product-index-page .gp-hero-text { position: relative; max-width: 480px; }
+#product-index-page .gp-hero--art .gp-hero-text { width: 420px; max-width: 46%; }
 
 #product-index-page .gp-hero-text h1 {
-  margin: 12px 0;
-  font: 900 clamp(28px, 4vw, 46px)/1.04 var(--font-display);
+  margin: 0 0 14px;
+  font: 900 clamp(28px, 4vw, 46px)/1.06 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
-#product-index-page .gp-hero-text p { max-width: 480px; font-size: 16px; line-height: 1.6; }
-#product-index-page .gp-hero .ev-hero-cta { margin-top: 28px; }
-#product-index-page .ev-handle b { color: var(--ink); font-weight: 600; }
-
-/* Tier bar: big counts along the bottom edge of the hero */
-#product-index-page .gp-tierbar {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid rgba(34, 211, 238, 0.16);
-}
-
-#product-index-page .gp-tier {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  min-height: 72px;
-  padding: var(--space-3);
-  border-left: 1px solid rgba(34, 211, 238, 0.12);
-  color: var(--ink-muted);
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
-}
-
-#product-index-page .gp-tier:first-child { border-left: 0; }
-#product-index-page .gp-tier:hover { background: rgba(34, 211, 238, 0.05); color: var(--ink); }
-#product-index-page .gp-tier:focus-visible { outline: 2px solid var(--ki); outline-offset: -2px; }
-#product-index-page .gp-tier b { font: 800 26px/1 var(--font-display); }
-#product-index-page .gp-tier span { font: 700 11px/1.2 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
-#product-index-page .gp-tier.is-active { background: rgba(34, 211, 238, 0.09); color: var(--ki); }
-
-#product-index-page .gp-tier.is-active::after {
-  content: "";
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 0;
-  height: 3px;
-  background: var(--ki);
-  box-shadow: 0 0 12px var(--ki);
-}
-
-#product-index-page .gp-tier--epic b { color: var(--rarity-epic); }
-#product-index-page .gp-tier--rare b { color: var(--rarity-rare); }
-#product-index-page .gp-tier--common b { color: var(--rarity-common); }
+#product-index-page .gp-hero-text p { font-size: 17px; line-height: 1.55; text-wrap: balance; }
+#product-index-page .gp-hero-cta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); margin-top: 26px; }
+#product-index-page .gp-hero-contact { font-size: 14px; color: var(--ink-soft); }
+#product-index-page .gp-hero-contact b { color: var(--ink); font-weight: 600; }
 
 /* How it works: one line of diamond-numbered steps */
 #product-index-page .gp-steps {
@@ -205,6 +171,9 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   #product-index-page .gp-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #product-index-page .gp-hero-main { padding: 36px; }
+  #product-index-page .gp-hero--art .gp-hero-main { min-height: 360px; }
+  #product-index-page .gp-hero-art { width: 60%; }
 }
 
 @media (max-width: 900px) {
@@ -212,17 +181,24 @@
 }
 
 @media (max-width: 760px) {
-  #product-index-page .gp-hero-main { padding: 28px 24px 24px; }
-  #product-index-page .gp-tierbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #product-index-page .gp-tier { border-top: 1px solid rgba(34, 211, 238, 0.12); }
-  #product-index-page .gp-tier:nth-child(3) { border-left: 0; }
+  #product-index-page .gp-hero-main { display: block; padding: 28px 22px; }
+  #product-index-page .gp-hero--art .gp-hero-main { min-height: 0; padding-top: 0; }
+  #product-index-page .gp-hero--art .gp-hero-text { width: auto; max-width: none; }
+
+  #product-index-page .gp-hero-art {
+    position: relative;
+    display: block;
+    width: calc(100% + 44px);
+    max-width: none;
+    height: 220px;
+    margin: 0 -22px 4px;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent);
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
+
   #product-index-page .gp-card-grid { gap: var(--space-3); }
 }
 
 @media (max-width: 420px) {
   #product-index-page .gp-card-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #product-index-page .gp-tier { transition: none; }
 }

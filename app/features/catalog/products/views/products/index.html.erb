@@ -7,9 +7,6 @@
 
 <%
   tiers_high_first = Product::TIERS.reverse # epic, rare, common
-  available_count  = @all_products.count { |product| !sold_out?(product) }
-  tier_links = [["all", "All tiers", @all_products.size]] +
-               tiers_high_first.map { |tier| [tier, tier.capitalize, @tier_counts.fetch(tier, 0)] }
 %>
 
 <div id="product-index-page" class="ev-page" data-controller="tier-filter">
@@ -18,41 +15,25 @@
     <%= link_to "Games", root_path %> / <%= @game.official_name %>
   </nav>
 
-  <%# Character Select hero: intro, tier bar along the bottom %>
-  <section class="ev-hero gp-hero" aria-labelledby="game-title">
-    <div class="ev-hero-sky" aria-hidden="true"></div>
-    <span class="ev-br ev-br--tl" aria-hidden="true"></span>
-    <span class="ev-br ev-br--tr" aria-hidden="true"></span>
+  <% hero_art = game_image_tag(@game, sizes: "(max-width: 760px) 100vw, 770px", alt: "", class: "gp-hero-art", fetchpriority: "high") %>
+  <section class="<%= class_names("ev-hero gp-hero", "gp-hero--art": hero_art) %>" aria-labelledby="game-title">
+    <% unless hero_art %>
+      <div class="ev-hero-sky" aria-hidden="true"></div>
+    <% end %>
 
     <div class="gp-hero-main">
+      <%= hero_art %>
       <div class="gp-hero-text">
-
         <h1 id="game-title"><%= @game.official_name %></h1>
-        <p>
-          Skip the grind. Ready-to-play accounts, delivered by email.
-          <% if available_count.positive? %><%= available_count %> available right now.<% end %>
-        </p>
-        <div class="ev-hero-cta">
+        <p>Skip the grind. Ready-to-play accounts, delivered by email.</p>
+        <div class="gp-hero-cta">
           <% if @all_products.any? %>
             <%= link_to "Choose an account", "#accounts", class: "ev-btn ev-btn--primary" %>
           <% end %>
-          <span class="ev-handle">Discord / Instagram: <b>@dokkanarnis</b></span>
+          <span class="gp-hero-contact">Discord / Instagram: <b>@dokkanarnis</b></span>
         </div>
       </div>
     </div>
-
-    <%# Tier bar: real links (no-JS fallback), filtered client-side by tier_filter_controller.js %>
-    <nav class="gp-tierbar" aria-label="Filter by tier" hidden="true">
-      <% tier_links.each do |key, label, count| %>
-        <% tier = key == "all" ? nil : key %>
-        <%= link_to game_products_path(@game.name, tier: tier, anchor: "accounts"),
-              class: ["gp-tier", "gp-tier--#{key}", ("is-active" if @tier == tier)],
-              "aria-current": (@tier == tier ? "page" : nil),
-              data: { tier_filter_target: "chip", action: "tier-filter#select", tier_filter_tier_param: tier.to_s } do %>
-          <b><%= count %></b><span><%= label %></span>
-        <% end %>
-      <% end %>
-    </nav>
   </section>
 
   <%# Summon Portal: every card is rendered, grouped by tier; off-tier cards and

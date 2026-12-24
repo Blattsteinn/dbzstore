@@ -32,6 +32,10 @@ module ProductsHelper
         product.variants.none? { |variant| variant.stock.to_i > 0 }
     end
 
+    def featured_products(products, limit: 3)
+        products.partition { |product| !sold_out?(product) }.flatten.first(limit)
+    end
+
     # RarityBadge: diamond-pip tier tag (common / rare / epic).
     def rarity_badge(tier)
         tier = Product::TIERS.include?(tier) ? tier : "common"
