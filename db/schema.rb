@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -178,21 +178,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_110000) do
     t.index ["visibility"], name: "index_products_on_visibility"
   end
 
-  create_table "roster_slots", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.float "crop_h"
-    t.float "crop_w"
-    t.float "crop_x"
-    t.float "crop_y"
-    t.bigint "game_id", null: false
-    t.integer "position", null: false
-    t.bigint "product_id"
-    t.datetime "updated_at", null: false
-    t.index ["game_id", "position"], name: "index_roster_slots_on_game_id_and_position", unique: true
-    t.index ["game_id"], name: "index_roster_slots_on_game_id"
-    t.index ["product_id"], name: "index_roster_slots_on_product_id"
-  end
-
   create_table "serials", force: :cascade do |t|
     t.boolean "available", default: true, null: false
     t.text "code", null: false
@@ -249,8 +234,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_110000) do
   add_foreign_key "product_images", "products"
   add_foreign_key "product_tags", "products"
   add_foreign_key "product_tags", "tags"
-  add_foreign_key "roster_slots", "games"
-  add_foreign_key "roster_slots", "products", on_delete: :nullify
   add_foreign_key "serials", "order_items"
   add_foreign_key "serials", "variants"
   add_foreign_key "tags", "games"
