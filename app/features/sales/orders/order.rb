@@ -1,15 +1,20 @@
 class Order < ApplicationRecord
-    # pending: sent to Stripe Checkout. paid: Stripe confirmed payment (webhook).
+
+    # pending: sent to Stripe Checkout. 
+    # paid: Stripe confirmed payment (webhook).
     # refunded: set by the admin.
     STATUSES = %w[pending paid refunded].freeze
+
     # Statuses that mean the customer actually paid.
     PURCHASED_STATUSES = %w[paid].freeze
 
     before_validation :generate_public_id, on: :create
     validates :status, inclusion: { in: STATUSES }
+
     # Customer-typed text is capped: it's stored, emailed to the owner and shown in the dashboard.
     EMAIL_MAX_LENGTH = 254
     CONTACT_MAX_LENGTH = 100
+    
     # Length is checked on create only, so an older, longer row can still change status.
     validates :email, presence: true
     validates :email, length: { maximum: EMAIL_MAX_LENGTH }, on: :create
@@ -35,49 +40,6 @@ class Order < ApplicationRecord
         with_lock { destroy if status == "pending" }
     rescue ActiveRecord::RecordNotFound # already destroyed by one of the others
         false
-    end
-
-    # Marks a pending order paid: takes stock (static) or claims the oldest
-    # available code (serial — quantity is always 1, so one serial per order),
-    # and creates the thank-you code. Stripe can deliver the same event more than
-    # once (even concurrently), so the row is locked and only a still-pending
-    # order is processed — never one the admin already moved on.
-    # Returns [discount, serial, deliverables] (Product::DELIVERABLES); discount is
-    # nil if already processed.
-    def fulfill!
-        discount = nil
-        deliverables = "static"
-        serial = nil
-
-        with_lock do
-            next unless status == "pending"
-
-            order_items.includes(variant: :product).find_each do |item|
-                deliverables = item.variant.product.deliverables
-                if item.variant.product.serial?
-                    serial = item.variant.claim_serial!(item)
-                    serial = nil if serial&.no_code_test?
-                    Rails.logger.warn("No serial left for variant ##{item.variant.id} (order #{public_id})") unless serial
-                elsif item.variant.stock >= item.quantity
-                    item.variant.decrement!(:stock, item.quantity)
-                else
-                    Rails.logger.warn(
-                        "Insufficient stock for variant ##{item.variant.id} " \
-                        "(stock: #{item.variant.stock}, needed: #{item.quantity})")
-                end
-            end
-            update!(status: "paid")
-
-            # The thank-you code is locked to the game just purchased and expires
-            # three months from now (see Discount#default_expires_at).
-            discount = Discount.create!(
-                code: SecureRandom.alphanumeric(10).upcase,
-                amount: 1, remaining: 1, percentage: 20,
-                game_name: order_items.first&.product&.game_name
-            )
-        end
-
-        [discount, serial, deliverables]
     end
 
     def generate_public_id

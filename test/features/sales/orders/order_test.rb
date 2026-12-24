@@ -78,47 +78,4 @@ class OrderTest < ActiveSupport::TestCase
 
     assert_equal 0, discount.reload.remaining
   end
-
-  # --- fulfill! ---
-
-  test "fulfill! takes stock, marks the order paid and makes a thank-you code for that game" do
-    product = Product.create!(title: "Acc", game_name: "dokkan", visibility: "live",
-                              deliverables: "static", payment_type: "single_payment")
-    variant = Variant.create!(product: product, title: "Basic", price: 1000, stock: 2)
-    order = Order.create!(email: "buyer@example.com")
-    order.order_items.create!(product: product, variant: variant, quantity: 1, price: 1000)
-
-    discount, serial, deliverables = order.fulfill!
-
-    assert order.reload.paid?
-    assert_equal 1, variant.reload.stock
-    assert_nil serial
-    assert_equal "static", deliverables
-    assert_equal ["dokkan", 20, 1, 1], [discount.game_name, discount.percentage, discount.amount, discount.remaining]
-    assert_in_delta 3.months.from_now, discount.expires_at, 60
-  end
-
-  test "fulfill! a second time changes nothing and returns no discount" do
-    product = Product.create!(title: "Acc", game_name: "dokkan", visibility: "live",
-                              deliverables: "static", payment_type: "single_payment")
-    variant = Variant.create!(product: product, title: "Basic", price: 1000, stock: 2)
-    order = Order.create!(email: "buyer@example.com")
-    order.order_items.create!(product: product, variant: variant, quantity: 1, price: 1000)
-    order.fulfill!
-
-    assert_no_difference "Discount.count" do
-      assert_nil order.fulfill!.first
-    end
-    assert_equal 1, variant.reload.stock
-  end
-  test "fulfill! an order without items still marks it paid, with a code for any game" do
-    order = Order.create!(email: "buyer@example.com")
-
-    discount, serial, deliverables = order.fulfill!
-
-    assert order.reload.paid?
-    assert_nil discount.game_name
-    assert_nil serial
-    assert_equal "static", deliverables
-  end
 end

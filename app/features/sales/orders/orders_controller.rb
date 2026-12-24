@@ -2,48 +2,15 @@ require "stripe"
 
 class OrdersController < ApplicationController
     before_action :honeypot_check, only: [:create]
-    before_action :load_checkout, only: [:create]
+    before_action :validate_checkout, only: [:create]
     before_action :authenticate_admin!, only: [ :update, :destroy ]
 
-    # --- Checkout (public) ---
-
     def create
-        # One transaction: if the order or its item can't be saved, the discount use
-        # taken by redeem_code is rolled back with them (no lost use, no empty order).
-        ActiveRecord::Base.transaction do
-            discount = Discount.redeem_code(params[:code], @product.game_name)
-
-            @order = Order.create!(
-                email: @email,
-                contact_information: @contact_information,
-                discount: discount,
-                discount_percentage: discount&.percentage.to_i
-            )
-
-            discounted_price = @variant.price * (100 - @order.discount_percentage) / 100.0
-            OrderItem.create!(
-                order_id: @order.id,
-                product_id: @variant.product_id,
-                variant_id: @variant.id,
-                quantity: @quantity,
-                price: discounted_price.round,
-            )
-        end
-
-        line_items = @order.order_items.map do |item|
-            {
-                quantity: item.quantity,
-                price_data: {
-                    currency: "eur",
-                    unit_amount: item.price,
-                    product_data: { name: "#{@product.title} (#{@variant.title})" }
-                }
-            }
-        end
+        @order = create_pending_order
 
         stripe_session = Stripe::Checkout::Session.create(
             mode: "payment",
-            line_items: line_items,
+            line_items: stripe_line_items(@order),
             customer_email: @email,
             client_reference_id: @order.id.to_s,
             success_url: instructions_url,
@@ -60,7 +27,7 @@ class OrdersController < ApplicationController
         @order&.destroy
         Rails.logger.error("Stripe error: #{e.class}: #{e.message}")
         redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
-    # The transaction above already rolled back the order and the discount use.
+    # create_pending_order already rolled back the order and the discount use.
     rescue ActiveRecord::RecordInvalid => e
         Rails.logger.error("Checkout could not be saved: #{e.message}")
         redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
@@ -86,9 +53,6 @@ class OrdersController < ApplicationController
         end
     end
 
-    # --- Admin ---
-    # Statuses: pending, paid, refunded (Order::STATUSES).
-
     def update
         @order = Order.find(params[:id])
         @order.update!(update_params)
@@ -103,9 +67,7 @@ class OrdersController < ApplicationController
 
     private
 
-    # --- Checkout helpers ---
-
-    def load_checkout
+    def validate_checkout
         valid = params[:email].to_s.match?(URI::MailTo::EMAIL_REGEXP) &&
             params[:email].to_s.length <= Order::EMAIL_MAX_LENGTH &&
             params[:contact_information].to_s.length <= Order::CONTACT_MAX_LENGTH &&
@@ -131,7 +93,42 @@ class OrdersController < ApplicationController
         @email               = params[:email].to_s
     end
 
-    # --- Params ---
+    def create_pending_order
+        ActiveRecord::Base.transaction do
+            discount = Discount.redeem_code(params[:code], @product.game_name)
+
+            order = Order.create!(
+                email: @email,
+                contact_information: @contact_information,
+                discount: discount,
+                discount_percentage: discount&.percentage.to_i
+            )
+
+            discounted_price = @variant.price * (100 - order.discount_percentage) / 100.0
+            OrderItem.create!(
+                order_id: order.id,
+                product_id: @variant.product_id,
+                variant_id: @variant.id,
+                quantity: @quantity,
+                price: discounted_price.round,
+            )
+
+            order
+        end
+    end
+
+    def stripe_line_items(order)
+        order.order_items.map do |item|
+            {
+                quantity: item.quantity,
+                price_data: {
+                    currency: "eur",
+                    unit_amount: item.price,
+                    product_data: { name: "#{@product.title} (#{@variant.title})" }
+                }
+            }
+        end
+    end
 
     def update_params
         params.expect(order: [ :status ])

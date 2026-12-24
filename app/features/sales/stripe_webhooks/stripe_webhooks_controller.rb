@@ -51,10 +51,7 @@ class StripeWebhooksController < ApplicationController
     return unless order
     warn_if_amount_differs(order, session) if order.status == "pending"
 
-    discount, serial, deliverables = order.fulfill!
-    return unless discount # duplicate delivery — already processed
-
-    send_purchase_emails(order, discount, serial, deliverables)
+    OrdersService.fulfill(order)
   end
 
   # Sanity check only - it never holds a delivery back. The session is created by us
@@ -75,18 +72,5 @@ class StripeWebhooksController < ApplicationController
   # Also used for async_payment_failed: the delayed payment didn't arrive.
   def checkout_expired(session)
     Order.find_by(stripe_session_id: session.id)&.destroy_if_pending
-  end
-
-  # --- Notifications ---
-
-  def send_purchase_emails(order, discount, serial, deliverables)
-    case deliverables
-    when "serial"
-      PurchaseSuccessMailerSerial.successful_purchase(order, discount, serial).deliver_later
-      ToSelfMailer.missing_serial(order).deliver_later unless serial
-    when "static"
-      PurchaseSuccessMailerStatic.successful_purchase(order, discount).deliver_later
-    end
-    ToSelfMailer.mail_self(order).deliver_later
   end
 end
