@@ -6,7 +6,7 @@
 
 #delivery-page {
   width: 100%;
-  max-width: 980px;
+  max-width: 1028px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-8);
   display: grid;
@@ -376,5 +376,9 @@
 
   #delivery-page .delivery-channels {
     grid-template-columns: 1fr;
+  }
+
+  #delivery-page .delivery-channel b {
+    font-size: 13px;
   }
 }
