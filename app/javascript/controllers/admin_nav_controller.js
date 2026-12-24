@@ -9,15 +9,17 @@ export default class extends Controller {
     this.onClick = (event) => {
       if (!this.isOpen) return
       if (this.sidebarTarget.contains(event.target) || this.buttonTarget.contains(event.target)) return
+      event.preventDefault()
+      event.stopPropagation()
       this.close()
     }
     this.onKey = (event) => { if (event.key === "Escape") this.close() }
-    document.addEventListener("click", this.onClick)
+    document.addEventListener("click", this.onClick, true)
     document.addEventListener("keydown", this.onKey)
   }
 
   disconnect() {
-    document.removeEventListener("click", this.onClick)
+    document.removeEventListener("click", this.onClick, true)
     document.removeEventListener("keydown", this.onKey)
   }
 

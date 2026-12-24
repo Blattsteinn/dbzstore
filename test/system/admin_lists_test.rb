@@ -201,8 +201,11 @@ class AdminListsTest < ApplicationSystemTestCase
     # A tap on the page beside the open sidebar.
     button.click
     assert_selector ".ar-shell.is-nav-open"
+    assert page.evaluate_script("!!document.elementFromPoint(300, 400).closest('.ar-main a')"), "expected a link under the tap"
+    page.execute_script("document.addEventListener('turbo:visit', () => { window.__visited = true })")
     page.driver.browser.action.move_to_location(300, 400).click.perform
     assert_no_selector ".ar-shell.is-nav-open"
+    assert_not page.evaluate_script("!!window.__visited"), "the tap opened the link under it"
 
     button.click
     within(".ar-side") { click_link "Orders" }

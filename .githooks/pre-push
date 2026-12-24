@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -u
+
+pushes=$(cat)
+unset $(git rev-parse --local-env-vars)
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+stop() {
+  printf '\nPush stopped: %s\n' "$1" >&2
+  printf 'To push anyway: git push --no-verify\n' >&2
+  exit 1
+}
+
+head=$(git rev-parse HEAD)
+none=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+base=""
+found=false
+
+while read -r _ local_sha _ remote_sha; do
+  [ -z "${local_sha:-}" ] && continue
+  [ "$local_sha" = "$none" ] && continue
+  [ "$(git rev-parse "$local_sha^{commit}")" = "$head" ] || stop "it contains a version that is not checked out, so it cannot be tested."
+  found=true
+  [ "$remote_sha" != "$none" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null && base=$remote_sha
+done <<< "$pushes"
+
+$found || exit 0
+[ -z "$(git status --porcelain)" ] || stop "there are uncommitted changes, so the tests would not match what is pushed."
+
+passed="$(git rev-parse --git-dir)/checks-passed"
+key="$(git rev-parse 'HEAD^{tree}') $(date +%F) ${base:-new}"
+if [ -f "$passed" ] && [ "$(cat "$passed")" = "$key" ]; then
+  echo "This version already passed the checks today."
+  exit 0
+fi
+
+bin/ci </dev/null || stop "bin/ci failed."
+
+[ -z "$base" ] && base=$(git rev-parse --verify --quiet origin/main)
+if [ -z "$base" ] || ! git diff --quiet "$base" HEAD -- Gemfile Gemfile.lock .ruby-version Dockerfile .dockerignore bin/docker-entrypoint; then
+  echo "Gems or Docker files changed: building the production image, about 5 minutes."
+  docker build -t account-rift-check . </dev/null || stop "the production image does not build."
+  docker run --rm --entrypoint bundle account-rift-check exec ruby -e 'require "image_processing/vips"' </dev/null || stop "the picture library does not load in the production image."
+fi
+
+echo "$key" > "$passed"
