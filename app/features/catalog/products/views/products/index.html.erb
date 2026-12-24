@@ -36,8 +36,8 @@
     </div>
   </section>
 
-  <%# Summon Portal: every card is rendered, grouped by tier; off-tier cards and
-      groups are `hidden` (first visit runs no JS — see AGENTS.md Gotchas #18). %>
+  <%# Summon Portal: every card is rendered, featured accounts first and the rest grouped
+      by tier; off-tier cards and groups without a match are `hidden` (first visit runs no JS — see AGENTS.md Gotchas #18). %>
   <section id="accounts" class="gp-accounts" aria-labelledby="accounts-heading">
     <div class="ev-section-head">
       <div>
@@ -78,14 +78,12 @@
 
       <div id="product-container">
         <% card_index = 0 %>
-        <% tiers_high_first.each do |tier| %>
-          <% group = @all_products.select { |product| product.tier == tier } %>
-          <% next if group.empty? %>
-          <div class="gp-group gp-group--<%= tier %>" data-tier-filter-target="group" data-tier="<%= tier %>"
-               <%= "hidden" if @tier && @tier != tier %>>
+        <% product_groups(@all_products).each do |name, group| %>
+          <div class="gp-group gp-group--<%= name %>" data-tier-filter-target="group" data-group="<%= name %>"
+               <%= "hidden" if @tier && group.none? { |product| product.tier == @tier } %>>
             <div class="gp-group-head">
-              <h3><i aria-hidden="true"></i><%= tier.capitalize %></h3>
-              <span><%= pluralize(group.size, "account") %></span>
+              <h3><i aria-hidden="true"></i><%= name.capitalize %></h3>
+              <span data-tier-filter-target="count"><%= pluralize(group.count { |product| !@tier || product.tier == @tier }, "account") %></span>
             </div>
 
             <div class="gp-card-grid">

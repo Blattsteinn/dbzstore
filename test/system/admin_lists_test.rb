@@ -139,8 +139,21 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_equal ["Gamma Account", "Beta Account", "Alpha Account"], titles.call
 
     click_button "Save order"
-    assert_text "Product order updated."
+    assert_text "Store order updated."
     assert_equal [3, 2, 1], [@first, @second, @third].map { |product| product.reload.priority }
+  end
+
+  test "ticking Featured in reorder mode puts the account first on the game page" do
+    visit dashboard_products_path(game_name: "dokkan", reorder: 1)
+    assert_button "Save order", disabled: true
+
+    find("input[aria-label='Feature Gamma Account']").check
+    click_button "Save order"
+    assert_text "Store order updated."
+    assert_equal [false, false, true], [@first, @second, @third].map { |product| product.reload.featured }
+
+    visit game_products_path("dokkan")
+    assert_selector ".gp-group:first-child.gp-group--featured a.product-box", text: "Gamma Account", count: 1
   end
 
   test "reorder mode moves rows by dragging" do

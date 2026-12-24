@@ -64,7 +64,11 @@
                     class: "ar-select", data: { deliverables_target: "select", action: "deliverables#toggle" } %>
               </div>
             </div>
-            <span class="ar-help">The store order is set with Reorder on the products list.</span>
+            <label class="ar-check">
+              <%= form.check_box :featured %>
+              Featured: show first on the game page
+            </label>
+            <span class="ar-help">The order is set with Featured &amp; order on the products list.</span>
           </div>
         </section>
 

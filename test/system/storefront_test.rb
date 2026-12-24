@@ -105,6 +105,23 @@ class StorefrontTest < ApplicationSystemTestCase
     assert_selector ".gp-group", count: 2
   end
 
+  test "the tier chips filter the featured group too" do
+    @epic.update!(featured: true)
+    @common.update!(featured: true)
+    visit game_products_path("dokkan")
+    assert_selector ".gp-group--featured .gp-group-head span", text: "2 accounts"
+
+    find(".ev-chip", text: "Epic").click
+    assert_selector ".gp-group--featured a.product-box", count: 1, text: "Whale Account"
+    assert_selector ".gp-group--featured .gp-group-head span", text: "1 account"
+
+    @common.update!(featured: false)
+    visit game_products_path("dokkan")
+    find(".ev-chip", text: "Common").click
+    assert_no_selector ".gp-group--featured"
+    assert_selector ".gp-group", count: 1
+  end
+
   test "a tier link opens already filtered" do
     visit game_products_path("dokkan", tier: "common")
 

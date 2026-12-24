@@ -35,11 +35,28 @@ class ProductsServiceTest < ActiveSupport::TestCase
     assert_empty copy.variants.first.serials
   end
 
+  test "duplicate does not feature the copy" do
+    product = build_product(deliverables: "static").tap { |p| p.featured = true; p.save! }
+
+    assert_not_predicate ProductsService.duplicate(product), :featured?
+  end
+
+  test "reorder sets featured only when it is given the ids" do
+    a = build_product(deliverables: "static").tap { |p| p.featured = true; p.save! }
+    b = build_product(deliverables: "static").tap(&:save!)
+    priorities = { a.id => a.priority, b.id => b.priority }
+
+    assert_equal 0, ProductsService.reorder(priorities)
+    assert_equal 2, ProductsService.reorder(priorities, featured_ids: [b.id.to_s])
+
+    assert_equal [false, true], [a.reload.featured, b.reload.featured]
+  end
+
   test "reorder updates only changed priorities and ignores blanks" do
     a = build_product(deliverables: "static").tap { |p| p.priority = 1; p.save! }
     b = build_product(deliverables: "static").tap { |p| p.priority = 2; p.save! }
 
-    assert_equal 1, ProductsService.reorder(a.id.to_s => "1", b.id.to_s => "5", "0" => "3", "999999" => "")
+    assert_equal 1, ProductsService.reorder({ a.id.to_s => "1", b.id.to_s => "5", "0" => "3", "999999" => "" })
 
     assert_equal [1, 5], [a.reload.priority, b.reload.priority]
   end

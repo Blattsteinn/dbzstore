@@ -36,6 +36,12 @@ module ProductsHelper
         products.partition { |product| !sold_out?(product) }.flatten.first(limit)
     end
 
+    def product_groups(products)
+        featured, rest = products.partition { |product| product.featured? && !sold_out?(product) }
+        by_tier = rest.group_by(&:tier)
+        { "featured" => featured, **by_tier.slice(*Product::TIERS.reverse) }.compact_blank
+    end
+
     # RarityBadge: diamond-pip tier tag (common / rare / epic).
     def rarity_badge(tier)
         tier = Product::TIERS.include?(tier) ? tier : "common"

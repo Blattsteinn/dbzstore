@@ -59,8 +59,9 @@ class ProductsController < ApplicationController
     end
 
     def update_priorities
-        updated = ProductsService.reorder(params.fetch(:priorities, {}).to_unsafe_h)
-        flash[:notice] = updated.zero? ? "No order changes to save." : "Product order updated."
+        featured_ids = Array(params[:featured_ids]).map(&:to_s) if params.key?(:featured_ids)
+        updated = ProductsService.reorder(params.fetch(:priorities, {}).to_unsafe_h, featured_ids: featured_ids)
+        flash[:notice] = updated.zero? ? "No changes to save." : "Store order updated."
 
         if params.key?(:game_name)
             redirect_to dashboard_products_path(game_name: params[:game_name].to_s)
@@ -82,7 +83,7 @@ class ProductsController < ApplicationController
 
     private
     def product_params
-        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier,
+        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier, :featured,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
         variants_attributes: [[:stock, :price, :price_euros, :title, :description, :_destroy, :id, :new_serial_codes,

@@ -1,7 +1,7 @@
 /* ================================================================
    Game page (products#index) — "Account Rift — Storefront (final picks)":
    Hero (the game's picture beside the intro) on top,
-   Summon Portal accounts (cards grouped by tier) below.
+   Summon Portal accounts (featured, then grouped by tier) below.
    Tokens + shared ev-* components live in design_system.css; everything
    here is scoped to #product-index-page. Page-only pieces use `gp-`.
    ================================================================ */
@@ -98,6 +98,7 @@
 }
 
 #product-index-page .gp-group-head h3 i { width: 10px; height: 10px; background: currentColor; box-shadow: 0 0 10px currentColor; transform: rotate(45deg); }
+#product-index-page .gp-group--featured h3 { color: var(--ink); }
 #product-index-page .gp-group--epic h3 { color: var(--rarity-epic); }
 #product-index-page .gp-group--rare h3 { color: var(--rarity-rare); }
 #product-index-page .gp-group--common h3 { color: var(--rarity-common); }

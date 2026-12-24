@@ -89,14 +89,50 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_select ".gp-group[data-tier-filter-target=group]", 2
-    assert_select ".gp-group:first-child[data-tier=epic] h3", text: "Epic"
+    assert_select ".gp-group:first-child[data-group=epic] h3", text: "Epic"
     assert_select ".gp-group--common a.product-box .ev-card-title", text: "Test Product"
     assert_select ".gp-group[hidden]", 0
 
     get game_products_url("dokkan", tier: "epic"), headers: { "User-Agent" => BROWSER_UA }
 
-    assert_select ".gp-group[data-tier=common][hidden]", 1
-    assert_select ".gp-group[data-tier=epic]:not([hidden])", 1
+    assert_select ".gp-group[data-group=common][hidden]", 1
+    assert_select ".gp-group[data-group=epic]:not([hidden])", 1
+  end
+
+  test "index shows featured accounts first, in store order and only once" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 1)
+    @product.update!(featured: true, priority: 2)
+    first = Product.create!(title: "Rare Pick", game_name: "dokkan", visibility: "live", featured: true, priority: 1,
+                            deliverables: "static", payment_type: "stripe", tier: "rare")
+    epic = Product.create!(title: "Epic Product", game_name: "dokkan", visibility: "live",
+                           deliverables: "static", payment_type: "stripe", tier: "epic")
+    [first, epic].each { |product| Variant.create!(product: product, title: "Base", price: 4999, stock: 1) }
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-group:first-child[data-group=featured] h3", text: "Featured"
+    assert_equal ["Rare Pick", "Test Product"], css_select(".gp-group--featured .ev-card-title").map(&:text)
+    assert_select "a.product-box", 3
+    assert_select ".gp-group", 2
+
+    get game_products_url("dokkan", tier: "rare"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-group--featured:not([hidden]) .gp-group-head span", text: "1 account"
+    assert_select "a.product-box:not([hidden])", 1
+
+    get game_products_url("dokkan", tier: "epic"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-group--featured[hidden]", 1
+  end
+
+  test "a sold-out featured account goes back to its tier" do
+    Variant.create!(product: @product, title: "Base", price: 999, stock: 0)
+    @product.update!(featured: true)
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".gp-group--featured", 0
+    assert_select ".gp-group--common a.product-box.is-sold-out", 1
   end
 
   test "index stamps sold-out accounts" do
@@ -345,6 +381,22 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "epic", @product.reload.tier
   end
 
+  test "admin can feature a product and stop featuring it from the editor" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    get edit_product_url(@product)
+    assert_select "input[type=checkbox][name='product[featured]']:not([checked])", 1
+
+    patch product_url(@product), params: { product: { featured: "1" } }
+    assert_predicate @product.reload, :featured?
+
+    get edit_product_url(@product)
+    assert_select "input[type=checkbox][name='product[featured]'][checked]", 1
+
+    patch product_url(@product), params: { product: { featured: "0" } }
+    assert_not_predicate @product.reload, :featured?
+  end
+
   test "a hidden product is a 404 and records no view" do
     @product.update!(visibility: "hidden")
 
@@ -389,7 +441,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     patch update_priorities_products_url, params: { game_name: "dokkan", priorities: { @product.id => 7 } }
 
     assert_redirected_to dashboard_products_path(game_name: "dokkan")
-    assert_equal "Product order updated.", flash[:notice]
+    assert_equal "Store order updated.", flash[:notice]
     assert_equal 7, @product.reload.priority
   end
 
@@ -496,6 +548,17 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "update_priorities saves which products are featured" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+    priorities = { @product.id => @product.priority }
+
+    patch update_priorities_products_url, params: { priorities: priorities, featured_ids: ["", @product.id] }
+    assert_predicate @product.reload, :featured?
+
+    patch update_priorities_products_url, params: { priorities: priorities, featured_ids: [""] }
+    assert_not_predicate @product.reload, :featured?
+  end
+
   test "update_priorities with nothing changed says so and goes back" do
     sign_in_admin
     @product.update!(priority: 3)
@@ -503,6 +566,6 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     patch update_priorities_products_url, params: { priorities: { @product.id => 3 } }
 
     assert_redirected_to dashboard_products_path
-    assert_equal "No order changes to save.", flash[:notice]
+    assert_equal "No changes to save.", flash[:notice]
   end
 end

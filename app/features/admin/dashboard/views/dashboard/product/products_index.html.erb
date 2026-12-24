@@ -16,7 +16,7 @@
   <% if @tab == "products" && !@reorder %>
     <div class="ar-pagehead__actions">
       <%= link_to dashboard_products_path(game_name: @game_name.to_s, reorder: 1), class: "ar-btn ar-btn--secondary" do %>
-        <%= ar_icon("grip") %>Reorder
+        <%= ar_icon("grip") %>Featured &amp; order
       <% end %>
       <%= link_to new_product_path, class: "ar-btn ar-btn--primary" do %>
         <%= ar_icon("plus") %>New product
@@ -95,10 +95,11 @@
   <div class="ar-card" data-controller="sortable">
     <%= form_with url: update_priorities_products_path, method: :patch do %>
       <%= hidden_field_tag :game_name, @game_name.to_s, id: nil %>
+      <%= hidden_field_tag "featured_ids[]", "", id: nil %>
       <div class="ar-card__head">
         <div>
-          <h2 class="ar-card__title">Reorder <%= game_label %></h2>
-          <div class="ar-card__meta">Drag a row by its handle, or focus the handle and use the arrow keys. The top product shows first in the store.</div>
+          <h2 class="ar-card__title">Featured &amp; order: <%= game_label %></h2>
+          <div class="ar-card__meta">Drag a row by its handle, or focus the handle and use the arrow keys. Featured accounts show first on the game page, in this order; a sold-out one drops back to its tier.</div>
         </div>
         <div class="ar-card__actions">
           <%= link_to "Cancel", dashboard_products_path(game_name: @game_name.to_s), class: "ar-btn ar-btn--secondary" %>
@@ -114,6 +115,11 @@
                       aria-label="Move <%= product.title %>" data-action="keydown->sortable#key"><%= ar_icon("grip") %></button>
               <span class="pos" data-sortable-target="position"></span>
               <span class="title"><%= product.title %></span>
+              <label class="ar-check">
+                <%= check_box_tag "featured_ids[]", product.id, product.featured?, id: nil,
+                    "aria-label": "Feature #{product.title}", data: { action: "change->sortable#changed" } %>
+                Featured
+              </label>
               <%= ar_status_badge(product.visibility) %>
               <%= hidden_field_tag "priorities[#{product.id}]", product.priority, id: nil, data: { sortable_target: "input" } %>
             </li>
@@ -177,7 +183,7 @@
                 <td>
                   <%= link_to product.title, edit_product_path(product), class: "ar-rowlink" %>
                   <span class="sub">
-                    <%= pluralize(product.variants.size, "variant") %><%= " · #{product.tags.map(&:name).join(', ')}" if product.tags.any? %><%= " · #{ar_game_name(product.game_name)}" if @game_name.blank? %>
+                    <%= "Featured · " if product.featured? %><%= pluralize(product.variants.size, "variant") %><%= " · #{product.tags.map(&:name).join(', ')}" if product.tags.any? %><%= " · #{ar_game_name(product.game_name)}" if @game_name.blank? %>
                   </span>
                 </td>
                 <td><%= ar_status_badge(product.visibility) %></td>

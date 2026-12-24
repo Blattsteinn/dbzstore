@@ -2,11 +2,11 @@ import { Controller } from "@hotwired/stimulus"
 
 // Game page tier filter: the hero's tier bar and the chips above the cards
 // (All / Epic / Rare / Common) are both `chip` targets. Every card is rendered
-// server-side inside its tier group; this just toggles `hidden` on cards and
+// server-side inside a featured or tier group; this just toggles `hidden` on cards and
 // groups instead of reloading the page. The chips stay real links so ?tier=
 // still works without JS.
 export default class extends Controller {
-  static targets = ["chip", "card", "group", "heading", "empty"]
+  static targets = ["chip", "card", "group", "count", "heading", "empty"]
 
   select(event) {
     // Let modified clicks (new tab, etc.) behave like normal links
@@ -23,7 +23,10 @@ export default class extends Controller {
     })
 
     this.groupTargets.forEach((group) => {
-      group.hidden = Boolean(tier) && group.dataset.tier !== tier
+      const visible = this.cardTargets.filter((card) => group.contains(card) && !card.hidden).length
+      group.hidden = visible === 0
+      const count = this.countTargets.find((el) => group.contains(el))
+      if (count) count.textContent = `${visible} ${visible === 1 ? "account" : "accounts"}`
     })
 
     this.chipTargets.forEach((chip) => {
