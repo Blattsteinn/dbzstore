@@ -1,5 +1,4 @@
 require "test_helper"
-require "minitest/mock"
 
 class OrderTest < ActiveSupport::TestCase
   test "destroy_if_pending destroys a pending order and frees its discount use" do
@@ -78,63 +77,6 @@ class OrderTest < ActiveSupport::TestCase
     order.destroy
 
     assert_equal 0, discount.reload.remaining
-  end
-
-  # --- close_stripe_session ---
-
-  NOT_OPEN = ->(_id) { raise Stripe::InvalidRequestError.new("Only open sessions can be expired", nil) }
-  STRIPE_DOWN = ->(_id) { raise Stripe::APIConnectionError, "down" }
-
-  test "close_stripe_session without a session id is closed and never calls Stripe" do
-    order = Order.create!(email: "buyer@example.com")
-
-    Stripe::Checkout::Session.stub :expire, ->(_id) { flunk "Stripe must not be called" } do
-      assert_equal :closed, order.close_stripe_session
-    end
-  end
-
-  test "close_stripe_session expires an open session" do
-    order = Order.create!(email: "buyer@example.com", stripe_session_id: "cs_open")
-    expired = nil
-
-    Stripe::Checkout::Session.stub :expire, ->(id) { expired = id } do
-      assert_equal :closed, order.close_stripe_session
-    end
-    assert_equal "cs_open", expired
-  end
-
-  test "close_stripe_session reports paid when the session is already complete" do
-    order = Order.create!(email: "buyer@example.com", stripe_session_id: "cs_done")
-
-    Stripe::Checkout::Session.stub :expire, NOT_OPEN do
-      Stripe::Checkout::Session.stub :retrieve, ->(_id) { Struct.new(:status).new("complete") } do
-        assert_equal :paid, order.close_stripe_session
-      end
-    end
-  end
-
-  test "close_stripe_session reports closed when the session already expired" do
-    order = Order.create!(email: "buyer@example.com", stripe_session_id: "cs_expired")
-
-    Stripe::Checkout::Session.stub :expire, NOT_OPEN do
-      Stripe::Checkout::Session.stub :retrieve, ->(_id) { Struct.new(:status).new("expired") } do
-        assert_equal :closed, order.close_stripe_session
-      end
-    end
-  end
-
-  test "close_stripe_session is unknown when Stripe can't be reached" do
-    order = Order.create!(email: "buyer@example.com", stripe_session_id: "cs_open")
-
-    Stripe::Checkout::Session.stub :expire, STRIPE_DOWN do
-      assert_equal :unknown, order.close_stripe_session
-    end
-
-    Stripe::Checkout::Session.stub :expire, NOT_OPEN do
-      Stripe::Checkout::Session.stub :retrieve, STRIPE_DOWN do
-        assert_equal :unknown, order.close_stripe_session
-      end
-    end
   end
 
   # --- fulfill! ---

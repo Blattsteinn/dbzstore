@@ -80,27 +80,6 @@ class Order < ApplicationRecord
         [discount, serial, deliverables]
     end
 
-    # Stripe's back link doesn't close the session — it stays payable until it
-    # expires. :closed once it can no longer be paid, :paid if it already was,
-    # :unknown if Stripe couldn't be reached.
-    def close_stripe_session
-        return :closed if stripe_session_id.blank?
-
-        Stripe::Checkout::Session.expire(stripe_session_id)
-        :closed
-    rescue Stripe::InvalidRequestError
-        # Only open sessions can be expired — this one is already complete or expired.
-        begin
-            Stripe::Checkout::Session.retrieve(stripe_session_id).status == "complete" ? :paid : :closed
-        rescue Stripe::StripeError => e
-            log_stripe_error(e)
-            :unknown
-        end
-    rescue Stripe::StripeError => e
-        log_stripe_error(e)
-        :unknown
-    end
-
     def generate_public_id
         self.public_id ||= SecureRandom.alphanumeric(20).upcase
     end
@@ -109,9 +88,5 @@ class Order < ApplicationRecord
 
     def release_discount
         discount&.release!
-    end
-
-    def log_stripe_error(e)
-        Rails.logger.error("Stripe error closing #{stripe_session_id}: #{e.class}: #{e.message}")
     end
 end

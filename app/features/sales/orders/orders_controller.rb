@@ -76,13 +76,8 @@ class OrdersController < ApplicationController
             game_name = @order.order_items.first&.product&.game_name
             back_to = game_name ? game_products_path(game_name) : root_path
 
-            case @order.close_stripe_session
-            when :paid
-                redirect_to instructions_url
-                return
-            when :closed
-                @order.destroy_if_pending
-            end
+            return redirect_to(instructions_url) if OrdersService.cancel(@order) == :paid
+
             # :unknown (Stripe unreachable) keeps the order: if they still pay, the webhook
             # finds it; if not, the session's own expiry webhook deletes it.
             redirect_to back_to, alert: "Payment was cancelled"
