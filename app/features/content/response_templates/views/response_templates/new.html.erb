@@ -1,0 +1,11 @@
+<% content_for :title, "New template" %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Response templates", dashboard_response_templates_path %><%= ar_icon("chevron") %><span>New template</span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>New template</h1></div>
+</div>
+
+<%= render "form", response_template: @response_template %>

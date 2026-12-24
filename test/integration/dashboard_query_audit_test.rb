@@ -29,6 +29,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     orphan_item.update_columns(product_id: nil, variant_id: nil)
     Discount.create!(code: "AUDIT", amount: 5, percentage: 10, remaining: 5)
     Faq.create!(question: "Q", answer: "A")
+    15.times { |i| ResponseTemplate.create!(title: "T#{i}", text: "A") }
     25.times do |i|
       v = Ahoy::Visit.create!(started_at: i.hours.ago, visitor_token: "tok#{i}", country: "Italy", os: "Linux", landing_page: "/dokkan/products")
       Ahoy::Event.create!(visit: v, name: "Viewed products", time: i.hours.ago, properties: {})
@@ -55,7 +56,8 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "analytics_product_views" => ["/dashboard/analytics?section=product_views", 13],
       "analytics_sales"         => ["/dashboard/analytics?section=sales", 12],
       "discounts"      => ["/dashboard/discount_index", 12],
-      "faqs"           => ["/dashboard/faq_index", 12]
+      "faqs"           => ["/dashboard/faq_index", 12],
+      "response_templates" => ["/dashboard/response_templates", 12]
     }
 
     ceilings.each do |label, (path, ceiling)|

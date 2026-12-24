@@ -95,6 +95,11 @@ class DashboardController < ApplicationController
         render "dashboard/faq/faq_index"
     end
 
+    def response_templates_index
+        @response_templates = ResponseTemplate.order(:title, :id)
+        render "dashboard/response_template/response_templates_index"
+    end
+
     GRANULARITIES = %w[hour day week].freeze
     SECTIONS      = %w[traffic sales product_views].freeze
     # Fixed (non-interpolated) SQL per granularity so nothing is built from params.

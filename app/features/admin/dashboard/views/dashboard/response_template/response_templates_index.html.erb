@@ -1,0 +1,54 @@
+<% content_for :title, "Response templates" %>
+
+<div class="ar-pagehead">
+  <div>
+    <h1>Response templates</h1>
+    <div class="ar-pagehead__meta"><%= pluralize(@response_templates.size, "template") %> to copy into replies</div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <%= link_to new_response_template_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New template<% end %>
+  </div>
+</div>
+
+<div class="ar-card">
+  <% if @response_templates.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Template</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @response_templates.each do |response_template| %>
+            <tr data-href="<%= edit_response_template_path(response_template) %>">
+              <td class="is-wrap">
+                <%= link_to response_template.title, edit_response_template_path(response_template), class: "ar-rowlink" %>
+                <span class="sub"><%= truncate(response_template.text.squish, length: 140) %></span>
+              </td>
+              <td class="is-action">
+                <button type="button" class="ar-btn ar-btn--secondary ar-btn--sm" aria-label="Copy “<%= response_template.title %>”"
+                        data-controller="clipboard" data-clipboard-text-value="<%= response_template.text %>"
+                        data-action="click->clipboard#copy"><%= ar_icon("copy") %>Copy</button>
+                <%= ar_row_menu do %>
+                  <%= link_to edit_response_template_path(response_template), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete template", response_template_path(response_template),
+                      confirm_title: "Delete “#{truncate(response_template.title, length: 60)}”?",
+                      confirm_body: "This can’t be undone." %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("template") %>
+      <h3>No templates yet</h3>
+      <p>Save the replies you send often, then copy them from here.</p>
+    </div>
+  <% end %>
+</div>

@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   resources :games,     only: [:new, :create, :edit, :update, :destroy]
   resources :tags,      only: [:create, :destroy]
   resources :faqs,      except: [:show] # index is the public FAQ page
+  resources :response_templates, only: [:new, :create, :edit, :update, :destroy]
   resources :discounts, only: [:new, :create, :edit, :update, :destroy]
 
   # --- Admin: dashboard ------------------------------------------------------
@@ -57,6 +58,7 @@ Rails.application.routes.draw do
     get "orders",         action: :orders_index,   as: :orders
     get "orders/:id",     action: :order_show,     as: :order
     get "faq_index",      action: :faq_index,      as: :faqs
+    get "response_templates", action: :response_templates_index, as: :response_templates
     get "discount_index", action: :discount_index, as: :discounts
     get "analytics",      action: :analytics,      as: :analytics
 

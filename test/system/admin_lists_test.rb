@@ -195,6 +195,24 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_current_path dashboard_orders_path, ignore_query: true
   end
 
+  test "a response template is copied with its line breaks, without opening it" do
+    text = "Hello,\n\nyour \"order\" is on its way."
+    ResponseTemplate.create!(title: "Delay", text: text)
+    visit dashboard_response_templates_path
+    page.execute_script(<<~JS)
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: (text) => { window.__copied = text; return Promise.resolve() }
+      } })
+    JS
+
+    button = find("button[data-controller=clipboard]", text: "Copy")
+    button.click
+
+    assert_selector "button[data-controller=clipboard]", text: "✓"
+    assert_equal text, page.evaluate_script("window.__copied")
+    assert_current_path dashboard_response_templates_path
+  end
+
   # --- Shell ---
 
   test "on a phone the Menu button opens the sidebar, and Escape or an outside tap closes it" do

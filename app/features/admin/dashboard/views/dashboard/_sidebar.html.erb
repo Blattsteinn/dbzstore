@@ -23,6 +23,7 @@
   <div class="ar-side__group">
     <div class="ar-side__label">Content</div>
     <%= admin_nav_link "FAQ", dashboard_faqs_path, icon: "faq", current: admin_section == :faqs, count: counts[:faqs] %>
+    <%= admin_nav_link "Response templates", dashboard_response_templates_path, icon: "template", current: admin_section == :response_templates, count: counts[:response_templates] %>
   </div>
 
   <div class="ar-side__foot">

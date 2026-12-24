@@ -1,0 +1,25 @@
+<% content_for :title, "Edit template" %>
+<% saved_title = truncate(@response_template.title_in_database, length: 60) %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Response templates", dashboard_response_templates_path %><%= ar_icon("chevron") %><span><%= saved_title %></span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>Edit template</h1></div>
+</div>
+
+<div class="ar-stack">
+  <%= render "form", response_template: @response_template %>
+
+  <div class="ar-danger-zone ar-form">
+    <div>
+      <h3>Delete this template</h3>
+      <p>It is removed from your response templates.</p>
+    </div>
+    <%= button_to "Delete template…", response_template_path(@response_template), method: :delete, class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+        data: { turbo_confirm: "Delete “#{saved_title}”?",
+                confirm_body: "This can’t be undone.",
+                confirm_button: "Delete template" } %>
+  </div>
+</div>

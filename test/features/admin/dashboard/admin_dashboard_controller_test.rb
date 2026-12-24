@@ -47,6 +47,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       dashboard_orders_url,
       dashboard_order_url(@order),
       dashboard_faqs_url,
+      dashboard_response_templates_url,
       dashboard_analytics_url,
       dashboard_visitors_url,
       dashboard_product_views_url,
@@ -173,6 +174,27 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_match /Question\?/, response.body
+  end
+
+  test "admin can view response templates with a copy button for each" do
+    ResponseTemplate.create!(title: "Refund", text: "Hello,\n\nyour refund is on its way.")
+    ResponseTemplate.create!(title: "Delay", text: "Sorry for the wait.")
+    sign_in @admin
+    get dashboard_response_templates_url
+
+    assert_response :ok
+    assert_equal %w[Delay Refund], css_select("a.ar-rowlink").map(&:text)
+    assert_equal [ "Sorry for the wait.", "Hello,\n\nyour refund is on its way." ],
+                 css_select("button[data-controller=clipboard]").map { |button| button["data-clipboard-text-value"] }
+    assert_select ".ar-side__item[aria-current=page]", text: /Response templates/
+  end
+
+  test "response templates show an empty state" do
+    sign_in @admin
+    get dashboard_response_templates_url
+
+    assert_response :ok
+    assert_select ".ar-empty h3", text: "No templates yet"
   end
 
   # ---------------------------------------------------------------

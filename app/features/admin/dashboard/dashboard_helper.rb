@@ -8,6 +8,7 @@ module DashboardHelper
     "games"     => "M4.5 4.5h7a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-1a3 3 0 0 1 3-3z M5 7v2 M4 8h2 M10.5 7.5h.01 M11.5 8.5h.01",
     "discounts" => "M12.5 3.5l-9 9 M5 3.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z M11 9.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
     "faq"       => "M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z M6.3 6.2a1.8 1.8 0 0 1 3.4.8c0 1.2-1.7 1.5-1.7 2.5 M8 11.5h.01",
+    "template"  => "M3.5 2.5h9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7l-3 2.5V11h-.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z M5 5.5h6 M5 8h4",
     "external"  => "M9.5 2.5h4v4 M13.5 2.5l-6 6 M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3",
     "more"      => "M3.5 8h.01 M8 8h.01 M12.5 8h.01",
     "search"    => "M7 2.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z M13.5 13.5l-3.3-3.3",
@@ -100,7 +101,8 @@ module DashboardHelper
       (SELECT COUNT(*) FROM products) AS products,
       (SELECT COUNT(*) FROM games) AS games,
       (SELECT COUNT(*) FROM discounts) AS discounts,
-      (SELECT COUNT(*) FROM faqs) AS faqs
+      (SELECT COUNT(*) FROM faqs) AS faqs,
+      (SELECT COUNT(*) FROM response_templates) AS response_templates
   SQL
 
   # Sidebar counts: one query per request (memoized), so every admin page pays once.
@@ -119,12 +121,14 @@ module DashboardHelper
       when "games_index" then :games
       when "discount_index" then :discounts
       when "faq_index" then :faqs
+      when "response_templates_index" then :response_templates
       else :analytics
       end
     when "products" then :products
     when "games" then :games
     when "discounts" then :discounts
     when "faqs" then :faqs
+    when "response_templates" then :response_templates
     when "orders" then :orders
     when "two_factors" then :two_factor
     end

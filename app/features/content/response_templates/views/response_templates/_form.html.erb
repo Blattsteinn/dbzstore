@@ -1,0 +1,22 @@
+<%= form_with model: response_template, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: response_template %>
+
+  <section class="ar-section">
+    <header><div><h2>Template</h2><p>Only visible here in the admin.</p></div></header>
+    <div class="body">
+      <div class="ar-field">
+        <%= form.label :title, class: "ar-label" %>
+        <%= form.text_field :title, class: "ar-input", required: true, placeholder: "e.g. Delivery delay" %>
+      </div>
+      <div class="ar-field">
+        <%= form.label :text, class: "ar-label" %>
+        <%= form.textarea :text, class: "ar-textarea", rows: 10, required: true %>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_response_templates_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit (response_template.persisted? ? "Save changes" : "Create template"), class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>
