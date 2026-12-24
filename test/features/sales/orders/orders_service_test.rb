@@ -123,4 +123,65 @@ class OrdersServiceTest < ActiveSupport::TestCase
     assert_nil Discount.last.game_name
     assert_includes enqueued_mails, ["PurchaseSuccessMailerStatic", "successful_purchase"]
   end
+
+  def place(variant, code: nil)
+    OrdersService.place(variant: variant, email: "buyer@example.com", contact_information: "DiscordName", code: code)
+  end
+
+  def start_payment(order)
+    OrdersService.start_payment(order, success_url: "https://shop.test/done", cancel_url: "https://shop.test/cancel")
+  end
+
+  test "place creates a pending order with the discounted price and takes one discount use" do
+    variant = sellable_variant
+    discount = Discount.create!(code: "SAVE15", amount: 5, remaining: 5, percentage: 15)
+
+    order = place(variant, code: "SAVE15")
+
+    assert_equal ["pending", "buyer@example.com", "DiscordName", 15],
+                 [order.status, order.email, order.contact_information, order.discount_percentage]
+    item = order.order_items.sole
+    assert_equal [variant, variant.product, 1, 850], [item.variant, item.product, item.quantity, item.price]
+    assert_equal 4, discount.reload.remaining
+  end
+
+  test "place gives the discount use back and leaves no order when the item can't be saved" do
+    variant = sellable_variant
+    discount = Discount.create!(code: "SAVE15", amount: 5, remaining: 5, percentage: 15)
+
+    OrderItem.stub :create!, ->(*) { raise ActiveRecord::RecordInvalid.new(OrderItem.new) } do
+      assert_no_difference "Order.count" do
+        assert_raises(ActiveRecord::RecordInvalid) { place(variant, code: "SAVE15") }
+      end
+    end
+    assert_equal 5, discount.reload.remaining
+  end
+
+  test "start_payment opens a Stripe session for the order, stores its id and returns its url" do
+    order = place(sellable_variant)
+    captured = nil
+    session = Struct.new(:id, :url).new("cs_new", "https://checkout.stripe.com/pay/cs_new")
+
+    Stripe::Checkout::Session.stub :create, ->(params) { captured = params; session } do
+      assert_equal "https://checkout.stripe.com/pay/cs_new", start_payment(order)
+    end
+
+    assert_equal "cs_new", order.reload.stripe_session_id
+    assert_equal ["buyer@example.com", order.id.to_s, "https://shop.test/done", "https://shop.test/cancel"],
+                 captured.values_at(:customer_email, :client_reference_id, :success_url, :cancel_url)
+    assert_equal [{ quantity: 1, price_data: { currency: "eur", unit_amount: 1000, product_data: { name: "Acc (Basic)" } } }],
+                 captured[:line_items]
+  end
+
+  test "start_payment removes the order, gives the discount use back and raises when Stripe fails" do
+    discount = Discount.create!(code: "SAVE15", amount: 5, remaining: 5, percentage: 15)
+    order = place(sellable_variant, code: "SAVE15")
+
+    Stripe::Checkout::Session.stub :create, STRIPE_DOWN do
+      assert_raises(Stripe::APIConnectionError) { start_payment(order) }
+    end
+
+    assert_not Order.exists?(order.id)
+    assert_equal 5, discount.reload.remaining
+  end
 end

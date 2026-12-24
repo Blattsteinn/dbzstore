@@ -6,30 +6,14 @@ class OrdersController < ApplicationController
     before_action :authenticate_admin!, only: [ :update, :destroy ]
 
     def create
-        @order = create_pending_order
-
-        stripe_session = Stripe::Checkout::Session.create(
-            mode: "payment",
-            line_items: stripe_line_items(@order),
-            customer_email: @email,
-            client_reference_id: @order.id.to_s,
+        order = OrdersService.place(variant: @variant, email: @email,
+                                    contact_information: @contact_information, code: params[:code])
+        payment_url = OrdersService.start_payment(order,
             success_url: instructions_url,
-            cancel_url: cancel_stripe_checkout_order_url(public_id: @order.public_id),
-            # Stripe's minimum - abandoned checkouts expire in 30 min instead of 24 h
-            expires_at: 30.minutes.from_now.to_i
-        )
-
-        @order.update!(stripe_session_id: stripe_session.id)
-        redirect_to stripe_session.url, allow_other_host: true
-
-    # Stripe's message can expose API/account details. Keeping in the logs only.
-    rescue Stripe::StripeError => e
-        @order&.destroy
-        Rails.logger.error("Stripe error: #{e.class}: #{e.message}")
-        redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
-    # create_pending_order already rolled back the order and the discount use.
-    rescue ActiveRecord::RecordInvalid => e
-        Rails.logger.error("Checkout could not be saved: #{e.message}")
+            cancel_url: cancel_stripe_checkout_order_url(public_id: order.public_id))
+        redirect_to payment_url, allow_other_host: true
+    rescue Stripe::StripeError, ActiveRecord::RecordInvalid => e
+        Rails.logger.error("Checkout failed: #{e.class}: #{e.message}")
         redirect_to game_products_path(@product.game_name), alert: "Payment could not be started. Please try again in a moment."
     end
 
@@ -77,9 +61,8 @@ class OrdersController < ApplicationController
         @variant = Variant.includes(:product).find_by(id: params[:variant_id].to_i)
         return redirect_to(root_path, alert: "Invalid product") unless @variant
 
-        @quantity = params[:quantity].to_i
         # Current implementation allows quantity only as one
-        return redirect_to(root_path, alert: "Invalid quantity") if @quantity != 1
+        return redirect_to(root_path, alert: "Invalid quantity") if params[:quantity].to_i != 1
 
         @product = @variant.product
         # Variant ids are sequential, so the id alone proves nothing: only sell what the
@@ -91,43 +74,6 @@ class OrdersController < ApplicationController
 
         @contact_information = params[:contact_information].to_s.presence
         @email               = params[:email].to_s
-    end
-
-    def create_pending_order
-        ActiveRecord::Base.transaction do
-            discount = Discount.redeem_code(params[:code], @product.game_name)
-
-            order = Order.create!(
-                email: @email,
-                contact_information: @contact_information,
-                discount: discount,
-                discount_percentage: discount&.percentage.to_i
-            )
-
-            discounted_price = @variant.price * (100 - order.discount_percentage) / 100.0
-            OrderItem.create!(
-                order_id: order.id,
-                product_id: @variant.product_id,
-                variant_id: @variant.id,
-                quantity: @quantity,
-                price: discounted_price.round,
-            )
-
-            order
-        end
-    end
-
-    def stripe_line_items(order)
-        order.order_items.map do |item|
-            {
-                quantity: item.quantity,
-                price_data: {
-                    currency: "eur",
-                    unit_amount: item.price,
-                    product_data: { name: "#{@product.title} (#{@variant.title})" }
-                }
-            }
-        end
     end
 
     def update_params
