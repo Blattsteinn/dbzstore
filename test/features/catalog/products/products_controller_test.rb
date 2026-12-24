@@ -289,16 +289,35 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".pp-banner .pp-zoom[data-action='product-view#openLightbox']", 1
   end
 
-  test "show renders the tier badge and tag chips in the banner" do
+  test "show lists the tags after the description instead of in the banner" do
     @product.update!(tier: "rare")
     @product.tags << Tag.create!(game: Game.find_by!(name: "dokkan"), name: "10 LRs")
+    @product.localized_descriptions.create!(language: Language.find_or_create_by!(name: "en", full_name: "English"),
+                                            description: "Great account")
 
     get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
 
     assert_response :ok
     assert_select ".pp-banner .ev-rarity", 0 # no tier badge on the product page
-    assert_select ".pp-banner .ev-stat b", text: "10"
+    assert_select ".pp-banner .ev-stat", 0
+    assert_select ".pp-desc[data-controller=language-switcher] #en ~ .pp-tags .ev-stat b", text: "10"
     assert_select "h1", 1
+  end
+
+  test "show lists the tags of a product without a description, without a language switch" do
+    @product.tags << Tag.create!(game: Game.find_by!(name: "dokkan"), name: "10 LRs")
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".pp-desc .pp-tags .ev-stat b", text: "10"
+    assert_select "[data-controller=language-switcher]", 0
+    assert_select ".lang-switcher", 0
+  end
+
+  test "show has no information card without a description or tags" do
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+
+    assert_select ".pp-desc", 0
   end
 
   test "show renders description headings demoted one level, as spec-sheet rows" do

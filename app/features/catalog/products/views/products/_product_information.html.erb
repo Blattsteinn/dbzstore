@@ -1,14 +1,11 @@
-<section class="pp-desc" aria-labelledby="spec-heading"
-     data-controller="language-switcher"
-     data-language-switcher-languages-value='["en","es","fr","de","it"]'>
+<%= tag.section class: "pp-desc", "aria-labelledby": "spec-heading",
+      data: ({ controller: "language-switcher", language_switcher_languages_value: %w[en es fr de it] } if @descriptions.any?) do %>
 
   <%# Sticky head: title left, LanguageSelect right %>
   <div class="pp-desc-head">
-    <div>
+    <h2 id="spec-heading">Product information</h2>
 
-      <h2 id="spec-heading">Product information</h2>
-    </div>
-
+    <% if @descriptions.any? %>
     <div class="pp-lang">
       <div class="lang-switcher"
            data-action="click->language-switcher#toggleDropdown click@window->language-switcher#closeOnClickOutside"
@@ -33,6 +30,7 @@
         </div>
       </div>
     </div>
+    <% end %>
   </div>
 
   <% @descriptions.each do |desc| %>
@@ -41,4 +39,14 @@
     </div>
   <% end %>
 
-</section>
+  <% if tags.any? %>
+    <div class="hero-desc-body pp-tags">
+      <h3>Tags</h3>
+      <div class="pp-chips">
+        <% tags.each do |product_tag| %>
+          <%= stat_chip(product_tag) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

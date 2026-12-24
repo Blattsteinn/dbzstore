@@ -33,7 +33,7 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
-.claude/worktrees/
+/.claude/
 
 # Empty placeholder files the Claude Code sandbox creates in the project root
 /.bash_profile

@@ -63,7 +63,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: brightness(50%);
   object-fit: cover;
   object-position: 50% 20%; /* crop mostly from the bottom, a little from the top */
   cursor: zoom-in;
@@ -73,7 +72,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(7, 8, 12, 0.1) 0%, rgba(7, 8, 12, 0.55) 45%, rgba(7, 8, 12, 0.94) 100%);
+  background: linear-gradient(180deg, rgba(7, 8, 12, 0.6) 0%, rgba(7, 8, 12, 0.72) 45%, rgba(7, 8, 12, 0.94) 100%);
 }
 
 .pp-status {
@@ -118,7 +117,7 @@
   position: relative;
   z-index: 2;
   max-width: 860px;
-  padding: 40px 44px;
+  padding: 40px 44px 34px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -126,11 +125,10 @@
 }
 
 .pp-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.pp-banner .ev-stat { height: auto; padding: 7px 11px; font-size: 13px; background: rgba(22, 26, 35, 0.85); }
 
 .pp-title {
   margin: 0;
-  font: 800 clamp(26px, 3.4vw, 38px)/1.1 var(--font-display);
+  font: 800 clamp(20px, 2.2vw, 26px)/1.2 var(--font-display);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -175,7 +173,7 @@
   background: var(--surface-100);
 }
 
-.pp-desc-head h2 { margin: 4px 0 0; font: 700 20px/1.3 var(--font-sans); color: var(--ink); }
+.pp-desc-head h2 { margin: 0; font: 700 20px/1.3 var(--font-sans); color: var(--ink); }
 
 .pp-lang { position: relative; }
 
@@ -273,6 +271,10 @@
 .hero-desc-body > :is(h2, h3, h4, .md-h):first-child,
 .hero-desc-body > :is(h2, h3, h4, .md-h):first-child + * { padding-top: 0; border-top: 0; }
 
+.hero-desc-body ~ .pp-tags > h3:first-child,
+.hero-desc-body ~ .pp-tags > h3:first-child + * { padding-top: 18px; border-top: 1px solid var(--line); }
+.pp-tags > * { padding-bottom: 0; }
+
 .hero-desc-body strong { color: var(--ink); font-weight: 600; }
 .hero-desc-body :is(h2, h3, h4, .md-h) strong { color: inherit; font: inherit; }
 .hero-desc-body ul,
@@ -289,7 +291,7 @@
 /* ---- Gallery / carousel (product-view controller) ---- */
 #product-image-container {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 600 / 325;
   overflow: hidden;
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
@@ -370,9 +372,8 @@
 /* ---- Contact card ---- */
 .pp-contact {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: 20px 24px;
   border-radius: var(--radius-md);
@@ -709,26 +710,33 @@
 /* ---- Responsive ---- */
 @media (max-width: 860px) {
   .pp-cols { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
-  .hero-purchase-panel { position: static; }
+  .hero-purchase-panel { position: relative; top: 0; }
 }
 
 @media (max-width: 760px) {
-  .pp-banner { min-height: 300px; }
-  .pp-banner-over { padding: 28px 24px; }
-  .pp-status { left: 24px; }
-  .pp-zoom { right: 24px; }
+  .pp-banner { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: 16px; background: var(--abyss); }
+  .pp-shade,
+  .pp-banner::after,
+  .pp-banner > .ev-br { display: none; }
+  .product-hero-bg { position: static; display: block; height: auto; aspect-ratio: 600 / 325; }
+  .pp-banner-over,
+  .pp-status { grid-area: 2 / 1; }
+  .pp-banner-over { gap: 10px; padding: 16px 18px 20px; }
+  .pp-title { font-size: 17px; line-height: 1.3; letter-spacing: 0.02em; }
+  .pp-status { position: relative; top: auto; left: auto; align-self: start; justify-self: end; margin: 17px 18px 0 0; font-size: 10px; }
+  .pp-zoom { top: 8px; right: 8px; }
   .pp-desc { padding: 22px 20px; }
   .pp-desc-head { margin: -22px -20px 18px; padding: 16px 20px; }
   .hero-desc-body { grid-template-columns: minmax(0, 1fr); }
   .hero-desc-body > *,
   .hero-desc-body :is(h2, h3, h4, .md-h) { grid-column: 1; }
   .hero-desc-body :is(h2, h3, h4, .md-h) { padding-bottom: 6px; }
-  .hero-desc-body :is(h2, h3, h4, .md-h) + * { padding-top: 0; border-top: 0; }
+  .hero-desc-body :is(h2, h3, h4, .md-h) + *,
+  .hero-desc-body ~ .pp-tags > h3:first-child + * { padding-top: 0; border-top: 0; }
   .carousel-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 480px) {
-  .pp-banner { min-height: 260px; }
   .hero-purchase-panel { padding: var(--space-4); }
 }
 
