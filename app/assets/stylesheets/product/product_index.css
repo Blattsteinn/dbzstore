@@ -1,6 +1,6 @@
 /* ================================================================
    Game page (products#index) — "Account Rift — Storefront (final picks)":
-   Character Select hero (intro + featured roster + tier bar) on top,
+   Character Select hero (intro + tier bar) on top,
    Summon Portal accounts (cards grouped by tier) below.
    Tokens + shared ev-* components live in design_system.css; everything
    here is scoped to #product-index-page. Page-only pieces use `gp-`.
@@ -18,10 +18,6 @@
 #product-index-page .gp-hero-main {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
-  gap: 40px;
-  align-items: center;
   padding: 44px 44px 32px;
 }
 
@@ -35,43 +31,6 @@
 #product-index-page .gp-hero-text p { max-width: 480px; font-size: 16px; line-height: 1.6; }
 #product-index-page .gp-hero .ev-hero-cta { margin-top: 28px; }
 #product-index-page .ev-handle b { color: var(--ink); font-weight: 600; }
-
-/* Roster: three skewed portrait slots, the middle one raised */
-#product-index-page .gp-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-
-#product-index-page .gp-slot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid rgba(180, 122, 255, 0.35);
-  color: var(--ink);
-  text-decoration: none;
-  transform: skewX(-4deg);
-  transition: transform 0.2s, border-color 0.2s;
-}
-
-#product-index-page .gp-slot:nth-child(2) { transform: skewX(-4deg) translateY(-14px); }
-#product-index-page .gp-slot:hover { border-color: var(--ki); transform: skewX(-4deg) translateY(-6px); }
-#product-index-page .gp-slot:focus-visible { outline: 2px solid var(--ki); outline-offset: 2px; }
-/* Art-only slot (no account linked): a picture, so no hover lift and no name shade */
-#product-index-page .gp-slot--art:hover { border-color: rgba(180, 122, 255, 0.35); transform: skewX(-4deg); }
-#product-index-page .gp-slot--art:nth-child(2):hover { transform: skewX(-4deg) translateY(-14px); }
-#product-index-page .gp-slot--art::after { display: none; }
-#product-index-page .gp-slot-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#product-index-page .gp-slot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(7, 8, 12, 0.92)); }
-
-#product-index-page .gp-slot-name { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: var(--space-3); }
-#product-index-page .gp-slot-name b {
-  font: 600 14px/1.25 var(--font-sans);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 /* Tier bar: big counts along the bottom edge of the hero */
 #product-index-page .gp-tierbar {
@@ -246,8 +205,6 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   #product-index-page .gp-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #product-index-page .gp-hero-main { grid-template-columns: minmax(0, 1fr); }
-  #product-index-page .gp-roster { max-width: 520px; }
 }
 
 @media (max-width: 900px) {
@@ -256,7 +213,6 @@
 
 @media (max-width: 760px) {
   #product-index-page .gp-hero-main { padding: 28px 24px 24px; }
-  #product-index-page .gp-roster { display: none; }
   #product-index-page .gp-tierbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #product-index-page .gp-tier { border-top: 1px solid rgba(34, 211, 238, 0.12); }
   #product-index-page .gp-tier:nth-child(3) { border-left: 0; }
@@ -268,6 +224,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #product-index-page .gp-slot,
   #product-index-page .gp-tier { transition: none; }
 }

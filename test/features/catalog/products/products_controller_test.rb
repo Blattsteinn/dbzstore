@@ -39,7 +39,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.product-box", 1
   end
 
-  test "index cards and roster slots carry the tier only as a class, without a badge" do
+  test "index cards carry the tier only as a class, without a badge" do
     Product.create!(title: "Epic Product", visibility: "live", game_name: "dokkan",
                     deliverables: "static", payment_type: "stripe", tier: "epic")
 
@@ -99,7 +99,7 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".gp-group[data-tier=epic]:not([hidden])", 1
   end
 
-  test "index hero has a tier bar for every tier and a roster of buyable accounts" do
+  test "index hero has a tier bar for every tier and counts the buyable accounts" do
     Variant.create!(product: @product, title: "Base", price: 999, stock: 0)
     epic = Product.create!(title: "Epic Product", game_name: "dokkan", visibility: "live",
                            deliverables: "static", payment_type: "stripe", tier: "epic")
@@ -111,43 +111,8 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".gp-tierbar a.gp-tier--all b", text: "2"
     assert_select ".gp-tierbar a.gp-tier--rare b", text: "0"
     assert_select ".gp-tierbar a.gp-tier--epic.is-active[aria-current=page]"
-    # Sold-out accounts stay out of the roster and get the stamp on their card.
-    assert_select ".gp-roster a.gp-slot", 1
-    assert_select ".gp-roster a.gp-slot b", text: "Epic Product"
     assert_select "a.product-box.is-sold-out .gp-sold-stamp", text: "Sold out"
     assert_select ".gp-hero p", text: /1 available right now/
-  end
-
-  test "index roster uses the game's slots and their art, skipping slots whose account isn't live" do
-    Variant.create!(product: @product, title: "Base", price: 999, stock: 0) # sold out, but chosen by the admin
-    hidden = Product.create!(title: "Hidden Product", game_name: "dokkan", visibility: "hidden",
-                             deliverables: "static", payment_type: "stripe")
-    game = Game.find_by!(name: "dokkan")
-    slot = RosterSlot.create!(game: game, position: 2, product: @product,
-                              art: fixture_file_upload("game.png", "image/png"),
-                              crop_x: 0, crop_y: 0, crop_w: 0.5, crop_h: 1)
-    RosterSlot.create!(game: game, position: 1, product: hidden)
-    RosterSlot.create!(game: game, position: 3) # nothing set: skipped
-
-    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
-
-    assert_response :ok
-    assert_select ".gp-roster .gp-slot", 1
-    assert_select ".gp-roster a.gp-slot", 1
-    assert_select ".gp-roster a.gp-slot[href=?] b", game_product_path("dokkan", @product), text: "Test Product"
-    assert_select ".gp-roster img.gp-slot-art[src*='#{slot.art.blob.filename.base}']"
-  end
-
-  test "index roster shows an art-only slot as a plain picture" do
-    RosterSlot.create!(game: Game.find_by!(name: "dokkan"), position: 1,
-                       art: fixture_file_upload("game.png", "image/png"))
-
-    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
-
-    assert_response :ok
-    assert_select ".gp-roster div.gp-slot.gp-slot--art[aria-hidden=true] img.gp-slot-art", 1
-    assert_select ".gp-roster a.gp-slot", 0
-    assert_select ".gp-roster .gp-slot-name", 0
   end
 
   test "the accounts heading is filled in by the tier filter" do

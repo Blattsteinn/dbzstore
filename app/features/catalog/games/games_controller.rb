@@ -4,7 +4,7 @@ class GamesController < ApplicationController
 
     def index
         @games = Game.with_attached_image.order(:created_at)
-        # Live accounts per game, for the roster slots and game tiles.
+        # Live accounts per game, for the game tiles.
         @product_counts = Product.visible.group(:game_name).count
     end
 
@@ -49,7 +49,6 @@ class GamesController < ApplicationController
     end
 
     def game_params
-        params.expect(game: [:name, :official_name, :image,
-            roster_slots_attributes: [[:id, :position, :product_id, :art, :remove_art, :crop_x, :crop_y, :crop_w, :crop_h]]])
+        params.expect(game: [:name, :official_name, :image])
     end
 end

@@ -417,16 +417,6 @@ dialog.ar-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .ar-preview { height: 150px; border-radius: var(--radius-md); background: var(--surface-raised); display: grid; place-items: center; color: var(--ink-subtle); overflow: hidden; }
 .ar-preview img { width: 100%; height: 100%; object-fit: cover; }
 .ar-game-preview { max-width: 320px; border-radius: var(--radius-md); border: 1px solid var(--border); display: block; }
-/* Game editor: hero roster slots */
-.ar-roster-slot { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-/* Art cropper (art_crop_controller.js): fixed 3:4 frame, the image is panned/zoomed inside it */
-.ar-crop { position: relative; width: 100%; max-width: 210px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--border-control); background: var(--surface-raised); touch-action: none; cursor: grab; user-select: none; }
-.ar-crop.is-dragging { cursor: grabbing; }
-.ar-crop:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.ar-crop img { position: absolute; top: 0; left: 0; max-width: none; pointer-events: none; transform-origin: 0 0; }
-.ar-crop__empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--ink-subtle); font-size: 12px; }
-.ar-crop__zoom { display: flex; align-items: center; gap: var(--space-2); max-width: 210px; }
-.ar-crop__zoom input { flex: 1; accent-color: var(--accent); }
 
 /* Rows marked for removal (remove-row controller): struck through until Save. */
 .is-removed > :not(summary):not([data-remove-row-target]):not(:has([data-remove-row-target="button"])) { opacity: .45; }

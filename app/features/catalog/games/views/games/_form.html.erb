@@ -52,67 +52,6 @@
     </div>
   </section>
 
-  <% if game.persisted? %>
-    <%# Game page hero: three featured portrait slots (RosterSlot). %>
-    <section class="ar-section">
-      <header>
-        <div>
-          <h2>Hero roster</h2>
-          <p>The three portrait slots at the top of the game page. Upload art (portrait, 3:4) and, optionally, the account a slot opens —
-            without one the art is shown as a plain picture. A slot linking an account that isn’t live is skipped; with no slots set up, the page shows the top three accounts automatically.</p>
-        </div>
-      </header>
-      <div class="body">
-        <% product_options = game.products.by_priority.map { |product| [product.title, product.id] } %>
-        <div class="ar-grid ar-grid--3">
-          <%= form.fields_for :roster_slots, game.roster_slots_for_form do |slot_form| %>
-            <% slot = slot_form.object %>
-            <% saved_art = slot.art.attached? && slot.art.attachment.persisted? %>
-            <%# Cropper (art_crop_controller.js): the frame shows exactly what the game page will. %>
-            <div class="ar-roster-slot" data-controller="art-crop">
-              <%= slot_form.hidden_field :position %>
-              <% RosterSlot::CROP_FIELDS.each do |field| %>
-                <%= slot_form.hidden_field field, data: { art_crop_target: field.to_s.delete_prefix("crop_") } %>
-              <% end %>
-              <span class="ar-label">Slot <%= slot.position %></span>
-
-              <div class="ar-crop" role="group" aria-label="Slot <%= slot.position %> art crop — drag or use the arrow keys to move"
-                   data-art-crop-target="viewport"
-                   data-action="pointerdown->art-crop#grab pointermove->art-crop#move pointerup->art-crop#release pointercancel->art-crop#release keydown->art-crop#nudge">
-                <% if saved_art %>
-                  <%= image_tag slot.art.variant(:source), alt: "", draggable: "false", data: { art_crop_target: "image" } %>
-                <% else %>
-                  <%= tag.img alt: "", draggable: "false", hidden: true, data: { art_crop_target: "image" } %>
-                <% end %>
-                <span class="ar-crop__empty" data-art-crop-target="empty" <%= "hidden" if saved_art %>><%= ar_icon("image") %>No art yet</span>
-              </div>
-              <label class="ar-crop__zoom">
-                <span class="ar-help">Zoom</span>
-                <input type="range" min="1" max="4" step="0.01" value="1" <%= "disabled" unless saved_art %>
-                       aria-label="Slot <%= slot.position %> art zoom"
-                       data-art-crop-target="zoom" data-action="input->art-crop#zoomed">
-              </label>
-              <% if saved_art %>
-                <label class="ar-check"><%= slot_form.check_box :remove_art %> Remove art</label>
-              <% end %>
-
-              <div class="ar-field">
-                <%= slot_form.label :product_id, "Opens", class: "ar-label" %>
-                <%= slot_form.select :product_id, product_options, { include_blank: "Nothing — picture only" }, class: "ar-select" %>
-              </div>
-              <div class="ar-field">
-                <%= slot_form.label :art, (slot.art.attached? ? "Replace art" : "Upload art"), class: "ar-label" %>
-                <%= slot_form.file_field :art, accept: RosterSlot::IMAGE_TYPES.join(","), class: "ar-input",
-                      data: { art_crop_target: "file", action: "change->art-crop#pick" } %>
-              </div>
-            </div>
-          <% end %>
-        </div>
-        <span class="ar-help">PNG, JPEG, WebP or GIF — upload a larger image and drag/zoom it in the frame to choose the part shown. A slot without art uses the product’s first photo.</span>
-      </div>
-    </section>
-  <% end %>
-
   <div class="ar-form-actions">
     <%= link_to "Cancel", dashboard_games_path, class: "ar-btn ar-btn--secondary" %>
     <%= form.submit game.persisted? ? "Save changes" : "Create game", class: "ar-btn ar-btn--primary" %>

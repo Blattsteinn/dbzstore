@@ -1,10 +1,5 @@
 class Game < ApplicationRecord
     has_many :tags, dependent: :destroy
-    # Game page hero roster (up to 3 featured slots); edited inside the game form.
-    has_many :roster_slots, -> { order(:position) }, dependent: :destroy
-    # Blank new slots (no product, no art) are skipped instead of saved.
-    accepts_nested_attributes_for :roster_slots,
-        reject_if: ->(attributes) { attributes["id"].blank? && attributes["product_id"].blank? && attributes["art"].blank? }
 
     # Cover art shown on the storefront roster/tiles. Games without an upload
     # fall back to app/assets/images/<name>.jpg (see ApplicationHelper#game_image_path).
@@ -30,13 +25,6 @@ class Game < ApplicationRecord
 
     def products
         Product.where(game_name: name)
-    end
-
-    # The three roster slots for the editor: saved ones, plus new blanks for the rest.
-    def roster_slots_for_form
-        RosterSlot::POSITIONS.map do |position|
-            roster_slots.find { |slot| slot.position == position } || roster_slots.build(position: position)
-        end
     end
 
     private

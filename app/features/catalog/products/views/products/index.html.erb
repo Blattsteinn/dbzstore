@@ -8,12 +8,6 @@
 <%
   tiers_high_first = Product::TIERS.reverse # epic, rare, common
   available_count  = @all_products.count { |product| !sold_out?(product) }
-  # Roster: the slots set up in the game editor ([slot, product]); without any, the
-  # top three buyable accounts, highest tier first (store order within a tier).
-  featured = @roster.presence ||
-             @all_products.reject { |product| sold_out?(product) }
-                          .sort_by.with_index { |product, index| [tiers_high_first.index(product.tier), index] }
-                          .first(3).map { |product| [nil, product] }
   tier_links = [["all", "All tiers", @all_products.size]] +
                tiers_high_first.map { |tier| [tier, tier.capitalize, @tier_counts.fetch(tier, 0)] }
 %>
@@ -24,7 +18,7 @@
     <%= link_to "Games", root_path %> / <%= @game.official_name %>
   </nav>
 
-  <%# Character Select hero: intro + featured roster, tier bar along the bottom %>
+  <%# Character Select hero: intro, tier bar along the bottom %>
   <section class="ev-hero gp-hero" aria-labelledby="game-title">
     <div class="ev-hero-sky" aria-hidden="true"></div>
     <span class="ev-br ev-br--tl" aria-hidden="true"></span>
@@ -45,34 +39,6 @@
           <span class="ev-handle">Discord / Instagram: <b>@dokkanarnis</b></span>
         </div>
       </div>
-
-      <% if featured.any? %>
-        <%# Above the fold: eager images, the first one is the LCP candidate. %>
-        <div class="gp-roster">
-          <% featured.each_with_index do |(slot, product), index| %>
-            <% slot_body = capture do %>
-              <% if slot&.art&.attached? %>
-                <%= image_tag slot.portrait, alt: "", class: "gp-slot-art",
-                      fetchpriority: ("high" if index.zero?) %>
-              <% elsif product&.primary_image %>
-                <%= image_tag product.thumbnail, alt: "", class: "gp-slot-art",
-                      fetchpriority: ("high" if index.zero?) %>
-              <% else %>
-                <span class="gp-slot-art ev-art-ph" aria-hidden="true"></span>
-              <% end %>
-              <% if product %>
-                <span class="gp-slot-name"><b><%= product.title %></b></span>
-              <% end %>
-            <% end %>
-            <%# A slot with an account opens it; art without one is just a picture. %>
-            <% if product %>
-              <%= link_to slot_body, game_product_path(@game.name, product), class: "gp-slot" %>
-            <% else %>
-              <%= tag.div slot_body, class: "gp-slot gp-slot--art", aria: { hidden: true } %>
-            <% end %>
-          <% end %>
-        </div>
-      <% end %>
     </div>
 
     <%# Tier bar: real links (no-JS fallback), filtered client-side by tier_filter_controller.js %>
