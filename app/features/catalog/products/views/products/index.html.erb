@@ -42,7 +42,6 @@
     <div class="ev-section-head">
       <div>
         <h2 id="accounts-heading" data-tier-filter-target="heading"><%= @tier ? "#{@tier.capitalize} accounts" : "All accounts" %></h2>
-        <p><span data-tier-filter-target="count"><%= pluralize(@products.size, "account") %></span> · grouped by tier</p>
       </div>
 
       <% if @tier_counts.size > 1 || @tier %>
@@ -111,7 +110,6 @@
                     <% else %>
                       <div class="ev-art-ph" aria-hidden="true"></div>
                     <% end %>
-                    <span class="gp-card-beam" aria-hidden="true"></span>
                     <% if sold_out %><span class="gp-sold-stamp">Sold out</span><% end %>
                   </div>
 

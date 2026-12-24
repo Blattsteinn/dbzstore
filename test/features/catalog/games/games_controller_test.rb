@@ -36,6 +36,14 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.ev-slot[href=?]", game_products_path("legends")
   end
 
+  test "the footer links the help and legal pages but not the delivery page" do
+    get root_url
+
+    assert_select ".site-footer a[href=?]", faqs_path, 1
+    assert_select ".site-footer a[href=?]", tos_path, 1
+    assert_select ".site-footer a[href=?]", instructions_path, 0
+  end
+
   test "index renders an empty state when there are no games" do
     Game.delete_all
 

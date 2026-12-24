@@ -77,19 +77,17 @@ class StorefrontTest < ApplicationSystemTestCase
     page.execute_script("window.__sameDocument = true")
 
     assert_selector "a.product-box", count: 2
-    assert_selector "[data-tier-filter-target=count]", text: "2 accounts"
 
     find(".ev-chip", text: "Epic").click
     assert_selector "a.product-box", count: 1
     assert_selector "a.product-box", text: "Whale Account"
-    assert_selector "[data-tier-filter-target=heading]", text: "Epic accounts"
-    assert_selector "[data-tier-filter-target=count]", text: "1 account"
+    assert_selector "[data-tier-filter-target=heading]", text: /epic accounts/i
     assert_selector ".ev-chip.is-active[aria-current=page]", text: "Epic"
     assert_includes current_url, "tier=epic"
 
     find(".ev-chip", text: "All").click
     assert_selector "a.product-box", count: 2
-    assert_selector "[data-tier-filter-target=heading]", text: "All accounts"
+    assert_selector "[data-tier-filter-target=heading]", text: /all accounts/i
     assert_not_includes current_url, "tier="
 
     assert page.evaluate_script("window.__sameDocument"), "the page was reloaded"

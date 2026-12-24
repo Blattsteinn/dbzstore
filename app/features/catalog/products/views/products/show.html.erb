@@ -38,7 +38,7 @@
 
     <div class="hero-desc-panel" id="hero-description">
 
-      <%# Spec sheet: sticky head with the language switch, one body per language %>
+      <%# Spec sheet: head with the language switch, one body per language %>
       <% tags = stat_tags(@product) %>
       <%= render "products/product_information", tags: tags if @descriptions.any? || tags.any? %>
 

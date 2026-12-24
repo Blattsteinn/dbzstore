@@ -76,7 +76,15 @@
   margin-bottom: var(--space-4);
 }
 
-.ev-section-head h2 { margin: 0; font: 700 24px/30px var(--font-sans); color: var(--ink); }
+.ev-section-head h2 {
+  margin: 0;
+  font: 900 clamp(18px, 5.6vw, 28px)/1.15 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
 .ev-section-head p { margin: 4px 0 0; color: var(--ink-muted); font-size: 14px; }
 
 .ev-crumb { font-size: 13px; color: var(--ink-muted); margin-bottom: calc(-1 * var(--space-4)); }
@@ -208,22 +216,10 @@
 .ev-card--epic { border-color: var(--rarity-epic); box-shadow: var(--glow-epic); }
 .ev-card--epic:hover { box-shadow: var(--glow-epic), var(--lift); }
 
-.ev-card--epic .ev-card-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
-  transform: translateX(-100%);
-  pointer-events: none;
-}
-
-.ev-card--epic:hover .ev-card-art::after { transform: translateX(100%); transition: transform 0.7s ease; }
-
 /* Plain: neutral frame, tier shown only by the badge (the game-page look) */
 .ev-card--plain,
 .ev-card--plain:hover { border-color: var(--line); box-shadow: none; }
 .ev-card--plain:hover { box-shadow: var(--lift); }
-.ev-card--plain .ev-card-art::after { display: none; }
 
 .ev-card-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ki-deep); }
 .ev-card-tags { position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); display: flex; justify-content: flex-end; }
@@ -231,20 +227,18 @@
 
 .ev-card-title {
   margin: 0;
-  font: 600 15px/20px var(--font-sans);
+  font: 600 18px/1.3 var(--font-sans);
   color: var(--ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 40px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  min-height: 46px;
 }
 
 .ev-card-stats { display: flex; flex-wrap: wrap; gap: 6px; }
 .ev-card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ev-price { display: flex; flex-direction: column; }
-.ev-price small { font-size: 12px; color: var(--ink-muted); }
-.ev-price .ev-amount { font: 800 26px/1 var(--font-sans); letter-spacing: -.02em; color: var(--ink); }
+.ev-price small { font-size: 13px; color: var(--ink-muted); }
+.ev-price .ev-amount { font: 700 26px/1 var(--font-sans); letter-spacing: -.02em; color: var(--ink); }
 
 /* PriceConcepts "B" — big euros, small raised € and cents (markup from
    ProductsHelper#split_euro). Parts are em-relative so any .ev-amount size works. */
@@ -554,6 +548,4 @@
   .ev-tile:hover,
   .ev-btn:hover,
   .ev-slot:hover { transform: none; }
-
-  .ev-card-art::after { display: none; }
 }

@@ -104,10 +104,7 @@
 
 #product-index-page .gp-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); }
 
-/* Summon Portal card: neutral frame, tier shown by a top glow line + light beam */
-#product-index-page .ev-card { --tc: var(--rarity-common); --tg: rgba(154, 164, 178, 0.28); border-color: var(--line); box-shadow: none; }
-#product-index-page .ev-card--rare { --tc: var(--rarity-rare); --tg: rgba(59, 158, 255, 0.32); }
-#product-index-page .ev-card--epic { --tc: var(--rarity-epic); --tg: rgba(180, 122, 255, 0.4); }
+#product-index-page .ev-card { border-color: var(--line); box-shadow: none; }
 #product-index-page .ev-card:hover { transform: translateY(-3px); border-color: #343b50; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45); }
 
 /* Without a photo: a 16:9 placeholder. With one: the whole image at full card
@@ -116,20 +113,6 @@
 #product-index-page .ev-card-art > .ev-art-ph { position: absolute; inset: 0; }
 #product-index-page .gp-card-art--photo { aspect-ratio: auto; }
 #product-index-page .gp-card-art--photo > .ev-art-img { position: static; display: block; width: 100%; height: auto; }
-#product-index-page .gp-card-beam { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 60% 80% at 50% 0%, var(--tg), transparent 70%); }
-
-#product-index-page .ev-card-art::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 2px;
-  z-index: 2;
-  background: var(--tc);
-  box-shadow: 0 0 14px var(--tc);
-}
-
 
 #product-index-page .gp-sold-stamp {
   position: absolute;
@@ -148,12 +131,11 @@
 }
 
 #product-index-page .ev-card.is-sold-out .ev-art-img,
-#product-index-page .ev-card.is-sold-out .ev-art-ph,
-#product-index-page .ev-card.is-sold-out .gp-card-beam { filter: grayscale(1) brightness(0.55); }
+#product-index-page .ev-card.is-sold-out .ev-art-ph { filter: grayscale(1) brightness(0.55); }
 #product-index-page .ev-card.is-sold-out:hover { transform: none; box-shadow: none; border-color: var(--line); }
 
 #product-index-page .ev-card-foot { align-items: flex-end; padding-top: var(--space-3); border-top: 1px solid var(--line); }
-#product-index-page .ev-price .ev-amount { font-size: 24px; }
+#product-index-page .ev-card .ev-btn--sm { min-height: 40px; padding: 0 18px; font-size: 14px; }
 
 /* ---------- Empty states ---------- */
 #product-index-page .empty-state {

@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // groups instead of reloading the page. The chips stay real links so ?tier=
 // still works without JS.
 export default class extends Controller {
-  static targets = ["chip", "card", "group", "heading", "count", "empty"]
+  static targets = ["chip", "card", "group", "heading", "empty"]
 
   select(event) {
     // Let modified clicks (new tab, etc.) behave like normal links
@@ -36,7 +36,6 @@ export default class extends Controller {
     if (this.hasHeadingTarget) {
       this.headingTarget.textContent = tier ? `${tier[0].toUpperCase()}${tier.slice(1)} accounts` : "All accounts"
     }
-    if (this.hasCountTarget) this.countTarget.textContent = `${shown} ${shown === 1 ? "account" : "accounts"}`
     if (this.hasEmptyTarget) this.emptyTarget.hidden = shown > 0
 
     // Keep the URL shareable without adding history entries; pass Turbo's
