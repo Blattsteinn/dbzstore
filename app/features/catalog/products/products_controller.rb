@@ -3,8 +3,6 @@ class ProductsController < ApplicationController
     before_action :set_game, only: [:index, :show]
     before_action :set_product, only: [:update, :duplicate, :destroy]
     
-    # --- Public ---
-
     def index
         @all_products = Product.visible.for_game(@game.name).by_priority
             .includes(:variants, :tags, product_images: { image_attachment: :blob })
@@ -18,7 +16,6 @@ class ProductsController < ApplicationController
     end
 
     def show
-        # Hidden products and products of another game are a 404.
         @product = Product.visible.for_game(@game.name)
             .includes(:variants, :tags, localized_descriptions: :language, product_images: { image_attachment: :blob })
             .find(params[:id])
@@ -28,8 +25,6 @@ class ProductsController < ApplicationController
 
         ahoy.track "Viewed product", product: @product.id, title: @product.title, game: @product.game_name
     end
-
-    # --- Admin ---
 
     def new
         @product = Product.new
@@ -64,10 +59,9 @@ class ProductsController < ApplicationController
     end
 
     def update_priorities
-        updated = Product.reorder!(params.fetch(:priorities, {}).to_unsafe_h)
+        updated = ProductsService.reorder(params.fetch(:priorities, {}).to_unsafe_h)
         flash[:notice] = updated.zero? ? "No order changes to save." : "Product order updated."
 
-        # Reorder mode posts the game it was showing; go back to the normal list for it.
         if params.key?(:game_name)
             redirect_to dashboard_products_path(game_name: params[:game_name].to_s)
         else
@@ -76,7 +70,7 @@ class ProductsController < ApplicationController
     end
 
     def duplicate
-        redirect_to edit_product_path(@product.duplicate!)
+        redirect_to edit_product_path(ProductsService.duplicate(@product))
     end
 
     def destroy
@@ -88,8 +82,6 @@ class ProductsController < ApplicationController
 
     private
     def product_params
-        # Nested attributes include :id, because they are used only within product#edit/update
-        # Destroy is an optimal parameter that marks for destruction.
         params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
