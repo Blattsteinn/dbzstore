@@ -49,7 +49,7 @@ class Rack::Attack
     client_ip.(req) if path.(req) == "/csp-reports" && req.post?
   end
 
-  # --- Admin sign-in / password reset (Devise) ---
+  # --- Admin sign-in (Devise) ---
   # Devise downcases + strips the email (case_insensitive_keys / strip_whitespace_keys),
   # so normalize the same way or "Admin@x.com " would get its own bucket.
   devise_email = ->(req) do
@@ -67,13 +67,8 @@ class Rack::Attack
     client_ip.(req) if path.(req) == "/users/sign_in" && req.post?
   end
 
-  # Password reset emails: 3 per email per hour, so nobody can flood the admin inbox
-  throttle("password_resets/email", limit: 3, period: 1.hour) do |req|
-    devise_email.(req) if path.(req) == "/users/password" && req.post?
-  end
-
-  throttle("password_resets/ip", limit: 5, period: 1.hour) do |req|
-    client_ip.(req) if path.(req) == "/users/password" && req.post?
+  throttle("two_factor/ip", limit: 10, period: 15.minutes) do |req|
+    client_ip.(req) if path.(req) == "/dashboard/two_factor" && !req.get? && !req.head?
   end
 
 end

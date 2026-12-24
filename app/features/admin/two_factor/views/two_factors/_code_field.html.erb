@@ -1,0 +1,5 @@
+<div class="ar-field">
+  <%= form.label :code, "Authenticator code", class: "ar-label" %>
+  <%= form.text_field :code, required: true, inputmode: "numeric", autocomplete: "one-time-code", class: "ar-input ar-mono" %>
+  <span class="ar-help">Each code works once.</span>
+</div>

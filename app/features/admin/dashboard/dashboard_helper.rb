@@ -27,7 +27,8 @@ module DashboardHelper
     "inbox"     => "M2.5 9.5l1.6-6h7.8l1.6 6v3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z M2.5 9.5h3l1 1.5h3l1-1.5h3",
     "check"     => "M3 8.5l3 3 7-7",
     "image"     => "M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z M2.5 11l3.5-3.5 3 3 2-2 2.5 2.5 M10.5 5h.01",
-    "tag"       => "M2.5 2.5h5l6 6-5 5-6-6z M5 5h.01"
+    "tag"       => "M2.5 2.5h5l6 6-5 5-6-6z M5 5h.01",
+    "lock"      => "M4 7h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z M5 7V4.5a3 3 0 0 1 6 0V7"
   }.freeze
 
   # A variant counts as "low" at or below this many units (product editor's Stock card only).
@@ -125,6 +126,7 @@ module DashboardHelper
     when "discounts" then :discounts
     when "faqs" then :faqs
     when "orders" then :orders
+    when "two_factors" then :two_factor
     end
   end
 

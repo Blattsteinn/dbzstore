@@ -416,6 +416,7 @@ dialog.ar-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .ar-image-add:hover { color: var(--ink); border-color: var(--ink-subtle); }
 .ar-preview { height: 150px; border-radius: var(--radius-md); background: var(--surface-raised); display: grid; place-items: center; color: var(--ink-subtle); overflow: hidden; }
 .ar-preview img { width: 100%; height: 100%; object-fit: cover; }
+.ar-qr { display: block; width: 240px; height: 240px; border-radius: var(--radius-md); }
 .ar-game-preview { max-width: 320px; border-radius: var(--radius-md); border: 1px solid var(--border); display: block; }
 
 /* Rows marked for removal (remove-row controller): struck through until Save. */

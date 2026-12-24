@@ -1,0 +1,62 @@
+<% content_for :title, "Two-factor login" %>
+
+<div class="ar-pagehead">
+  <div class="ar-pagehead__title">
+    <h1>Two-factor login</h1>
+    <% if current_user.otp_required_for_login? %>
+      <%= ar_status_badge "active", "On" %>
+    <% else %>
+      <%= ar_status_badge "closed", "Off" %>
+    <% end %>
+  </div>
+</div>
+
+<% if current_user.otp_required_for_login? %>
+  <%= form_with url: two_factor_path, method: :delete, class: "ar-form" do |form| %>
+    <section class="ar-section">
+      <header><div><h2>Turn off</h2><p>Signing in would need only the email and password again. To move to a new phone, turn it off and set it up again.</p></div></header>
+      <div class="body">
+        <%= render "code_field", form: form %>
+      </div>
+    </section>
+
+    <div class="ar-form-actions">
+      <%= form.submit "Turn off…", class: "ar-btn ar-btn--danger",
+          data: { turbo_confirm: "Turn off two-factor login?", confirm_body: "Signing in will need only the email and password.", confirm_button: "Turn off" } %>
+    </div>
+  <% end %>
+<% elsif @setup %>
+  <%= form_with url: two_factor_path, method: :patch, class: "ar-form" do |form| %>
+    <section class="ar-section">
+      <header><div><h2>Scan the code</h2><p>Scan it with your authenticator app, then enter the 6 digits it shows.</p></div></header>
+      <div class="body">
+        <%= two_factor_qr(current_user) %>
+        <div class="ar-field">
+          <%= label_tag :two_factor_secret, "Or type this key", class: "ar-label" %>
+          <%= text_field_tag :two_factor_secret, current_user.otp_secret, name: nil, readonly: true, class: "ar-input ar-mono" %>
+        </div>
+        <%= render "code_field", form: form %>
+      </div>
+    </section>
+
+    <div class="ar-form-actions">
+      <%= form.submit "Turn on", class: "ar-btn ar-btn--primary" %>
+    </div>
+  <% end %>
+<% else %>
+  <%= form_with url: two_factor_path, method: :post, class: "ar-form" do |form| %>
+    <section class="ar-section">
+      <header><div><h2>Set up</h2><p>Signing in will also need a 6-digit code from an authenticator app.</p></div></header>
+      <div class="body">
+        <div class="ar-field">
+          <%= form.label :password, "Current password", class: "ar-label" %>
+          <%= form.password_field :password, required: true, autocomplete: "current-password", class: "ar-input" %>
+        </div>
+      </div>
+    </section>
+
+    <div class="ar-form-actions">
+      <%= form.submit "Continue", class: "ar-btn ar-btn--primary" %>
+    </div>
+  <% end %>
+<% end %>

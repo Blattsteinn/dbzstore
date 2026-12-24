@@ -67,13 +67,13 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_not_equal 429, response.status
   end
 
-  test "password reset requests are throttled per email after 3 attempts" do
-    3.times do
-      post user_password_path, params: { user: { email: "admin@example.com" } }
+  test "two-factor changes are throttled per IP after 10 attempts" do
+    10.times do
+      delete two_factor_path, params: { code: "000000" }
       assert_not_equal 429, response.status
     end
 
-    post user_password_path, params: { user: { email: "admin@example.com" } }
+    delete two_factor_path, params: { code: "000000" }
     assert_equal 429, response.status
   end
 
@@ -98,7 +98,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     post "/users/sign_in.json", params: { user: { email: "admin@example.com", password: "x" } }
     assert_response :not_found
 
-    post "/users/password.json", params: { user: { email: "admin@example.com" } }
+    delete "/dashboard/two_factor.json", params: { code: "000000" }
     assert_response :not_found
 
     post "/orders.json", params: { email: "buyer@example.com" }

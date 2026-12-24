@@ -26,6 +26,7 @@
   </div>
 
   <div class="ar-side__foot">
+    <%= admin_nav_link "Two-factor login", two_factor_path, icon: "lock", current: admin_section == :two_factor %>
     <%= link_to root_path, class: "ar-side__item" do %>
       <%= ar_icon("external") %>View store
     <% end %>

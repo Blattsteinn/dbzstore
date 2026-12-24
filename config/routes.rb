@@ -64,4 +64,6 @@ Rails.application.routes.draw do
     get "visitors",      action: :visitors,      as: :visitors
     get "product_views", action: :product_views, as: :product_views
   end
+
+  resource :two_factor, path: "dashboard/two_factor", only: [:show, :create, :update, :destroy], format: false
 end

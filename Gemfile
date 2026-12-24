@@ -72,6 +72,8 @@ group :test do
 end
 
 gem "devise", "~> 5.0"
+gem "devise-two-factor", "~> 6.4"
+gem "rqrcode", "~> 3.2"
 gem "bullet", group: [:development, :test]
 
 gem "rack-attack"
