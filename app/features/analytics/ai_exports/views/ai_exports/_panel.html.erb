@@ -1,0 +1,27 @@
+<div class="ar-form">
+  <section class="ar-section">
+    <header><div><h2>Export for AI analysis</h2><p>One file with the whole shop from the first day until now, for an AI agent to read.</p></div></header>
+    <div class="body">
+      <dl class="ar-dl">
+        <div><dt>Included</dt><dd>Games, products, prices and stock, orders with Stripe fees, discounts, expenses, visits and product views, plus totals per month and an explanation of every table.</dd></div>
+        <div><dt>Left out</dt><dd>Customer e-mails and contact names, order codes, delivered codes and single-use discount codes. Customers appear as numbers, so repeat buyers still show.</dd></div>
+        <div><dt>Check first</dt><dd>Names and notes of your expenses are included as you typed them.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="ar-section">
+    <header>
+      <div><h2>Prompt to send with it</h2></div>
+      <button type="button" class="ar-btn ar-btn--secondary ar-btn--sm" data-controller="clipboard"
+              data-clipboard-text-value="<%= AiExport::PROMPT %>" data-action="click->clipboard#copy"><%= ar_icon("copy") %>Copy</button>
+    </header>
+    <div class="body">
+      <textarea class="ar-textarea" rows="8" readonly aria-label="Prompt"><%= AiExport::PROMPT %></textarea>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to ai_export_path, class: "ar-btn ar-btn--primary", data: { turbo: false } do %><%= ar_icon("download") %>Download file<% end %>
+  </div>
+</div>

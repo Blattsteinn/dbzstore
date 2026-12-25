@@ -101,7 +101,7 @@ class DashboardController < ApplicationController
     end
 
     GRANULARITIES = %w[hour day week].freeze
-    SECTIONS      = %w[traffic sales product_views].freeze
+    SECTIONS      = %w[traffic sales product_views ai_export].freeze
     # Fixed (non-interpolated) SQL per granularity so nothing is built from params.
     BUCKET_SQL = {
       "hour" => Arel.sql("date_trunc('hour', started_at)"),

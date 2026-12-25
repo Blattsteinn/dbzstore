@@ -58,6 +58,8 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "analytics_traffic"       => ["/dashboard/analytics", 24],
       "analytics_product_views" => ["/dashboard/analytics?section=product_views", 13],
       "analytics_sales"         => ["/dashboard/analytics?section=sales", 12],
+      "analytics_ai_export"     => ["/dashboard/analytics?section=ai_export", 8],
+      "ai_export"      => ["/ai_export", 30],
       "discounts"      => ["/dashboard/discount_index", 12],
       "faqs"           => ["/dashboard/faq_index", 12],
       "response_templates" => ["/dashboard/response_templates", 12],

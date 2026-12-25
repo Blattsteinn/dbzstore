@@ -17,30 +17,36 @@
   <div>
     <h1>Analytics</h1>
     <div class="ar-pagehead__meta">
-      <%= range_label %><%= " · compared with the previous #{days_label}" if @section == "traffic" %>
+      <% if @section == "ai_export" %>
+        Everything, whatever the dates
+      <% else %>
+        <%= range_label %><%= " · compared with the previous #{days_label}" if @section == "traffic" %>
+      <% end %>
     </div>
   </div>
-  <div class="ar-pagehead__actions">
-    <nav class="ar-seg" aria-label="Date range">
-      <% presets.each do |label, start_on| %>
-        <%= link_to label, dashboard_analytics_path(section: @section, start_date: start_on, end_date: Date.current),
-            aria: { current: (preset_active == label).to_s } %>
+  <% unless @section == "ai_export" %>
+    <div class="ar-pagehead__actions">
+      <nav class="ar-seg" aria-label="Date range">
+        <% presets.each do |label, start_on| %>
+          <%= link_to label, dashboard_analytics_path(section: @section, start_date: start_on, end_date: Date.current),
+              aria: { current: (preset_active == label).to_s } %>
+        <% end %>
+      </nav>
+      <%= form_with url: dashboard_analytics_path, method: :get, class: "ar-range",
+          data: { controller: "auto-submit", turbo_action: "replace" } do %>
+        <%= hidden_field_tag :section, @section, id: nil %>
+        <%= date_field_tag :start_date, @start_date, id: "start_date", class: "ar-input", "aria-label": "Start date",
+            max: Date.current, data: { action: "change->auto-submit#submit" } %>
+        <span class="ar-subtle">–</span>
+        <%= date_field_tag :end_date, @end_date, id: "end_date", class: "ar-input", "aria-label": "End date",
+            max: Date.current, data: { action: "change->auto-submit#submit" } %>
       <% end %>
-    </nav>
-    <%= form_with url: dashboard_analytics_path, method: :get, class: "ar-range",
-        data: { controller: "auto-submit", turbo_action: "replace" } do %>
-      <%= hidden_field_tag :section, @section, id: nil %>
-      <%= date_field_tag :start_date, @start_date, id: "start_date", class: "ar-input", "aria-label": "Start date",
-          max: Date.current, data: { action: "change->auto-submit#submit" } %>
-      <span class="ar-subtle">–</span>
-      <%= date_field_tag :end_date, @end_date, id: "end_date", class: "ar-input", "aria-label": "End date",
-          max: Date.current, data: { action: "change->auto-submit#submit" } %>
-    <% end %>
-  </div>
+    </div>
+  <% end %>
 </div>
 
 <nav class="ar-tabs" aria-label="Analytics sections">
-  <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product views"]].each do |key, label| %>
+  <% [["traffic", "Traffic"], ["sales", "Sales"], ["product_views", "Product views"], ["ai_export", "AI export"]].each do |key, label| %>
     <%= link_to label, dashboard_analytics_path(section: key, **range_params), aria: { current: (@section == key ? "page" : nil) } %>
   <% end %>
 </nav>
@@ -222,6 +228,8 @@
     <% end %>
   </div>
 
+<% elsif @section == "ai_export" %>
+  <%= render "ai_exports/panel" %>
 <% else %>
   <%# -------------------------------- Sales -------------------------------- %>
   <div class="ar-stats">

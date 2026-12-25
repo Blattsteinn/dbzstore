@@ -75,5 +75,6 @@ Rails.application.routes.draw do
     get "product_views", action: :product_views, as: :product_views
   end
 
+  resource :ai_export, only: [:show], format: false
   resource :two_factor, path: "dashboard/two_factor", only: [:show, :create, :update, :destroy], format: false
 end
