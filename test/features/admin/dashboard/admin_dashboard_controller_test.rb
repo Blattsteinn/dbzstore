@@ -204,6 +204,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       assert_select ".ar-side__item[aria-current=page]", text: /Expenses/
       assert_equal %w[€200.00 €12.99 €21.00], css_select(".ar-stat__value").map(&:text)
       assert_equal %w[Accounts Railway Domain Old], css_select("a.ar-rowlink").map(&:text)
+      assert_select "a[href=?]", export_expenses_path, text: "Export CSV"
 
       get dashboard_expenses_url(category: "stock")
 
@@ -233,6 +234,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_select ".ar-empty h3", text: "No expenses here yet"
+    assert_select "a[href=?]", export_expenses_path, count: 0
 
     get dashboard_expenses_url(tab: "repeating")
     assert_select ".ar-empty h3", text: "Nothing repeats yet"

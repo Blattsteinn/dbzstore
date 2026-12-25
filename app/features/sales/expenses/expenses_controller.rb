@@ -32,6 +32,10 @@ class ExpensesController < ApplicationController
     redirect_to dashboard_expenses_path, notice: "Expense deleted."
   end
 
+  def export
+    send_data helpers.expenses_csv(Expense.order(:spent_on, :id)), filename: "expenses-#{Date.current}.csv", type: "text/csv"
+  end
+
   private
 
   def expense_params

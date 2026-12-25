@@ -15,6 +15,9 @@
     <% if @tab == "repeating" %>
       <%= link_to new_recurring_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New repeating expense<% end %>
     <% else %>
+      <% if @category_counts.any? %>
+        <%= link_to export_expenses_path, class: "ar-btn ar-btn--secondary", title: "Every expense, from the first to the last", data: { turbo: false } do %><%= ar_icon("download") %>Export CSV<% end %>
+      <% end %>
       <%= link_to new_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New expense<% end %>
     <% end %>
   </div>
