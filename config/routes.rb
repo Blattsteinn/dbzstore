@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   resources :tags,      only: [:create, :destroy]
   resources :faqs,      except: [:show] # index is the public FAQ page
   resources :response_templates, only: [:new, :create, :edit, :update, :destroy]
+  resources :expenses,  only: [:new, :create, :edit, :update, :destroy]
   resources :discounts, only: [:new, :create, :edit, :update, :destroy]
 
   # --- Admin: dashboard ------------------------------------------------------
@@ -61,6 +62,7 @@ Rails.application.routes.draw do
     get "response_templates", action: :response_templates_index, as: :response_templates
     get "discount_index", action: :discount_index, as: :discounts
     get "analytics",      action: :analytics,      as: :analytics
+    get "expenses",       action: :expenses_index, as: :expenses
 
     # Legacy URLs that redirect to analytics.
     get "visitors",      action: :visitors,      as: :visitors

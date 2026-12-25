@@ -48,6 +48,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       dashboard_order_url(@order),
       dashboard_faqs_url,
       dashboard_response_templates_url,
+      dashboard_expenses_url,
       dashboard_analytics_url,
       dashboard_visitors_url,
       dashboard_product_views_url,
@@ -187,6 +188,35 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Sorry for the wait.", "Hello,\n\nyour refund is on its way." ],
                  css_select("button[data-controller=clipboard]").map { |button| button["data-clipboard-text-value"] }
     assert_select ".ar-side__item[aria-current=page]", text: /Response templates/
+  end
+
+  test "admin sees expense totals per month and can filter by category" do
+    travel_to Time.zone.local(2026, 12, 25, 12) do
+      Expense.create!(name: "Railway", category: "hosting", amount: 2000, spent_on: "2026-12-01", monthly: true)
+      Expense.create!(name: "Accounts", category: "stock", amount: 18_000, spent_on: "2026-12-12")
+      Expense.create!(name: "Domain", category: "other", amount: 1299, spent_on: "2026-11-30")
+      Expense.create!(name: "Old", category: "other", amount: 500, spent_on: "2026-10-31")
+      sign_in @admin
+      get dashboard_expenses_url
+
+      assert_response :ok
+      assert_select ".ar-side__item[aria-current=page]", text: /Expenses/
+      assert_equal %w[€200.00 €12.99 €20.00], css_select(".ar-stat__value").map(&:text)
+      assert_equal %w[Accounts Railway Domain Old], css_select("a.ar-rowlink").map(&:text)
+
+      get dashboard_expenses_url(category: "stock")
+
+      assert_equal %w[Accounts], css_select("a.ar-rowlink").map(&:text)
+      assert_select ".ar-seg a[aria-current=true]", text: /Stock/
+    end
+  end
+
+  test "expenses show an empty state" do
+    sign_in @admin
+    get dashboard_expenses_url
+
+    assert_response :ok
+    assert_select ".ar-empty h3", text: "No expenses here yet"
   end
 
   test "response templates show an empty state" do

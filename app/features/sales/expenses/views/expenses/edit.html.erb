@@ -1,0 +1,25 @@
+<% content_for :title, "Edit expense" %>
+<% saved_name = truncate(@expense.name_in_database, length: 60) %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Expenses", dashboard_expenses_path %><%= ar_icon("chevron") %><span><%= saved_name %></span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>Edit expense</h1></div>
+</div>
+
+<div class="ar-stack">
+  <%= render "form", expense: @expense %>
+
+  <div class="ar-danger-zone ar-form">
+    <div>
+      <h3>Delete this expense</h3>
+      <p>It is removed from the list and the totals.</p>
+    </div>
+    <%= button_to "Delete expense…", expense_path(@expense), method: :delete, class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+        data: { turbo_confirm: "Delete “#{saved_name}”?",
+                confirm_body: "This can’t be undone.",
+                confirm_button: "Delete expense" } %>
+  </div>
+</div>

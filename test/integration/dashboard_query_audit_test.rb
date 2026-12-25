@@ -30,6 +30,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     Discount.create!(code: "AUDIT", amount: 5, percentage: 10, remaining: 5)
     Faq.create!(question: "Q", answer: "A")
     15.times { |i| ResponseTemplate.create!(title: "T#{i}", text: "A") }
+    15.times { |i| Expense.create!(name: "E#{i}", category: "other", amount: 100, spent_on: Date.current) }
     25.times do |i|
       v = Ahoy::Visit.create!(started_at: i.hours.ago, visitor_token: "tok#{i}", country: "Italy", os: "Linux", landing_page: "/dokkan/products")
       Ahoy::Event.create!(visit: v, name: "Viewed products", time: i.hours.ago, properties: {})
@@ -57,7 +58,8 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "analytics_sales"         => ["/dashboard/analytics?section=sales", 12],
       "discounts"      => ["/dashboard/discount_index", 12],
       "faqs"           => ["/dashboard/faq_index", 12],
-      "response_templates" => ["/dashboard/response_templates", 12]
+      "response_templates" => ["/dashboard/response_templates", 12],
+      "expenses"       => ["/dashboard/expenses", 12]
     }
 
     ceilings.each do |label, (path, ceiling)|

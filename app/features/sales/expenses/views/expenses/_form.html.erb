@@ -1,0 +1,44 @@
+<%= form_with model: expense, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: expense %>
+
+  <section class="ar-section">
+    <header><div><h2>Expense</h2></div></header>
+    <div class="body">
+      <div class="ar-field">
+        <%= form.label :name, class: "ar-label" %>
+        <%= form.text_field :name, class: "ar-input", required: true, autocomplete: "off", placeholder: "e.g. Railway" %>
+      </div>
+      <div class="ar-grid ar-grid--3">
+        <div class="ar-field">
+          <%= form.label :amount_euros, "Amount", class: "ar-label" %>
+          <div class="ar-affix">
+            <span>€</span>
+            <%= form.text_field :amount_euros, class: "ar-input ar-num", inputmode: "decimal", required: true, autocomplete: "off", placeholder: "12.99" %>
+          </div>
+        </div>
+        <div class="ar-field">
+          <%= form.label :category, class: "ar-label" %>
+          <%= form.select :category, Expense::CATEGORIES.map { |category| [ category.humanize, category ] },
+              { prompt: "Choose…" }, class: "ar-select", required: true %>
+        </div>
+        <div class="ar-field">
+          <%= form.label :spent_on, "Date", class: "ar-label" %>
+          <%= form.date_field :spent_on, class: "ar-input", required: true %>
+        </div>
+      </div>
+      <div class="ar-field">
+        <%= form.label :note, class: "ar-label" do %>Note <span class="opt">(optional)</span><% end %>
+        <%= form.text_field :note, class: "ar-input", autocomplete: "off" %>
+      </div>
+      <div class="ar-field">
+        <%= form.label :monthly, class: "ar-check" do %><%= form.check_box :monthly %>Monthly cost<% end %>
+        <span class="ar-help">Only a label for now: next month’s payment is not added for you.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_expenses_path, class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit (expense.persisted? ? "Save changes" : "Add expense"), class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

@@ -145,6 +145,21 @@ class DashboardController < ApplicationController
         render "dashboard/discount/discount_index"
     end
 
+    def expenses_index
+        @category = params[:category].presence_in(Expense::CATEGORIES)
+
+        this_month = Expense.where(spent_on: Date.current.all_month)
+        @this_month_cents = this_month.sum(:amount)
+        @monthly_cents    = this_month.where(monthly: true).sum(:amount)
+        @last_month_cents = Expense.where(spent_on: Date.current.last_month.all_month).sum(:amount)
+        @category_counts  = Expense.group(:category).count
+
+        scope = @category ? Expense.where(category: @category) : Expense.all
+        @total_cents = scope.sum(:amount)
+        @pagy, @expenses = pagy(:offset, scope.order(spent_on: :desc, id: :desc), limit: 25)
+        render "dashboard/expense/expenses_index"
+    end
+
     private
 
     # --- Overview ----------------------------------------------------------------

@@ -1,0 +1,11 @@
+<% content_for :title, "New expense" %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Expenses", dashboard_expenses_path %><%= ar_icon("chevron") %><span>New expense</span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>New expense</h1></div>
+</div>
+
+<%= render "form", expense: @expense %>

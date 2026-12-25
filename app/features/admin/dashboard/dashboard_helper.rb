@@ -4,6 +4,7 @@ module DashboardHelper
     "overview"  => "M2.5 2.5h4.5v4.5h-4.5z M9 2.5h4.5v4.5H9z M2.5 9h4.5v4.5h-4.5z M9 9h4.5v4.5H9z",
     "orders"    => "M3.5 1.5h9v13l-2-1.2-2.5 1.2-2.5-1.2-2 1.2z M6 5h4 M6 8h4 M6 11h2",
     "analytics" => "M2.5 13.5h11 M4.5 11V8 M8 11V4 M11.5 11V6.5",
+    "expenses"  => "M11.5 4.5V3a1 1 0 0 0-1-1H4a1.5 1.5 0 0 0-1.5 1.5V12a1.5 1.5 0 0 0 1.5 1.5h8.5a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H4 M10.5 9h.01",
     "products"  => "M8 1.5l5.5 3v7L8 14.5l-5.5-3v-7z M2.5 4.5L8 7.5l5.5-3 M8 7.5v7",
     "games"     => "M4.5 4.5h7a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-1a3 3 0 0 1 3-3z M5 7v2 M4 8h2 M10.5 7.5h.01 M11.5 8.5h.01",
     "discounts" => "M12.5 3.5l-9 9 M5 3.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z M11 9.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
@@ -122,6 +123,7 @@ module DashboardHelper
       when "discount_index" then :discounts
       when "faq_index" then :faqs
       when "response_templates_index" then :response_templates
+      when "expenses_index" then :expenses
       else :analytics
       end
     when "products" then :products
@@ -129,6 +131,7 @@ module DashboardHelper
     when "discounts" then :discounts
     when "faqs" then :faqs
     when "response_templates" then :response_templates
+    when "expenses" then :expenses
     when "orders" then :orders
     when "two_factors" then :two_factor
     end

@@ -1,0 +1,100 @@
+require "test_helper"
+
+class ExpensesControllerTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @expense = Expense.create!(name: "Railway", category: "hosting", amount: 2000, spent_on: "2026-12-01")
+    @attributes = { name: "Reddit ads", note: "Launch", category: "marketing", amount_euros: "45,50", spent_on: "2026-12-07", monthly: "1" }
+  end
+
+  def sign_in_as_admin
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+  end
+
+  def assert_every_action_redirects_to(path)
+    assert_no_difference "Expense.count" do
+      get new_expense_url
+      assert_redirected_to path
+      post expenses_url, params: { expense: @attributes }
+      assert_redirected_to path
+      get edit_expense_url(@expense)
+      assert_redirected_to path
+      patch expense_url(@expense), params: { expense: @attributes }
+      assert_redirected_to path
+      delete expense_url(@expense)
+      assert_redirected_to path
+    end
+    assert_equal "Railway", @expense.reload.name
+  end
+
+  test "every action redirects unauthenticated visitors to sign in" do
+    assert_every_action_redirects_to new_user_session_path
+  end
+
+  test "every action blocks non-admin users" do
+    sign_in User.create!(email: "user@example.com", password: "password123")
+    assert_every_action_redirects_to root_path
+  end
+
+  test "the new form starts on today's date" do
+    sign_in_as_admin
+    get new_expense_url
+
+    assert_response :ok
+    assert_select "input[name='expense[spent_on]'][value='#{Date.current}']"
+  end
+
+  test "admin can add an expense" do
+    sign_in_as_admin
+
+    assert_difference "Expense.count", 1 do
+      post expenses_url, params: { expense: @attributes }
+    end
+
+    assert_redirected_to dashboard_expenses_url
+    expense = Expense.find_by!(name: "Reddit ads")
+    assert_equal [ "Launch", "marketing", 4550, Date.new(2026, 12, 7), true ],
+                 expense.values_at(:note, :category, :amount, :spent_on, :monthly)
+  end
+
+  test "create with invalid params re-renders the form with what was typed" do
+    sign_in_as_admin
+
+    assert_no_difference "Expense.count" do
+      post expenses_url, params: { expense: @attributes.merge(amount_euros: "abc") }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "input[name='expense[amount_euros]'][value=abc]"
+  end
+
+  test "admin can update an expense" do
+    sign_in_as_admin
+    get edit_expense_url(@expense)
+    assert_select "input[name='expense[amount_euros]'][value='20.00']"
+
+    patch expense_url(@expense), params: { expense: { amount_euros: "25" } }
+
+    assert_redirected_to dashboard_expenses_url
+    assert_equal 2500, @expense.reload.amount
+  end
+
+  test "update with invalid params re-renders the edit form" do
+    sign_in_as_admin
+    patch expense_url(@expense), params: { expense: { name: "" } }
+
+    assert_response :unprocessable_entity
+    assert_equal "Railway", @expense.reload.name
+  end
+
+  test "admin can delete an expense" do
+    sign_in_as_admin
+
+    assert_difference "Expense.count", -1 do
+      delete expense_url(@expense)
+    end
+
+    assert_redirected_to dashboard_expenses_url
+  end
+end
