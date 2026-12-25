@@ -5,6 +5,7 @@ Thanks again! As a thank-you, you received a <%= discount.percentage %>% off dis
 Discount code: <%= discount.code %>
 
 Enter this code at checkout on your next order to apply the discount (one-time use).
+It can't be used on products that are already on sale.
 <% if discount.game_name.present? %>Valid only on <%= discount.game_name.titleize %> accounts — it can't be used on another game.
 <% end %><% if discount.expires_at.present? %>Expires <%= discount.expires_at.strftime("%b %d, %Y") %> (3 months from your purchase).
 <% end %>

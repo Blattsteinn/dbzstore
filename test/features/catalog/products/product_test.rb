@@ -121,4 +121,26 @@ class ProductTest < ActiveSupport::TestCase
     assert_equal 1, keep.reload.stock
     assert_equal 0, Serial.where(variant_id: drop.id).count
   end
+
+  test "a product starts without a sale and takes a whole percentage from 0 to 90" do
+    product = build_product(deliverables: "static")
+    assert_equal 0, product.sale_percentage
+
+    [0, 30, 90].each { |value| assert product.tap { |p| p.sale_percentage = value }.valid?, value.inspect }
+    [-1, 91, 12.5, nil].each { |value| assert_not product.tap { |p| p.sale_percentage = value }.valid?, value.inspect }
+  end
+
+  test "a sale runs through its last day, or until it is turned off without one" do
+    product = build_product(deliverables: "static")
+    assert_not product.on_sale?
+
+    product.sale_percentage = 30
+    assert product.on_sale?
+
+    product.sale_ends_on = Date.current
+    assert product.on_sale?
+
+    product.sale_ends_on = Date.yesterday
+    assert_not product.on_sale?
+  end
 end

@@ -240,4 +240,17 @@ class DiscountsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal({ "valid" => false }, response.parsed_body)
   end
+
+  test "check_discount returns invalid for a product on sale" do
+    Discount.create!(code: "SAVE20", amount: 10, remaining: 5, percentage: 20)
+    product = Product.create!(title: "Acc", game_name: "dokkan", visibility: "live",
+                              deliverables: "static", payment_type: "single_payment")
+
+    get check_discount_url, params: { code: "SAVE20", game: "dokkan", product: product.id }
+    assert_equal({ "valid" => true, "percentage" => 20 }, JSON.parse(response.body))
+
+    product.update!(sale_percentage: 30)
+    get check_discount_url, params: { code: "SAVE20", game: "dokkan", product: product.id }
+    assert_equal({ "valid" => false, "on_sale" => true }, JSON.parse(response.body))
+  end
 end

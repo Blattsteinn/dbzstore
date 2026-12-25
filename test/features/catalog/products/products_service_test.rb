@@ -60,4 +60,13 @@ class ProductsServiceTest < ActiveSupport::TestCase
 
     assert_equal [1, 5], [a.reload.priority, b.reload.priority]
   end
+
+  test "duplicate does not carry the sale over" do
+    product = build_product(deliverables: "static").tap { |p| p.sale_percentage = 30; p.sale_ends_on = Date.tomorrow; p.save! }
+
+    copy = ProductsService.duplicate(product)
+
+    assert_equal [0, nil], [copy.sale_percentage, copy.sale_ends_on]
+    assert_equal 30, product.reload.sale_percentage
+  end
 end

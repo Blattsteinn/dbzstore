@@ -3,6 +3,8 @@ class ProductsService
         copy = product.dup
         copy.title = "#{product.title} Copy"
         copy.featured = false
+        copy.sale_percentage = 0
+        copy.sale_ends_on = nil
         copy.tag_ids = product.tag_ids
         product.variants.each do |variant|
             copy.variants.build(variant.attributes.except("id", "product_id", "created_at", "updated_at"))

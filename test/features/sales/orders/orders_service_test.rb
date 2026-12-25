@@ -185,4 +185,39 @@ class OrdersServiceTest < ActiveSupport::TestCase
     assert_not Order.exists?(order.id)
     assert_equal 5, discount.reload.remaining
   end
+
+  test "place charges the sale price without a code" do
+    variant = sellable_variant
+    variant.product.update!(sale_percentage: 30)
+
+    order = OrdersService.place(variant: variant, email: "buyer@example.com", contact_information: nil, code: nil)
+
+    assert_equal 700, order.order_items.first.price
+    assert_equal 0, order.discount_percentage
+    assert_nil order.discount
+    assert_equal 1000, variant.reload.price
+  end
+
+  test "place ignores a discount code on a product on sale and does not use it up" do
+    variant = sellable_variant
+    variant.product.update!(sale_percentage: 30)
+    discount = Discount.create!(code: "SAVE20", amount: 5, remaining: 5, percentage: 20)
+
+    order = OrdersService.place(variant: variant, email: "buyer@example.com", contact_information: nil, code: "SAVE20")
+
+    assert_equal 700, order.order_items.first.price
+    assert_equal 0, order.discount_percentage
+    assert_nil order.discount
+    assert_equal 5, discount.reload.remaining
+  end
+
+  test "ending a sale does not change the price of an order already placed" do
+    variant = sellable_variant
+    variant.product.update!(sale_percentage: 30)
+    order = OrdersService.place(variant: variant, email: "buyer@example.com", contact_information: nil, code: nil)
+
+    variant.product.update!(sale_percentage: 0)
+
+    assert_equal 700, order.reload.total
+  end
 end

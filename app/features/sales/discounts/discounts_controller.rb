@@ -42,7 +42,9 @@ class DiscountsController < ApplicationController
 
   def check_discount
     discount = Discount.find_by(code: params[:code])
-    if discount&.available? && discount.valid_for_game?(params[:game])
+    if Product.find_by(id: params[:product])&.on_sale?
+      render json: { valid: false, on_sale: true }
+    elsif discount&.available? && discount.valid_for_game?(params[:game])
       render json: { valid: true, percentage: discount.percentage}
     else
       render json: { valid: false }

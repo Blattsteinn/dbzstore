@@ -83,7 +83,7 @@ class ProductsController < ApplicationController
 
     private
     def product_params
-        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier, :featured,
+        params.expect(product: [:title, :visibility, :payment_type, :deliverables, :game_name, :priority, :tier, :featured, :sale_percentage, :sale_ends_on,
         product_images_attributes: [[:image, :priority, :_destroy, :id]],
         localized_descriptions_attributes: [[:language_id, :description, :_destroy, :id]],
         variants_attributes: [[:stock, :price, :price_euros, :title, :description, :_destroy, :id, :new_serial_codes,

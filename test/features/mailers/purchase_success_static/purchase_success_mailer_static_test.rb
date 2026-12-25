@@ -47,4 +47,12 @@ class PurchaseSuccessMailerStaticTest < ActionMailer::TestCase
     assert_includes text, "Discount code: THANKS20"
     assert_not_includes text, "Valid only on"
   end
+
+  test "it says the thank-you code does not work on products on sale" do
+    mail = PurchaseSuccessMailerStatic.successful_purchase(@order, @discount)
+
+    [mail.text_part, mail.html_part].each do |part|
+      assert_includes part.decoded, "It can't be used on products that are already on sale."
+    end
+  end
 end

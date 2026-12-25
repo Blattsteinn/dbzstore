@@ -7,6 +7,8 @@ class Product < ApplicationRecord
     # "serial": each unit of a variant's stock is a unique Serial code.
     DELIVERABLES = %w[static serial].freeze
 
+    MAX_SALE_PERCENTAGE = 90
+
     scope :visible, -> { where(visibility: "live") }
     scope :for_game, ->(name) { where(game_name: name) }
     scope :by_priority, -> { order(priority: :asc) }
@@ -35,6 +37,7 @@ class Product < ApplicationRecord
     validates :title,           presence: true
     validates :visibility,      presence: true
     validates :tier,            inclusion: { in: TIERS }
+    validates :sale_percentage, numericality: { only_integer: true, in: 0..MAX_SALE_PERCENTAGE }
 
     def primary_image
         product_images.first&.image
@@ -54,6 +57,10 @@ class Product < ApplicationRecord
 
     def serial?
       deliverables == "serial"
+    end
+
+    def on_sale?
+      sale_percentage.positive? && (sale_ends_on.nil? || sale_ends_on >= Date.current)
     end
 
     def live?

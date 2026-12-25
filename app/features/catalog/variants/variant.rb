@@ -31,6 +31,11 @@ class Variant < ApplicationRecord
         end
     end
 
+    def sale_price
+        return price unless product.on_sale?
+        (price * (100 - product.sale_percentage) / 100.0).round
+    end
+
     # Bulk add from the product editor: one code per line, blank lines skipped.
     # Repeated codes are kept — each line is one unit of stock.
     def new_serial_codes=(text)

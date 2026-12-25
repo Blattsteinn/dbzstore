@@ -9,6 +9,7 @@
   <% if discount.game_name.present? %>
     <p class="xs" style="font-size: 13px; color: #777; margin: 10px 0 0 0;">Valid on <strong style="color: #ddd;"><%= discount.game_name.titleize %></strong> accounts only — it can't be used on another game.</p>
   <% end %>
+  <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">It can't be used on products that are already on sale.</p>
   <% if discount.expires_at.present? %>
     <p class="xs" style="font-size: 13px; color: #777; margin: 6px 0 0 0;">Expires <strong style="color: #ddd;"><%= discount.expires_at.strftime("%b %d, %Y") %></strong> (3 months from your purchase).</p>
   <% end %>

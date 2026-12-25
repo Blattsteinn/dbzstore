@@ -13,9 +13,9 @@ class AiExport
     tables: {
       monthly_summary: "Totals per month. Revenue counts paid orders only. net_revenue is revenue_before_fees minus stripe_fees and additional_costs; profit is net_revenue minus expenses.",
       games: "slug is the value used in every game column.",
-      products: "Only visibility live is for sale. deliverables serial means each unit is a unique code.",
-      variants: "What customers pick and pay for. stock and price are the current values.",
-      orders: "paid is a completed sale. pending is an unfinished checkout and is deleted after about a day, so abandoned checkouts are not counted here. refunded was paid back. stripe_fee is empty when it is not known. additional_cost is what the owner paid for that order, such as buying the account to resell; it is not part of expenses. total is after the discount.",
+      products: "Only visibility live is for sale. deliverables serial means each unit is a unique code. sale_percentage is the discount every buyer gets without a code, through sale_ends_on; 0 means no sale and an empty sale_ends_on means no end date.",
+      variants: "What customers pick and pay for. stock and price are the current values; price is before the sale_percentage of the product.",
+      orders: "paid is a completed sale. pending is an unfinished checkout and is deleted after about a day, so abandoned checkouts are not counted here. refunded was paid back. stripe_fee is empty when it is not known. additional_cost is what the owner paid for that order, such as buying the account to resell; it is not part of expenses. total is what was charged, after the product sale or the discount code; codes do not work on products on sale. discount_percentage is the code only.",
       order_items: "price is what was charged at the time. An empty product_id means the product was deleted since.",
       discounts: "code is empty for single-use codes. Every purchase creates a single-use 20% thank-you code, so most rows are those.",
       expenses: "Business costs, recorded in full on date. Marketing with a runs_until ran from date to that day; compare it with orders placed on those days.",
@@ -78,9 +78,9 @@ class AiExport
   def products
     rows = Product.includes(:tags).order(:id).map do |product|
       [ product.id, product.title, product.game_name, product.visibility, product.tier, product.deliverables,
-        product.featured, product.tags.map(&:name).sort, product.created_at.to_date.iso8601 ]
+        product.featured, product.sale_percentage, product.sale_ends_on&.iso8601, product.tags.map(&:name).sort, product.created_at.to_date.iso8601 ]
     end
-    [ %w[id title game visibility tier deliverables featured tags created_on], rows ]
+    [ %w[id title game visibility tier deliverables featured sale_percentage sale_ends_on tags created_on], rows ]
   end
 
   def variants

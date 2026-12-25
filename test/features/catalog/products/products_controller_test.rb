@@ -568,4 +568,18 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_products_path
     assert_equal "No changes to save.", flash[:notice]
   end
+
+  test "admin can set and end a product's sale, and other edits leave it alone" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    patch product_url(@product), params: { product: { sale_percentage: "30" } }
+    assert_redirected_to dashboard_products_path
+    assert_equal 30, @product.reload.sale_percentage
+
+    patch product_url(@product), params: { product: { title: "Renamed" } }
+    assert_equal 30, @product.reload.sale_percentage
+
+    patch product_url(@product), params: { product: { sale_percentage: "0" } }
+    assert_equal 0, @product.reload.sale_percentage
+  end
 end

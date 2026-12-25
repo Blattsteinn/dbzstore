@@ -103,4 +103,13 @@ class AiExportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal AiExport::PROMPT, css_select("button[data-controller=clipboard]").first["data-clipboard-text-value"]
     assert_select "input[name=start_date]", count: 0
   end
+
+  test "products carry their current sale and variants keep the full price" do
+    @product.update!(sale_percentage: 30, sale_ends_on: "2026-12-31")
+    data = export
+
+    assert_equal [ 30 ], rows(data, "products").map { |row| row["sale_percentage"] }
+    assert_equal [ "2026-12-31" ], rows(data, "products").map { |row| row["sale_ends_on"] }
+    assert_equal [ 39.99 ], rows(data, "variants").map { |row| row["price"] }
+  end
 end

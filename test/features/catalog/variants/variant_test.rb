@@ -148,4 +148,15 @@ class VariantTest < ActiveSupport::TestCase
     assert_equal %w[REAL-1], @variant.reload.serials.pluck(:code)
     assert_equal 1, @variant.stock
   end
+
+  test "sale_price takes the product's sale off the price, rounded to whole cents" do
+    product = Product.new(sale_percentage: 30)
+
+    assert_equal 700, Variant.new(product: product, price: 1000).sale_price
+    assert_equal 699, Variant.new(product: product, price: 999).sale_price
+    assert_equal 999, Variant.new(product: Product.new, price: 999).sale_price
+
+    product.sale_ends_on = Date.yesterday
+    assert_equal 1000, Variant.new(product: product, price: 1000).sale_price
+  end
 end

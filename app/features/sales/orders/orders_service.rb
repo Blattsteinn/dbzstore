@@ -2,7 +2,7 @@ class OrdersService
     class << self
         def place(variant:, email:, contact_information:, code:)
             ActiveRecord::Base.transaction do
-                discount = Discount.redeem_code(code, variant.product.game_name)
+                discount = Discount.redeem_code(code, variant.product.game_name) unless variant.product.on_sale?
 
                 order = Order.create!(
                     email: email,
@@ -11,7 +11,7 @@ class OrdersService
                     discount_percentage: discount&.percentage.to_i
                 )
 
-                discounted_price = variant.price * (100 - order.discount_percentage) / 100.0
+                discounted_price = variant.sale_price * (100 - order.discount_percentage) / 100.0
                 OrderItem.create!(
                     order_id: order.id,
                     product_id: variant.product_id,
