@@ -174,9 +174,9 @@
   color: var(--ink-muted);
 }
 
-.ev-stat b { font: 700 13px/1 var(--font-display); color: var(--ink); }
+.ev-stat b { font: 700 13px/1 var(--font-sans); color: var(--ink); }
 .ev-stat--stone b { color: var(--stone); }
-.ev-stat span:not(.ev-gem) { font: 500 12px/1 var(--font-sans); }
+.ev-stat span:not(.ev-gem) { font: 500 13px/1 var(--font-sans); }
 .ev-gem { width: 10px; height: 12px; flex: none; background: var(--stone); clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); }
 
 /* ---------- Art (product / game images) ---------- */
