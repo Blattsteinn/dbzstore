@@ -40,7 +40,7 @@
   </section>
 
   <div class="ar-form-actions">
-    <%= link_to "Cancel", dashboard_expenses_path, class: "ar-btn ar-btn--secondary" %>
+    <%= link_to "Cancel", expenses_list_path(expense), class: "ar-btn ar-btn--secondary" %>
     <%= form.submit (expense.persisted? ? "Save changes" : "Add expense"), class: "ar-btn ar-btn--primary" %>
   </div>
 <% end %>

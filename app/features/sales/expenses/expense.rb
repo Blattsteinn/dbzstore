@@ -11,6 +11,17 @@ class Expense < ApplicationRecord
 
   scope :with_duration, -> { where.not(ends_on: nil) }
 
+  def self.order_totals(expenses)
+    Order.where(status: Order::PURCHASED_STATUSES)
+         .joins("JOIN expenses ON orders.created_at >= expenses.spent_on AND orders.created_at < expenses.ends_on + 1")
+         .left_joins(:order_items)
+         .where(expenses: { id: expenses.map(&:id) })
+         .group("expenses.id")
+         .pluck("expenses.id", Arel.sql("COUNT(DISTINCT orders.id)"),
+                Arel.sql("SUM(#{Order::ITEM_NET_SQL})"), Arel.sql("SUM(#{Order::ITEM_FEE_SQL})"))
+         .to_h { |id, orders, net, fees| [ id, { orders: orders, net: net.to_i, fees: fees.to_i } ] }
+  end
+
   def days
     (ends_on - spent_on).to_i + 1
   end

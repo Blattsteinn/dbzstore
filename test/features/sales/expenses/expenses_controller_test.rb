@@ -47,6 +47,18 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='expense[spent_on]'][value='#{Date.current}']"
   end
 
+  test "the new form can start on a category, ignoring unknown ones" do
+    sign_in_as_admin
+
+    get new_expense_url(category: "marketing")
+    assert_select "select[name='expense[category]'] option[selected]", text: "Marketing"
+    assert_select ".ar-field:not([hidden]) input[name='expense[ends_on]']"
+
+    get new_expense_url(category: "nonsense")
+    assert_response :ok
+    assert_select "select[name='expense[category]'] option[selected]", count: 0
+  end
+
   test "admin can add an expense" do
     sign_in_as_admin
 
@@ -54,7 +66,7 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
       post expenses_url, params: { expense: @attributes }
     end
 
-    assert_redirected_to dashboard_expenses_url
+    assert_redirected_to dashboard_expenses_url(tab: "marketing")
     expense = Expense.find_by!(name: "Reddit ads")
     assert_equal [ "Launch", "marketing", 4550, Date.new(2026, 12, 7), false ],
                  expense.values_at(:note, :category, :amount, :spent_on, :monthly)

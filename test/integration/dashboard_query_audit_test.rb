@@ -31,7 +31,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
     Faq.create!(question: "Q", answer: "A")
     15.times { |i| ResponseTemplate.create!(title: "T#{i}", text: "A") }
     15.times { |i| Expense.create!(name: "E#{i}", category: "other", amount: 100, spent_on: Date.current) }
-    @campaign = Expense.create!(name: "Ads", category: "marketing", amount: 100, spent_on: Date.current, ends_on: Date.current)
+    @campaign = 15.times.map { |i| Expense.create!(name: "Ads #{i}", category: "marketing", amount: 100, spent_on: Date.current, ends_on: Date.current) }.last
     15.times { |i| RecurringExpense.create!(name: "R#{i}", category: "other", amount: 100, day: 1) }
     25.times do |i|
       v = Ahoy::Visit.create!(started_at: i.hours.ago, visitor_token: "tok#{i}", country: "Italy", os: "Linux", landing_page: "/dokkan/products")
@@ -63,6 +63,7 @@ class DashboardQueryAuditTest < ActionDispatch::IntegrationTest
       "response_templates" => ["/dashboard/response_templates", 12],
       "expenses"       => ["/dashboard/expenses", 12],
       "expense_show"   => ["/dashboard/expenses/#{@campaign.id}", 16],
+      "expenses_marketing" => ["/dashboard/expenses?tab=marketing", 12],
       "expenses_repeating" => ["/dashboard/expenses?tab=repeating", 12]
     }
 

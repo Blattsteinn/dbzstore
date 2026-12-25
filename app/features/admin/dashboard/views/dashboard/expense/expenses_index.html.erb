@@ -14,6 +14,8 @@
   <div class="ar-pagehead__actions">
     <% if @tab == "repeating" %>
       <%= link_to new_recurring_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New repeating expense<% end %>
+    <% elsif @tab == "marketing" %>
+      <%= link_to new_expense_path(category: Expense::DURATION_CATEGORY), class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New marketing expense<% end %>
     <% else %>
       <% if @category_counts.any? %>
         <%= link_to export_expenses_path, class: "ar-btn ar-btn--secondary", title: "Every expense, from the first to the last", data: { turbo: false } do %><%= ar_icon("download") %>Export CSV<% end %>
@@ -25,11 +27,14 @@
 
 <nav class="ar-tabs" aria-label="Expenses">
   <%= link_to "All expenses", dashboard_expenses_path, aria: { current: (@tab == "expenses" ? "page" : nil) } %>
+  <%= link_to "Marketing", dashboard_expenses_path(tab: "marketing"), aria: { current: (@tab == "marketing" ? "page" : nil) } %>
   <%= link_to "Repeating", dashboard_expenses_path(tab: "repeating"), aria: { current: (@tab == "repeating" ? "page" : nil) } %>
 </nav>
 
 <% if @tab == "repeating" %>
   <%= render "dashboard/expense/repeating", recurring_expenses: @recurring_expenses %>
+<% elsif @tab == "marketing" %>
+  <%= render "dashboard/expense/marketing", expenses: @expenses, order_totals: @order_totals, pagy: @pagy %>
 <% else %>
   <div class="ar-stats">
     <div class="ar-stat">

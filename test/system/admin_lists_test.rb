@@ -305,7 +305,8 @@ class AdminListsTest < ApplicationSystemTestCase
     find_field("Runs until").set(Date.current)
     click_on "Add expense"
 
-    find("tr", text: "Reddit ads").find("td", text: "Marketing").click
+    assert_selector ".ar-tabs a[aria-current=page]", text: "Marketing"
+    find("tr", text: "Reddit ads").find("td", text: "Running").click
     assert_selector "h1", text: "Reddit ads"
     assert_selector "td", text: @order.email
     assert_selector ".ar-stat", text: /Revenue minus cost\s+€24\.89/

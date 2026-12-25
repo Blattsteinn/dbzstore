@@ -250,6 +250,31 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the marketing tab lists what each one brought in" do
+    ads = Expense.create!(name: "Ads", category: "marketing", amount: 1400, spent_on: "2026-11-01", ends_on: "2026-11-14")
+    overlap = Expense.create!(name: "Video", category: "marketing", amount: 6000, spent_on: "2026-11-14", ends_on: "2026-11-14")
+    Expense.create!(name: "Quiet", category: "marketing", amount: 300, spent_on: "2026-10-01", ends_on: "2026-10-02")
+    Expense.create!(name: "Poster", category: "marketing", amount: 500, spent_on: "2026-09-01")
+    Expense.create!(name: "Railway", category: "hosting", amount: 2000, spent_on: "2026-11-02")
+    { "2026-10-31 23:59:59" => "paid", "2026-11-01 00:00:00" => "paid", "2026-11-14 23:59:59" => "paid",
+      "2026-11-15 00:00:00" => "paid", "2026-11-14 12:00" => "pending" }.each do |time, status|
+      order = Order.create!(email: "a@example.com", status: status, stripe_fee: 100, created_at: Time.zone.parse(time))
+      2.times { order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2500) }
+    end
+    Order.create!(email: "empty@example.com", status: "paid", created_at: Time.zone.parse("2026-11-05"))
+    sign_in @admin
+    get dashboard_expenses_url(tab: "marketing")
+
+    assert_response :ok
+    rows = css_select("tbody tr").map { |row| row.css("td.is-num").map(&:text) }
+    assert_equal %w[Video Ads Quiet Poster], css_select("a.ar-rowlink").map(&:text)
+    assert_equal [ %w[€60.00 1 €49.00 -€11.00], %w[€14.00 3 €98.00 €84.00], %w[€3.00 0 €0.00 -€3.00], %w[€5.00 — — —] ], rows
+    assert_select ".ar-pagehead__meta", text: /4 expenses · €82\.00/
+    assert_select ".ar-tabs a[aria-current=page]", text: "Marketing"
+
+    [ ads, overlap ].zip([ 3, 1 ]).each { |expense, count| assert_equal count, expense.orders.count }
+  end
+
   test "a marketing expense that hasn't started, and one without a duration" do
     later = Expense.create!(name: "Ads", category: "marketing", amount: 1400, spent_on: Date.current + 3, ends_on: Date.current + 5)
     plain = Expense.create!(name: "Poster", category: "marketing", amount: 1400, spent_on: Date.current)
@@ -274,6 +299,9 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
     get dashboard_expenses_url(tab: "repeating")
     assert_select ".ar-empty h3", text: "Nothing repeats yet"
+
+    get dashboard_expenses_url(tab: "marketing")
+    assert_select ".ar-empty h3", text: "No marketing yet"
   end
 
   test "response templates show an empty state" do

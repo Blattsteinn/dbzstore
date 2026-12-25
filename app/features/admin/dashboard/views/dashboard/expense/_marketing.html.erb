@@ -1,0 +1,69 @@
+<div class="ar-card">
+  <% if expenses.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Marketing</th>
+            <th>Status</th>
+            <th>Period</th>
+            <th class="is-num">Cost</th>
+            <th class="is-num">Orders</th>
+            <th class="is-num">Revenue</th>
+            <th class="is-num">Minus cost</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% expenses.each do |expense| %>
+            <% open_path = expense.ends_on ? dashboard_expense_path(expense) : edit_expense_path(expense) %>
+            <tr data-href="<%= open_path %>">
+              <td class="is-wrap">
+                <%= link_to expense.name, open_path, class: "ar-rowlink" %>
+                <% if expense.note.present? %><span class="sub"><%= expense.note %></span><% end %>
+              </td>
+              <% if expense.ends_on %>
+                <% totals = order_totals.fetch(expense.id, { orders: 0, net: 0, fees: 0 }) %>
+                <td><%= ar_status_badge(*ar_expense_state(expense)) %></td>
+                <td class="ar-num"><%= ar_date_range(expense.spent_on, expense.ends_on) %></td>
+                <td class="is-num is-ink"><%= ar_money(expense.amount) %></td>
+                <td class="is-num"><%= number_with_delimiter(totals[:orders]) %></td>
+                <td class="is-num" title="<%= ar_revenue_breakdown(totals[:net], totals[:fees]) %>"><%= ar_money(totals[:net]) %></td>
+                <td class="is-num is-ink"><%= ar_money(totals[:net] - expense.amount) %></td>
+              <% else %>
+                <td class="ar-subtle">No duration</td>
+                <td class="ar-num"><%= ar_date(expense.spent_on) %></td>
+                <td class="is-num is-ink"><%= ar_money(expense.amount) %></td>
+                <td class="is-num ar-subtle">—</td>
+                <td class="is-num ar-subtle">—</td>
+                <td class="is-num ar-subtle">—</td>
+              <% end %>
+              <td class="is-action">
+                <%= ar_row_menu do %>
+                  <% if expense.ends_on %>
+                    <%= link_to dashboard_expense_path(expense), class: "ar-menu__item" do %><%= ar_icon("orders") %>See orders<% end %>
+                  <% end %>
+                  <%= link_to edit_expense_path(expense), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete expense", expense_path(expense),
+                      confirm_title: "Delete “#{truncate(expense.name, length: 60)}”?",
+                      confirm_body: "This can’t be undone." %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= ar_pager(pagy) %>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("analytics") %>
+      <h3>No marketing yet</h3>
+      <p>Add an ad or promotion with an end date to see the orders placed while it ran.</p>
+    </div>
+  <% end %>
+</div>
+<% if expenses.any?(&:ends_on) %>
+  <p class="ar-help">Orders are matched by date only. Two that overlap count the same orders.</p>
+<% end %>

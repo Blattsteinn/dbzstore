@@ -2,7 +2,7 @@
 <% days_label = @expense.days_so_far == 1 ? "day" : "#{@expense.days_so_far} days" %>
 
 <nav class="ar-crumbs" aria-label="Breadcrumb">
-  <%= link_to "Expenses", dashboard_expenses_path %><%= ar_icon("chevron") %><span><%= truncate(@expense.name, length: 60) %></span>
+  <%= link_to "Marketing", expenses_list_path(@expense) %><%= ar_icon("chevron") %><span><%= truncate(@expense.name, length: 60) %></span>
 </nav>
 
 <div class="ar-pagehead">

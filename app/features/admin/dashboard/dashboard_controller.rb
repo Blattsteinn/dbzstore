@@ -146,11 +146,17 @@ class DashboardController < ApplicationController
     end
 
     def expenses_index
-        @tab = params[:tab] == "repeating" ? "repeating" : "expenses"
+        @tab = params[:tab].presence_in(%w[marketing repeating]) || "expenses"
         @monthly_cents = RecurringExpense.sum(:amount)
 
-        if @tab == "repeating"
+        case @tab
+        when "repeating"
             @recurring_expenses = RecurringExpense.order(:day, :name, :id).to_a
+        when "marketing"
+            scope = Expense.where(category: Expense::DURATION_CATEGORY)
+            @total_cents = scope.sum(:amount)
+            @pagy, @expenses = pagy(:offset, scope.order(spent_on: :desc, id: :desc), limit: 25)
+            @order_totals = Expense.order_totals(@expenses)
         else
             @category = params[:category].presence_in(Expense::CATEGORIES)
             @this_month_cents = Expense.where(spent_on: Date.current.all_month).sum(:amount)
