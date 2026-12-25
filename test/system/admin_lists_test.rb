@@ -287,4 +287,27 @@ class AdminListsTest < ApplicationSystemTestCase
     fill_in "URL slug", with: "dokkan"
     assert_no_selector notice
   end
+
+  # --- Expenses ---
+
+  test "the end date only shows for marketing, and leads to the orders placed until then" do
+    visit new_expense_path
+    assert_no_field "Runs until"
+
+    fill_in "Name", with: "Reddit ads"
+    fill_in "Amount", with: "14"
+    select "Marketing", from: "Category"
+    assert_field "Runs until"
+    select "Hosting", from: "Category"
+    assert_no_field "Runs until"
+    select "Marketing", from: "Category"
+    find_field("Date").set(Date.current - 2)
+    find_field("Runs until").set(Date.current)
+    click_on "Add expense"
+
+    find("tr", text: "Reddit ads").find("td", text: "Marketing").click
+    assert_selector "h1", text: "Reddit ads"
+    assert_selector "td", text: @order.email
+    assert_selector ".ar-stat", text: /Revenue minus cost\s+€24\.89/
+  end
 end

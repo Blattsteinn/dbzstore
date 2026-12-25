@@ -1,0 +1,87 @@
+<% content_for :title, @expense.name %>
+<% days_label = @expense.days_so_far == 1 ? "day" : "#{@expense.days_so_far} days" %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Expenses", dashboard_expenses_path %><%= ar_icon("chevron") %><span><%= truncate(@expense.name, length: 60) %></span>
+</nav>
+
+<div class="ar-pagehead">
+  <div>
+    <div class="ar-pagehead__title">
+      <h1><%= @expense.name %></h1>
+      <%= ar_status_badge(*ar_expense_state(@expense)) %>
+    </div>
+    <div class="ar-pagehead__meta">
+      <%= ar_date_range(@expense.spent_on, @expense.ends_on) %> · <%= pluralize(@expense.days, "day") %><%= " · #{@expense.note}" if @expense.note.present? %>
+    </div>
+  </div>
+  <div class="ar-pagehead__actions">
+    <%= link_to edit_expense_path(@expense), class: "ar-btn ar-btn--secondary" do %><%= ar_icon("pencil") %>Edit<% end %>
+  </div>
+</div>
+
+<div class="ar-stats">
+  <div class="ar-stat">
+    <div class="ar-stat__label">Cost</div>
+    <div class="ar-stat__value"><%= ar_money(@expense.amount) %></div>
+    <div class="ar-stat__delta"><%= ar_money((@expense.amount / @expense.days.to_f).round) %> a day</div>
+  </div>
+  <div class="ar-stat">
+    <div class="ar-stat__label">Orders</div>
+    <div class="ar-stat__value"><%= number_with_delimiter(@pagy.count) %></div>
+    <div class="ar-stat__delta"><%= @expense.days_so_far.zero? ? "Not started yet" : ar_delta(@pagy.count, @previous_count, days_label) %></div>
+  </div>
+  <%= ar_revenue_stat(@net_cents, @fee_cents, awaiting: @awaiting_fee) do %>
+    <div class="ar-stat__delta"><%= @expense.days_so_far.zero? ? "Not started yet" : ar_delta(@net_cents, @previous_net_cents, days_label) %></div>
+  <% end %>
+  <div class="ar-stat">
+    <div class="ar-stat__label">Revenue minus cost</div>
+    <div class="ar-stat__value"><%= ar_money(@net_cents - @expense.amount) %></div>
+    <div class="ar-stat__delta">After Stripe fees</div>
+  </div>
+</div>
+
+<div class="ar-card">
+  <div class="ar-card__head">
+    <div>
+      <h2 class="ar-card__title">Orders in this period</h2>
+      <div class="ar-card__meta">Every paid order placed on these days, wherever the customer came from.</div>
+    </div>
+  </div>
+
+  <% if @orders.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th class="is-num">Total</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @orders.each do |order| %>
+            <% item = order.order_items.first %>
+            <% product_title = [ item&.product&.title, item&.variant&.title ].compact.join(" · ") %>
+            <tr data-href="<%= dashboard_order_path(order) %>">
+              <td><%= link_to order.public_id, dashboard_order_path(order), class: "ar-rowlink ar-mono" %></td>
+              <td class="is-trunc" title="<%= order.email %>"><%= order.email %></td>
+              <td class="is-trunc" title="<%= product_title %>"><%= product_title.presence || "—" %></td>
+              <td class="is-num is-ink"><%= ar_money(order.order_items.sum { |line| line.price.to_i * line.quantity.to_i }) %></td>
+              <td class="ar-num"><%= ar_datetime(order.created_at) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= ar_pager(@pagy) %>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("orders") %>
+      <h3>No paid orders in this period</h3>
+      <p><%= @expense.days_so_far.zero? ? "It starts on #{ar_date(@expense.spent_on)}." : "Orders appear here once they are paid." %></p>
+    </div>
+  <% end %>
+</div>

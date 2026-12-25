@@ -8,7 +8,7 @@
         <%= form.label :name, class: "ar-label" %>
         <%= form.text_field :name, class: "ar-input", required: true, autocomplete: "off", placeholder: "e.g. Railway" %>
       </div>
-      <div class="ar-grid ar-grid--3">
+      <div class="ar-grid ar-grid--3" data-controller="reveal" data-reveal-match-value="<%= Expense::DURATION_CATEGORY %>">
         <div class="ar-field">
           <%= form.label :amount_euros, "Amount", class: "ar-label" %>
           <div class="ar-affix">
@@ -19,12 +19,18 @@
         <div class="ar-field">
           <%= form.label :category, class: "ar-label" %>
           <%= form.select :category, Expense::CATEGORIES.map { |category| [ category.humanize, category ] },
-              { prompt: "Choose…" }, class: "ar-select", required: true %>
+              { prompt: "Choose…" }, class: "ar-select", required: true,
+              data: { reveal_target: "source", action: "change->reveal#check" } %>
         </div>
         <div class="ar-field">
           <%= form.label :spent_on, "Date", class: "ar-label" %>
           <%= form.date_field :spent_on, class: "ar-input", required: true %>
         </div>
+        <%= tag.div class: "ar-field", hidden: expense.category != Expense::DURATION_CATEGORY, data: { reveal_target: "notice" } do %>
+          <%= form.label :ends_on, class: "ar-label" do %>Runs until <span class="opt">(optional)</span><% end %>
+          <%= form.date_field :ends_on, class: "ar-input" %>
+          <span class="ar-help">Shows the orders placed from the date to this day.</span>
+        <% end %>
       </div>
       <div class="ar-field">
         <%= form.label :note, class: "ar-label" do %>Note <span class="opt">(optional)</span><% end %>

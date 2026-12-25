@@ -71,6 +71,17 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='expense[amount_euros]'][value=abc]"
   end
 
+  test "a marketing expense can have an end date" do
+    sign_in_as_admin
+    post expenses_url, params: { expense: @attributes.merge(ends_on: "2026-12-20") }
+    assert_equal Date.new(2026, 12, 20), Expense.last.ends_on
+
+    get edit_expense_url(Expense.last)
+    assert_select ".ar-field:not([hidden]) input[name='expense[ends_on]'][value='2026-12-20']"
+    get edit_expense_url(@expense)
+    assert_select ".ar-field[hidden] input[name='expense[ends_on]']"
+  end
+
   test "admin can update an expense" do
     sign_in_as_admin
     get edit_expense_url(@expense)
@@ -103,10 +114,10 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
     body = response.body.dup.force_encoding("UTF-8")
     assert body.start_with?("\uFEFFDate,")
     rows = CSV.parse(body.delete_prefix("\uFEFF"))
-    assert_equal [ "Date", "Name", "Category", "Repeats", "Amount (EUR)", "Note" ], rows[0]
-    assert_equal [ "2024-02-29", "'=HYPERLINK(1)", "Other", "One-time", "1284.50", "a, \"b\"" ], rows[1]
-    assert_equal [ "2026-12-01", "Railway", "Hosting", "One-time", "20.00", "" ], rows[2]
-    assert_equal [ "2026-12-20", "Ž 0", "Fees", "Monthly", "0.05", "" ], rows[3]
+    assert_equal [ "Date", "Runs until", "Name", "Category", "Repeats", "Amount (EUR)", "Note" ], rows[0]
+    assert_equal [ "2024-02-29", nil, "'=HYPERLINK(1)", "Other", "One-time", "1284.50", "a, \"b\"" ], rows[1]
+    assert_equal [ "2026-12-01", nil, "Railway", "Hosting", "One-time", "20.00", "" ], rows[2]
+    assert_equal [ "2026-12-20", nil, "Ž 0", "Fees", "Monthly", "0.05", "" ], rows[3]
     assert_equal 33, rows.size
   end
 

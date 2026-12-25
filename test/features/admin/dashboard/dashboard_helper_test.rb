@@ -126,7 +126,7 @@ class DashboardHelperTest < ActionView::TestCase
 
     define_singleton_method(:controller_name) { "dashboard" }
     { "index" => :overview, "order_show" => :orders, "products_index" => :products, "games_index" => :games,
-      "discount_index" => :discounts, "faq_index" => :faqs, "response_templates_index" => :response_templates, "expenses_index" => :expenses, "analytics" => :analytics }.each do |action, section|
+      "discount_index" => :discounts, "faq_index" => :faqs, "response_templates_index" => :response_templates, "expenses_index" => :expenses, "expense_show" => :expenses, "analytics" => :analytics }.each do |action, section|
       define_singleton_method(:action_name) { action }
       assert_equal section, admin_section, action
     end

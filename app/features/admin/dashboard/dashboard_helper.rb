@@ -82,6 +82,10 @@ module DashboardHelper
     time ? time.in_time_zone.strftime("%-d %b %Y") : "—"
   end
 
+  def ar_date_range(from, to)
+    from == to ? ar_date(from) : "#{ar_date(from)} – #{ar_date(to)}"
+  end
+
   # "2 hours ago", with the absolute date on hover.
   def ar_ago(time)
     return "—" unless time
@@ -124,7 +128,7 @@ module DashboardHelper
       when "discount_index" then :discounts
       when "faq_index" then :faqs
       when "response_templates_index" then :response_templates
-      when "expenses_index" then :expenses
+      when "expenses_index", "expense_show" then :expenses
       else :analytics
       end
     when "products" then :products
@@ -159,6 +163,13 @@ module DashboardHelper
     if discount.expired? then [ "expired", "Expired" ]
     elsif !discount.remaining.positive? then [ "usedup", "Used up" ]
     else [ "active", "Active" ]
+    end
+  end
+
+  def ar_expense_state(expense)
+    if expense.spent_on.future? then [ "pending", "Not started" ]
+    elsif expense.ends_on.past? then [ "closed", "Ended" ]
+    else [ "active", "Running" ]
     end
   end
 

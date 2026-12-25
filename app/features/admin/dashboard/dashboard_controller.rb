@@ -165,6 +165,20 @@ class DashboardController < ApplicationController
         render "dashboard/expense/expenses_index"
     end
 
+    def expense_show
+        @expense = Expense.with_duration.find(params[:id])
+        orders   = @expense.orders
+
+        @net_cents    = orders.joins(:order_items).sum(Order::ITEM_NET_SQL)
+        @fee_cents    = orders.joins(:order_items).sum(Order::ITEM_FEE_SQL)
+        @awaiting_fee = orders.awaiting_fee.count
+        @previous_count     = @expense.previous_orders.count
+        @previous_net_cents = @expense.previous_orders.joins(:order_items).sum(Order::ITEM_NET_SQL)
+
+        @pagy, @orders = pagy(:offset, orders.includes(order_items: [:product, :variant]).order(created_at: :desc), limit: 25)
+        render "dashboard/expense/expense_show"
+    end
+
     private
 
     # --- Overview ----------------------------------------------------------------

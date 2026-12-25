@@ -66,6 +66,7 @@ Rails.application.routes.draw do
     get "discount_index", action: :discount_index, as: :discounts
     get "analytics",      action: :analytics,      as: :analytics
     get "expenses",       action: :expenses_index, as: :expenses
+    get "expenses/:id",   action: :expense_show,   as: :expense
 
     # Legacy URLs that redirect to analytics.
     get "visitors",      action: :visitors,      as: :visitors

@@ -16,6 +16,38 @@ class ExpenseTest < ActiveSupport::TestCase
     end
   end
 
+  test "only marketing keeps an end date, and it can't be before the start" do
+    assert_equal Date.new(2026, 12, 14), build(category: "marketing", spent_on: "2026-12-01", ends_on: "2026-12-14").tap(&:validate).ends_on
+    assert_nil build(category: "hosting", spent_on: "2026-12-01", ends_on: "2026-12-14").tap(&:validate).ends_on
+    assert build(category: "marketing", spent_on: "2026-12-01", ends_on: "2026-12-01").valid?
+
+    backwards = build(category: "marketing", spent_on: "2026-12-14", ends_on: "2026-12-01")
+    assert_not backwards.valid?
+    assert backwards.errors[:ends_on].any?
+  end
+
+  test "orders covers whole days from the first to the last, paid ones only" do
+    expense = build(category: "marketing", spent_on: "2026-12-01", ends_on: "2026-12-02")
+    times = { before: "2026-11-30 23:59:59", first: "2026-12-01 00:00:00", last: "2026-12-02 23:59:59", after: "2026-12-03 00:00:00" }
+    orders = times.transform_values { |time| Order.create!(email: "a@example.com", status: "paid", created_at: Time.zone.parse(time)) }
+    Order.create!(email: "a@example.com", created_at: Time.zone.parse("2026-12-01 12:00"))
+
+    assert_equal orders.values_at(:first, :last), expense.orders.order(:created_at).to_a
+  end
+
+  test "a running expense is compared with as many days as have passed" do
+    expense = build(category: "marketing", spent_on: "2026-12-10", ends_on: "2026-12-31")
+    three_before = Order.create!(email: "a@example.com", status: "paid", created_at: Time.zone.parse("2026-12-07 00:00"))
+    Order.create!(email: "a@example.com", status: "paid", created_at: Time.zone.parse("2026-12-06 23:59"))
+
+    travel_to Time.zone.local(2026, 12, 12, 9) do
+      assert_equal [ 22, 3 ], [ expense.days, expense.days_so_far ]
+      assert_equal [ three_before ], expense.previous_orders.to_a
+    end
+    travel_to(Time.zone.local(2026, 12, 9, 9)) { assert_equal 0, expense.days_so_far }
+    travel_to(Time.zone.local(2027, 2, 1, 9)) { assert_equal 22, expense.days_so_far }
+  end
+
   test "the category must be a known one" do
     assert_not build(category: "unknown").valid?
   end

@@ -228,6 +228,42 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a marketing expense with a duration shows its orders and what is left after the cost" do
+    travel_to Time.zone.local(2026, 11, 20, 12) do
+      ads = Expense.create!(name: "Reddit ads", category: "marketing", amount: 1400, spent_on: "2026-11-01", ends_on: "2026-11-14")
+      { "in@example.com" => "2026-11-14 22:00", "before@example.com" => "2026-10-20 10:00", "after@example.com" => "2026-11-15 00:00" }.each do |email, time|
+        order = Order.create!(email: email, status: "paid", stripe_fee: 100, created_at: Time.zone.parse(time))
+        order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 5000)
+      end
+      sign_in @admin
+      get dashboard_expenses_url
+      assert_select "tr[data-href=?]", dashboard_expense_path(ads), text: /1 Nov 2026 – 14 Nov 2026/
+
+      get dashboard_expense_url(ads)
+
+      assert_response :ok
+      assert_select ".ar-side__item[aria-current=page]", text: /Expenses/
+      assert_select ".ar-badge", text: "Ended"
+      assert_equal %w[€14.00 1 €49.00 €35.00], css_select(".ar-stat__value").map(&:text)
+      assert_select ".ar-stat__delta", text: "No change vs previous 14 days", count: 2
+      assert_equal [ "in@example.com" ], css_select("tbody td.is-trunc:nth-child(2)").map(&:text)
+    end
+  end
+
+  test "a marketing expense that hasn't started, and one without a duration" do
+    later = Expense.create!(name: "Ads", category: "marketing", amount: 1400, spent_on: Date.current + 3, ends_on: Date.current + 5)
+    plain = Expense.create!(name: "Poster", category: "marketing", amount: 1400, spent_on: Date.current)
+    sign_in @admin
+
+    get dashboard_expense_url(later)
+    assert_response :ok
+    assert_select ".ar-badge", text: "Not started"
+    assert_select ".ar-empty h3", text: "No paid orders in this period"
+
+    get dashboard_expense_url(plain)
+    assert_response :not_found
+  end
+
   test "expenses show an empty state" do
     sign_in @admin
     get dashboard_expenses_url
