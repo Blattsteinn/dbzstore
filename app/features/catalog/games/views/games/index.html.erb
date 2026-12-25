@@ -90,10 +90,13 @@
                   </div>
                 <% end %>
 
+                <%= sale_notice(product) %>
                 <div class="home-card-foot">
                   <span class="home-card-price">
                     <% prices = product.variants.filter_map(&:price) %>
-                    <% if prices.any? %>
+                    <% if prices.any? && product.on_sale? %>
+                      <%= render "products/sale_price", product: product %>
+                    <% elsif prices.any? %>
                       <% if prices.uniq.size > 1 %>from<% end %>
                       <span class="ev-amount"><%= split_euro(prices.min) %></span>
                     <% end %>

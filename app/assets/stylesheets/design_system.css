@@ -246,6 +246,15 @@
 .ev-amount .ev-cur { font-size: .615em; font-weight: 700; vertical-align: .23em; margin-right: 1px; color: var(--ink-muted); }
 .ev-amount .ev-ct { font-size: .54em; font-weight: 700; vertical-align: .35em; margin-left: 1px; }
 
+.ev-sale-until { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
+.ev-sale-until b { font-weight: 700; color: var(--stone); }
+.ev-card .ev-sale-until,
+.home-card .ev-sale-until { margin-top: auto; }
+.ev-sale { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 5px; min-width: 0; white-space: nowrap; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ev-sale small { font-size: 13px; }
+.ev-sale s { font-size: 14px; line-height: 1; text-decoration-thickness: 1.5px; }
+.ev-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---------- GameTile ---------- */
 .ev-tile {
   text-align: left;

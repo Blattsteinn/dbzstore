@@ -64,6 +64,8 @@
 #games-index-page .home-card-price { display: inline-flex; align-items: baseline; gap: 7px; font-size: 13px; color: var(--ink-muted); }
 #games-index-page .home-card-price .ev-amount { font: 700 26px/1 var(--font-sans); color: var(--ink); }
 
+#games-index-page .ev-sale-until + .home-card-foot { margin-top: 0; }
+
 /* == How it works == */
 #games-index-page .games-steps {
   display: grid;

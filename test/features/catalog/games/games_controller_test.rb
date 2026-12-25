@@ -241,4 +241,15 @@ class GamesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal "dokkan", @dokkan.reload.name
   end
+
+  test "index shows the sale price and end date of an account on sale" do
+    create_account("On sale", sale_percentage: 25, sale_ends_on: Date.tomorrow)
+    create_account("Full price")
+
+    get root_url
+
+    assert_select ".home-card .ev-sale-until", text: "25% off until #{Date.tomorrow.strftime('%-d %B')}", count: 1
+    assert_select ".home-card .ev-sale .ev-amount", text: "€29.99", count: 1
+    assert_select ".home-card .ev-sale s", text: "was €39.99", count: 1
+  end
 end

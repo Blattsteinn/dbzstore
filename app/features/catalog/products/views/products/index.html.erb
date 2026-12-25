@@ -104,7 +104,7 @@
                             width: size[0], height: size[1],
                             loading: (card_index < 4 ? "eager" : "lazy"),
                             srcset: "#{url_for(product.thumbnail)} 600w, #{url_for(product.display_image)} 1200w",
-                            sizes: "(max-width: 420px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
+                            sizes: "(max-width: 480px) 100vw, (max-width: 900px) 50vw, (max-width: 1100px) 33vw, 290px" %>
                     <% else %>
                       <div class="ev-art-ph" aria-hidden="true"></div>
                     <% end %>
@@ -123,10 +123,13 @@
                       </div>
                     <% end %>
 
+                    <%= sale_notice(product) %>
                     <div class="ev-card-foot">
                       <div class="ev-price">
                         <% prices = product.variants.filter_map(&:price) %>
-                        <% if prices.any? %>
+                        <% if prices.any? && product.on_sale? %>
+                          <%= render "products/sale_price", product: product %>
+                        <% elsif prices.any? %>
                           <% if prices.uniq.size > 1 %><small>from</small><% end %>
                           <span class="ev-amount"><%= split_euro(prices.min) %></span>
                         <% end %>

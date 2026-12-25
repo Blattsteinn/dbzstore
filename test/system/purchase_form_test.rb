@@ -105,4 +105,23 @@ class PurchaseFormTest < ApplicationSystemTestCase
     end
     assert_equal 0, Order.count
   end
+
+  test "a product on sale shows and charges the sale price, and refuses a code" do
+    @product.update!(sale_percentage: 25)
+    visit game_product_path("dokkan", @product)
+    pick_variant "Android"
+    apply_code "SAVE20"
+
+    assert_selector ".discount-status.error", text: "Discount codes can't be used on products on sale."
+    assert_selector SUMMARY_PRICE, text: /29\s*\.99/
+    assert_equal "none", hidden_code
+
+    Stripe::Checkout::Session.stub :create, ->(_params) { Struct.new(:id, :url).new("cs_sale", "/instructions") } do
+      fill_in "Email (required)", with: "buyer@example.com"
+      click_button "Buy now"
+      assert_current_path "/instructions"
+    end
+    assert_equal 2999, Order.last.total
+    assert_equal 5, @discount.reload.remaining
+  end
 end

@@ -28,6 +28,12 @@ module ProductsHelper
         safe_join([tag.span("€", class: "ev-cur"), number_with_delimiter(euros.to_i), tag.span(".#{cts}", class: "ev-ct")])
     end
 
+    def sale_notice(product)
+        return unless product.on_sale?
+        ends = " until #{product.sale_ends_on.strftime("%-d %B")}" if product.sale_ends_on
+        tag.p(safe_join([tag.b("#{product.sale_percentage}% off"), ends]), class: "ev-sale-until")
+    end
+
     def sold_out?(product)
         product.variants.none? { |variant| variant.stock.to_i > 0 }
     end

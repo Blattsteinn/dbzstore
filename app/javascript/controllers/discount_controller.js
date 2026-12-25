@@ -18,6 +18,8 @@ export default class extends Controller {
     const params = new URLSearchParams({ code })
     const game = this.element.dataset.discountGame
     if (game) params.set("game", game)
+    const product = this.element.dataset.discountProduct
+    if (product) params.set("product", product)
 
     let response
     try {
@@ -48,7 +50,7 @@ export default class extends Controller {
       // (c) lock the code in
       this.setBusy(true)
     } else {
-      this.setStatus("Invalid code", "error")
+      this.setStatus(data.on_sale ? "Discount codes can't be used on products on sale." : "Invalid code", "error")
       this.setBusy(false)
     }
   }

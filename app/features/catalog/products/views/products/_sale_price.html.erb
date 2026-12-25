@@ -1,0 +1,6 @@
+<% variant = product.variants.select(&:price).min_by(&:price) %>
+<span class="ev-sale">
+  <% if product.variants.filter_map(&:price).uniq.size > 1 %><small>from</small><% end %>
+  <span class="ev-amount"><%= split_euro(variant.sale_price) %></span>
+  <s><span class="ev-sr">was </span><%= euro(variant.price) %></s>
+</span>

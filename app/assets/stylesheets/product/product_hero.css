@@ -587,6 +587,8 @@
 .hero-variant-price-discounted { font: 700 20px/1 var(--font-sans); letter-spacing: -0.01em; color: var(--ink); }
 .hero-variant-price-discounted { color: var(--success); }
 
+.hero-variant-old { font-size: 13px; color: var(--ink-muted); }
+
 /* Discount applied (discount_controller.js adds .is-discounted): old price small and struck through, plain text. */
 .hero-variant-option.is-discounted .hero-variant-price {
   font: 400 12px/1 var(--font-sans);

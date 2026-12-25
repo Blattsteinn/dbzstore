@@ -8,6 +8,8 @@
         tabindex: "-1",
         autocomplete: "off", hidden: true %>
 
+  <%= sale_notice(@product) %>
+
   <details class="hero-variant-picker" data-controller="variant-picker"
            data-action="change->variant-picker#select variant-prices-updated->variant-picker#updateSelected">
     <summary class="hero-variant-summary">
@@ -25,7 +27,7 @@
       <% @product.variants.each do |variant| %>
         <% out_of_stock = variant.stock.to_i <= 0 %>
         <label class="hero-variant-option<%= " is-out-of-stock" if out_of_stock %>"
-               data-price="<%= convert_from_cents(variant.price) %>">
+               data-price="<%= convert_from_cents(variant.sale_price) %>">
           <%= form.radio_button :variant_id, variant.id, required: true,
               disabled: out_of_stock,
               class: "hero-variant-radio" %>
@@ -38,7 +40,10 @@
           <span class="hero-variant-pricing">
             <%# With a discount applied, the original price shows struck through above the new one. %>
             <span class="hero-variant-price-row">
-              <span class="hero-variant-price ev-amount"><%= split_euro(variant.price) %></span>
+              <% if @product.on_sale? %>
+                <s class="hero-variant-old"><span class="ev-sr">was </span><%= euro(variant.price) %></s>
+              <% end %>
+              <span class="hero-variant-price ev-amount"><%= split_euro(variant.sale_price) %></span>
               <span class="hero-variant-price-discounted ev-amount" hidden></span>
             </span>
           </span>

@@ -582,4 +582,34 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     patch product_url(@product), params: { product: { sale_percentage: "0" } }
     assert_equal 0, @product.reload.sale_percentage
   end
+
+  test "a product on sale shows the sale price, the old price and the end date" do
+    travel_to Time.zone.local(2026, 12, 25, 12)
+    @product.update!(sale_percentage: 25, sale_ends_on: "2026-12-31")
+    @product.variants.create!(title: "iOS", price: 4499, stock: 1)
+    @product.variants.create!(title: "Android", price: 3999, stock: 1)
+
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+    assert_select "a.product-box .ev-sale-until", text: "25% off until 31 December"
+    assert_select "a.product-box .ev-sale small", text: "from"
+    assert_select "a.product-box .ev-sale .ev-amount", text: "€29.99"
+    assert_select "a.product-box .ev-sale s", text: "was €39.99"
+
+    get game_product_url("dokkan", @product), headers: { "User-Agent" => BROWSER_UA }
+    assert_select ".hero-purchase-form .ev-sale-until", text: "25% off until 31 December"
+    assert_select ".hero-variant-option .hero-variant-price", text: "€29.99"
+    assert_select ".hero-variant-option .hero-variant-old", text: "was €39.99"
+  end
+
+  test "a sale without an end date names no date, and an ended sale shows nothing" do
+    @product.variants.create!(title: "Android", price: 3999, stock: 1)
+    @product.update!(sale_percentage: 25)
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+    assert_select "a.product-box .ev-sale-until", text: "25% off"
+
+    @product.update!(sale_ends_on: Date.yesterday)
+    get game_products_url("dokkan"), headers: { "User-Agent" => BROWSER_UA }
+    assert_select ".ev-sale-until, .ev-sale", 0
+    assert_select "a.product-box .ev-price .ev-amount", text: "€39.99"
+  end
 end
