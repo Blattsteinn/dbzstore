@@ -3,7 +3,7 @@ require "stripe"
 class OrdersController < ApplicationController
     before_action :honeypot_check, only: [:create]
     before_action :validate_checkout, only: [:create]
-    before_action :authenticate_admin!, only: [ :update, :destroy ]
+    before_action :authenticate_admin!, only: [ :update, :destroy, :export ]
 
     def create
         order = OrdersService.place(variant: @variant, email: @email,
@@ -47,6 +47,17 @@ class OrdersController < ApplicationController
         @order = Order.find(params[:id])
         @order.destroy
         redirect_to dashboard_orders_path
+    end
+
+    def export
+        from, to = [ params[:from], params[:to] ].map { |value| Date.iso8601(value.to_s) if value.present? }
+        from, to = to, from if from && to && from > to
+        orders = Order.placed_between(from, to).includes(order_items: [ :product, :variant ]).order(:created_at, :id)
+        range  = from || to ? [ from || "start", "to", to || Date.current ].join("-") : "all-#{Date.current}"
+
+        send_data helpers.orders_csv(orders), filename: "orders-#{range}.csv", type: "text/csv"
+    rescue Date::Error
+        redirect_to dashboard_orders_path, alert: "Pick valid dates to export."
     end
 
     private

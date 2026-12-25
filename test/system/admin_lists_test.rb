@@ -183,6 +183,23 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_no_selector ".ar-tip", visible: true
   end
 
+  # --- Export ---
+
+  test "orders are exported all at once or for picked dates" do
+    visit dashboard_orders_path
+    assert_no_link "All orders"
+
+    find("summary", text: "Export CSV").click
+    assert_equal export_orders_path, URI(find_link("All orders")[:href]).request_uri
+    assert_field "From", with: Date.current.beginning_of_month.to_s
+    find_field("From").set(Date.current - 1)
+    assert_field "To", with: Date.current.to_s
+    assert_button "Export these dates"
+
+    find("h1").click
+    assert_no_button "Export these dates"
+  end
+
   # --- Copy buttons ---
 
   test "copy buttons put the order id and the formula-safe Excel row on the clipboard" do

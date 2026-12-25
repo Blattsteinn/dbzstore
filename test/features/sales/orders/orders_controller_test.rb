@@ -574,4 +574,65 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to dashboard_orders_path
   end
+
+  # ---------------------------------------------------------------
+  # GET /orders/export
+  # ---------------------------------------------------------------
+
+  def exported(params = {})
+    get export_orders_url, params: params
+    assert_response :ok
+    assert_equal "text/csv", response.media_type
+    CSV.parse(response.body.dup.force_encoding("UTF-8").delete_prefix("\uFEFF"))
+  end
+
+  def order_on(time, email: "buyer@example.com", **attributes)
+    Order.create!(email: email, created_at: Time.zone.parse(time), **attributes).tap do |order|
+      order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 128_450)
+    end
+  end
+
+  test "the export is only for the admin" do
+    get export_orders_url
+    assert_redirected_to new_user_session_path
+
+    sign_in User.create!(email: "user@example.com", password: "password123")
+    get export_orders_url
+    assert_redirected_to root_path
+  end
+
+  test "exports every order, oldest first, with the same columns as the copied row" do
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+    order_on("2026-09-02 10:00", status: "refunded")
+    first = order_on("2024-02-29 10:00", email: "=evil@example.com", status: "paid", stripe_fee: 450, contact_information: "+handle")
+    Order.create!(email: "empty@example.com", created_at: Time.zone.parse("2026-09-03"))
+
+    rows = exported
+
+    assert_equal [ "Order", "E-mail", "Product", "Variant", "Status", "Total (EUR)", "After fees (EUR)", "Date", "Contact" ], rows[0]
+    assert_equal [ first.public_id, "'=evil@example.com", "Test Product", "Basic", "paid", "1284.50", "1280.00", "2024-02-29", "'+handle" ], rows[1]
+    assert_equal [ "refunded", "1284.50", nil, "2026-09-02" ], rows[2][4..7]
+    assert_equal [ "pending", "0.00", nil, "2026-09-03" ], rows[3][4..7]
+    assert_equal 4, rows.size
+    assert_includes response.headers["Content-Disposition"], "orders-all-#{Date.current}.csv"
+  end
+
+  test "exports only the picked days, both included, in either direction" do
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+    [ "2026-08-31 23:59:59", "2026-09-01 00:00:00", "2026-09-30 23:59:59", "2026-10-01 00:00:00" ].each { |time| order_on(time) }
+
+    [ { from: "2026-09-01", to: "2026-09-30" }, { from: "2026-09-30", to: "2026-09-01" } ].each do |range|
+      assert_equal %w[2026-09-01 2026-09-30], exported(range).drop(1).map { |row| row[7] }
+      assert_includes response.headers["Content-Disposition"], "orders-2026-09-01-to-2026-09-30.csv"
+    end
+    assert_equal %w[2026-10-01], exported(from: "2026-10-01").drop(1).map { |row| row[7] }
+  end
+
+  test "an unreadable export date goes back to the orders" do
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+    get export_orders_url(from: "2026-02-31", to: "2026-03-01")
+
+    assert_redirected_to dashboard_orders_path
+    assert_equal "Pick valid dates to export.", flash[:alert]
+  end
 end

@@ -15,6 +15,7 @@ class Order < ApplicationRecord
     SQL
     ITEM_NET_SQL = "#{ITEM_GROSS_SQL} - #{ITEM_FEE_SQL}".freeze
 
+    scope :placed_between, ->(from, to) { where(created_at: from&.beginning_of_day..to&.end_of_day) }
     scope :awaiting_fee, -> { where(status: PURCHASED_STATUSES, stripe_fee: nil).where.not(stripe_session_id: nil) }
 
     before_validation :generate_public_id, on: :create

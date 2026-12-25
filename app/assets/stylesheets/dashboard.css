@@ -195,6 +195,7 @@ tr:hover .ar-copy button, .ar-copy:hover button, .ar-copy button:focus-visible {
 .ar-menu__item .ar-icon { color: var(--ink-subtle); }
 .ar-menu__item--danger, .ar-menu__item--danger .ar-icon { color: var(--danger); }
 .ar-menu__item[disabled] { opacity: .45; cursor: not-allowed; }
+.ar-menu__fields { display: grid; gap: var(--space-3); min-width: 220px; padding: var(--space-2); }
 .ar-menu__sep { height: 1px; margin: var(--space-1) 0; background: var(--border); }
 .ar-menu__note { padding: 4px var(--space-2) 6px; color: var(--ink-subtle); font-size: 12px; line-height: 16px; max-width: 220px; white-space: normal; }
 

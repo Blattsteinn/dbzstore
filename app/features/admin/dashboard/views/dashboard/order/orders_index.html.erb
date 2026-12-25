@@ -5,6 +5,28 @@
     <h1>Orders</h1>
     <div class="ar-pagehead__meta"><%= pluralize(number_with_delimiter(@total_count), "order") %><%= " matching “#{@q}”" if @q.present? %></div>
   </div>
+  <div class="ar-pagehead__actions">
+    <details class="ar-menu-wrap" data-controller="menu" data-action="toggle->menu#toggled">
+      <summary class="ar-btn ar-btn--secondary"><%= ar_icon("download") %>Export CSV</summary>
+      <div class="ar-menu">
+        <%= link_to export_orders_path, class: "ar-menu__item", data: { turbo: false } do %><%= ar_icon("orders") %>All orders<% end %>
+        <div class="ar-menu__sep"></div>
+        <%= form_with url: export_orders_path, method: :get, data: { turbo: false } do |form| %>
+          <div class="ar-menu__fields">
+            <div class="ar-field">
+              <%= form.label :from, "From", class: "ar-label" %>
+              <%= form.date_field :from, value: Date.current.beginning_of_month, class: "ar-input", required: true %>
+            </div>
+            <div class="ar-field">
+              <%= form.label :to, "To", class: "ar-label" %>
+              <%= form.date_field :to, value: Date.current, class: "ar-input", required: true %>
+            </div>
+            <%= form.button "Export these dates", type: "submit", name: nil, class: "ar-btn ar-btn--secondary" %>
+          </div>
+        <% end %>
+      </div>
+    </details>
+  </div>
 </div>
 
 <div class="ar-card">

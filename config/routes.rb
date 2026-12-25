@@ -29,7 +29,9 @@ Rails.application.routes.draw do
 
   get "discounts/check_discount", to: "discounts#check_discount", as: :check_discount, format: false
 
-  resources :orders, only: [:create, :update, :destroy], format: false
+  resources :orders, only: [:create, :update, :destroy], format: false do
+    get :export, on: :collection
+  end
   get "orders/:public_id/cancel", to: "orders#cancel_stripe_checkout", as: :cancel_stripe_checkout_order, format: false
 
   post "stripe/webhooks", to: "stripe_webhooks#create", as: :stripe_webhooks
