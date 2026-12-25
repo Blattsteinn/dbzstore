@@ -183,6 +183,23 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_no_selector ".ar-tip", visible: true
   end
 
+  test "an additional cost typed on the order page lowers the revenue and the copied row" do
+    visit dashboard_order_path(@order)
+    assert_field "Amount (optional)", with: "0.00"
+
+    fill_in "Amount (optional)", with: "abc"
+    click_button "Save cost"
+    assert_text "Additional cost must be an amount"
+
+    fill_in "Amount (optional)", with: "12,50"
+    click_button "Save cost"
+    assert_field "Amount (optional)", with: "12.50"
+    assert_equal "€26.39", find("button", text: "Copy row for Excel")["data-clipboard-text-value"].split("\t")[6]
+
+    visit dashboard_path
+    assert_selector ".ar-stat__value", text: "€26.39"
+  end
+
   # --- Export ---
 
   test "orders are exported all at once or for picked dates" do

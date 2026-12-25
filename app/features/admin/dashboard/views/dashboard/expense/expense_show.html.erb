@@ -31,13 +31,13 @@
     <div class="ar-stat__value"><%= number_with_delimiter(@pagy.count) %></div>
     <div class="ar-stat__delta"><%= @expense.days_so_far.zero? ? "Not started yet" : ar_delta(@pagy.count, @previous_count, days_label) %></div>
   </div>
-  <%= ar_revenue_stat(@net_cents, @fee_cents, awaiting: @awaiting_fee) do %>
+  <%= ar_revenue_stat(@net_cents, @fee_cents, @cost_cents, awaiting: @awaiting_fee) do %>
     <div class="ar-stat__delta"><%= @expense.days_so_far.zero? ? "Not started yet" : ar_delta(@net_cents, @previous_net_cents, days_label) %></div>
   <% end %>
   <div class="ar-stat">
     <div class="ar-stat__label">Revenue minus cost</div>
     <div class="ar-stat__value"><%= ar_money(@net_cents - @expense.amount) %></div>
-    <div class="ar-stat__delta">After Stripe fees</div>
+    <div class="ar-stat__delta">After Stripe fees and order costs</div>
   </div>
 </div>
 

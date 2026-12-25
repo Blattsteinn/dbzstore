@@ -78,4 +78,30 @@ class OrderTest < ActiveSupport::TestCase
 
     assert_equal 0, discount.reload.remaining
   end
+
+  test "the additional cost is zero by default and typed in euros" do
+    order = Order.create!(email: "buyer@example.com")
+    assert_equal [ 0, "0.00" ], [ order.additional_cost, order.additional_cost_euros ]
+
+    { "89.99" => 8999, "1,284.50" => 128_450, "5,99" => 599, "€ 12" => 1200, " " => 0 }.each do |input, cents|
+      order.additional_cost_euros = input
+      assert order.valid?, input
+      assert_equal cents, order.additional_cost
+    end
+
+    %w[abc -5 1.234 1000000.01 99999999999].each do |input|
+      order.additional_cost_euros = input
+      assert_not order.valid?, input
+      assert_equal 1, order.errors[:additional_cost].size
+    end
+  end
+
+  test "the net total is after the fee and the additional cost, and unknown without the fee" do
+    order = Order.new(email: "buyer@example.com", additional_cost: 1500)
+    order.order_items.build(quantity: 1, price: 2000)
+    assert_nil order.net_total
+
+    order.stripe_fee = 80
+    assert_equal [ 2000, 420 ], [ order.total, order.net_total ]
+  end
 end

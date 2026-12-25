@@ -23,12 +23,12 @@
                 <% if expense.note.present? %><span class="sub"><%= expense.note %></span><% end %>
               </td>
               <% if expense.ends_on %>
-                <% totals = order_totals.fetch(expense.id, { orders: 0, net: 0, fees: 0 }) %>
+                <% totals = order_totals.fetch(expense.id, { orders: 0, net: 0, fees: 0, costs: 0 }) %>
                 <td><%= ar_status_badge(*ar_expense_state(expense)) %></td>
                 <td class="ar-num"><%= ar_date_range(expense.spent_on, expense.ends_on) %></td>
                 <td class="is-num is-ink"><%= ar_money(expense.amount) %></td>
                 <td class="is-num"><%= number_with_delimiter(totals[:orders]) %></td>
-                <td class="is-num" title="<%= ar_revenue_breakdown(totals[:net], totals[:fees]) %>"><%= ar_money(totals[:net]) %></td>
+                <td class="is-num" title="<%= ar_revenue_breakdown(totals[:net], totals[:fees], totals[:costs]) %>"><%= ar_money(totals[:net]) %></td>
                 <td class="is-num is-ink"><%= ar_money(totals[:net] - expense.amount) %></td>
               <% else %>
                 <td class="ar-subtle">No duration</td>

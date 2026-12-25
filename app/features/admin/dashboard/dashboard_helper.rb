@@ -55,6 +55,8 @@ module DashboardHelper
   # which Excel/Sheets read as "plain text". Tabs/newlines would shift the columns.
   def excel_cell(value)
     text = value.to_s.gsub(/[\t\r\n]+/, " ").strip
+    return text if text.match?(/\A-€[\d,]+\.\d{2}\z/)
+
     text.match?(/\A[=+\-@]/) ? "'#{text}" : text
   end
 
@@ -271,14 +273,16 @@ module DashboardHelper
     safe_join([ tag.b("#{arrow} #{change.abs}%", class: (change.positive? ? "up" : "down")), " vs previous #{period_label}" ])
   end
 
-  def ar_revenue_breakdown(net, fees, awaiting: 0)
-    lines = [ "Revenue: #{ar_money(net)}", "Before fees: #{ar_money(net.to_i + fees.to_i)}", "Stripe fees: #{ar_money(fees)}" ]
+  def ar_revenue_breakdown(net, fees, costs, awaiting: 0)
+    before = net.to_i + fees.to_i + costs.to_i
+    lines = [ "Revenue: #{ar_money(net)}", "Before fees#{' and costs' if costs.to_i.positive?}: #{ar_money(before)}", "Stripe fees: #{ar_money(fees)}" ]
+    lines << "Additional costs: #{ar_money(costs)}" if costs.to_i.positive?
     lines << "Fee not known yet: #{pluralize(awaiting, 'order')}" if awaiting.positive?
     lines.join("\n")
   end
 
-  def ar_revenue_stat(net, fees, awaiting:, &block)
-    text = ar_revenue_breakdown(net, fees, awaiting: awaiting)
+  def ar_revenue_stat(net, fees, costs, awaiting:, &block)
+    text = ar_revenue_breakdown(net, fees, costs, awaiting: awaiting)
 
     tag.div(class: "ar-stat ar-stat--tip", tabindex: "0", aria: { label: text.tr("\n", " · ") },
             data: {
@@ -302,7 +306,7 @@ module DashboardHelper
     max = values.max
     step = 200.0 / (values.size - 1)
     points = values.each_with_index.map do |value, index|
-      y = max.positive? ? 26 - (value / max * 22) : 26
+      y = max.positive? ? 26 - ([ value, 0 ].max / max * 22) : 26
       "#{(index * step).round(1)} #{y.round(1)}"
     end
     line = "M#{points.join(' L')}"
@@ -335,7 +339,7 @@ module DashboardHelper
       aria_label: "Sales revenue over time",
       money: true
     ) do |point|
-      "#{ar_money(point[:revenue_cents])}\n#{analytics_date_label(point)}\nSales: #{number_with_delimiter(point[:sales])}\n#{ar_revenue_breakdown(point[:revenue_cents], point[:fee_cents])}"
+      "#{ar_money(point[:revenue_cents])}\n#{analytics_date_label(point)}\nSales: #{number_with_delimiter(point[:sales])}\n#{ar_revenue_breakdown(point[:revenue_cents], point[:fee_cents], point[:cost_cents])}"
     end
   end
 
@@ -371,7 +375,7 @@ module DashboardHelper
     step_x = count > 1 ? plot_w.to_f / (count - 1) : 0
 
     x_at = ->(index) { (pad_l + (count > 1 ? index * step_x : plot_w / 2.0)).round(1) }
-    y_at = ->(point) { (bottom - value_for.call(point) / top * plot_h).round(1) }
+    y_at = ->(point) { (bottom - [ value_for.call(point), 0 ].max / top * plot_h).round(1) }
     axis = ->(value) { money ? "€#{number_with_delimiter(value.round)}" : number_with_delimiter(value.round) }
 
     grid = (0..steps).map do |i|

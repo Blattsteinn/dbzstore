@@ -39,8 +39,11 @@ class OrdersController < ApplicationController
 
     def update
         @order = Order.find(params[:id])
-        @order.update!(update_params)
-        redirect_to dashboard_order_path(@order)
+        if @order.update(update_params)
+            redirect_to dashboard_order_path(@order)
+        else
+            redirect_to dashboard_order_path(@order), alert: "#{@order.errors.full_messages.to_sentence}."
+        end
     end
 
     def destroy
@@ -88,6 +91,6 @@ class OrdersController < ApplicationController
     end
 
     def update_params
-        params.expect(order: [ :status ])
+        params.expect(order: [ :status, :additional_cost_euros ])
     end
 end

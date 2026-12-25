@@ -177,6 +177,7 @@ class DashboardController < ApplicationController
 
         @net_cents    = orders.joins(:order_items).sum(Order::ITEM_NET_SQL)
         @fee_cents    = orders.joins(:order_items).sum(Order::ITEM_FEE_SQL)
+        @cost_cents   = orders.joins(:order_items).sum(Order::ITEM_COST_SQL)
         @awaiting_fee = orders.awaiting_fee.count
         @previous_count     = @expense.previous_orders.count
         @previous_net_cents = @expense.previous_orders.joins(:order_items).sum(Order::ITEM_NET_SQL)
@@ -210,15 +211,14 @@ class DashboardController < ApplicationController
         orders   = ->(range) { Order.where(created_at: range) }
         visits   = ->(range) { Ahoy::Visit.where(started_at: range) }
         views    = ->(range) { Ahoy::Event.where(name: "Viewed product", time: range) }
-        gross    = revenue.call(window).sum(Order::ITEM_GROSS_SQL)
-        net      = revenue.call(window).sum(Order::ITEM_NET_SQL)
 
         top_view = views.call(window).where.not("properties->>'title' IS NULL")
             .group(Arel.sql("properties->>'title'")).count.max_by { |_, count| count }
 
         {
-            revenue:         net,
-            stripe_fees:     gross - net,
+            revenue:         revenue.call(window).sum(Order::ITEM_NET_SQL),
+            stripe_fees:     revenue.call(window).sum(Order::ITEM_FEE_SQL),
+            order_costs:     revenue.call(window).sum(Order::ITEM_COST_SQL),
             awaiting_fee:    orders.call(window).awaiting_fee.count,
             prev_revenue:    revenue.call(previous).sum(Order::ITEM_NET_SQL),
             revenue_series:  fill_series(dates, revenue.call(window).group(sql[:orders]).sum(Order::ITEM_NET_SQL)),
@@ -338,7 +338,8 @@ class DashboardController < ApplicationController
                 "products.game_name AS game_name",
                 "SUM(order_items.quantity) AS sold_count",
                 "SUM(#{Order::ITEM_NET_SQL}) AS revenue_cents",
-                "SUM(#{Order::ITEM_FEE_SQL}) AS fee_cents"
+                "SUM(#{Order::ITEM_FEE_SQL}) AS fee_cents",
+                "SUM(#{Order::ITEM_COST_SQL}) AS cost_cents"
             )
             .order(Arel.sql("revenue_cents DESC"))
             .to_a
@@ -348,18 +349,20 @@ class DashboardController < ApplicationController
                 SALES_BUCKET_SQL.fetch(@granularity),
                 Arel.sql("COUNT(DISTINCT orders.id)"),
                 Arel.sql("SUM(#{Order::ITEM_NET_SQL})"),
-                Arel.sql("SUM(#{Order::ITEM_FEE_SQL})")
+                Arel.sql("SUM(#{Order::ITEM_FEE_SQL})"),
+                Arel.sql("SUM(#{Order::ITEM_COST_SQL})")
             )
-            .each_with_object({}) do |(time, count, revenue, fees), buckets|
+            .each_with_object({}) do |(time, count, revenue, fees, costs), buckets|
                 bucket_time = time.is_a?(String) ? Time.zone.parse(time) : time.to_time
-                buckets[bucket_time.utc.to_i] = { sales: count, revenue_cents: revenue, fee_cents: fees } if bucket_time
+                buckets[bucket_time.utc.to_i] = { sales: count, revenue_cents: revenue, fee_cents: fees, cost_cents: costs } if bucket_time
             end
 
         @sales_series = build_bucket_series do |key|
-            sales_by_bucket.fetch(key, { sales: 0, revenue_cents: 0, fee_cents: 0 })
+            sales_by_bucket.fetch(key, { sales: 0, revenue_cents: 0, fee_cents: 0, cost_cents: 0 })
         end
         @total_revenue_cents = @sales.sum { |row| row.revenue_cents.to_i }
         @total_fee_cents     = @sales.sum { |row| row.fee_cents.to_i }
+        @total_cost_cents    = @sales.sum { |row| row.cost_cents.to_i }
         @awaiting_fee        = Order.awaiting_fee.where(created_at: @range_start..@range_end).count
         @total_sold          = @sales.sum { |row| row.sold_count.to_i }
         @sales_count         = items.distinct.count("orders.id")

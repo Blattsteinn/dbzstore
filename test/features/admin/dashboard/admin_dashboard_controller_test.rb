@@ -570,14 +570,60 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_includes css_select("rect[data-chart-tooltip]").map { |bar| bar["data-chart-tooltip"] }.join, "Stripe fees: €1.00"
   end
 
-  test "the copied order row has the total after the fee next to the total, blank until it is known" do
-    known = Order.create!(email: "known@example.com", status: "paid", contact_information: "handle", stripe_fee: 55)
+  test "revenue is also after additional costs, counting an order's cost once" do
+    order = Order.create!(email: "costs@example.com", status: "paid", stripe_fee: 100, additional_cost: 1500)
+    2.times { order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2000) }
+    Order.create!(email: "refunded@example.com", status: "refunded", additional_cost: 900)
+         .order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2000)
+    ads = Expense.create!(name: "Ads", category: "marketing", amount: 400, spent_on: Date.current, ends_on: Date.current)
+    sign_in @admin
+    costs = "Stripe fees: €1.00\nAdditional costs: €15.00"
+    breakdown = "Revenue: €34.00\nBefore fees and costs: €50.00\n#{costs}"
+
+    get dashboard_url
+    assert_equal breakdown, css_select(".ar-stat--tip").first["data-chart-tooltip"]
+
+    get dashboard_analytics_url(section: "sales")
+    assert_equal breakdown, css_select(".ar-stat--tip").first["data-chart-tooltip"]
+    assert_equal breakdown, css_select("tbody td.is-ink[title]").first["title"]
+    assert_includes css_select("rect[data-chart-tooltip]").map { |bar| bar["data-chart-tooltip"] }.join, costs
+
+    get dashboard_expense_url(ads)
+    assert_includes css_select(".ar-stat--tip").first["data-chart-tooltip"], costs
+    get dashboard_expenses_url(tab: "marketing")
+    assert_includes css_select("tbody td[title]").map { |cell| cell["title"] }.join, costs
+  end
+
+  test "an order that cost more than it earned still draws the charts" do
+    order = Order.create!(email: "loss@example.com", status: "paid", stripe_fee: 100, additional_cost: 9000, created_at: 1.day.ago)
+    order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2000)
+    sign_in @admin
+
+    get dashboard_url
+    assert_response :ok
+    assert_select ".ar-stat__value", text: "-€61.00"
+    get dashboard_analytics_url(section: "sales")
+    assert_response :ok
+    assert_select ".ar-stat__value", text: "-€61.00"
+  end
+
+  test "the order page has a field for the additional cost" do
+    order = Order.create!(email: "costs@example.com", status: "paid", additional_cost: 1250)
+    sign_in @admin
+    get dashboard_order_url(order)
+
+    assert_select "input[name='order[additional_cost_euros]'][value='12.50']"
+    assert_select ".ar-btn--primary", count: 1
+  end
+
+  test "the copied order row has the total after the fee and costs next to the total, blank until it is known" do
+    known = Order.create!(email: "known@example.com", status: "paid", contact_information: "handle", stripe_fee: 55, additional_cost: 300)
     known.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
     unknown = Order.create!(email: "waiting@example.com", status: "paid", contact_information: "handle")
     unknown.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
     sign_in @admin
 
-    { known => "€9.45", unknown => "" }.each do |order, net|
+    { known => "€6.45", unknown => "" }.each do |order, net|
       get dashboard_order_url(order)
       row = css_select("button[data-clipboard-text-value*='@example.com']").first["data-clipboard-text-value"]
       cells = row.split("\t", -1)
@@ -586,7 +632,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
       get dashboard_orders_url(q: order.email)
       assert_equal row, css_select("button[aria-label='Copy row for Excel']").first["data-clipboard-text-value"]
     end
-    assert_select "td", text: "€9.45", count: 0
+    assert_select "td", text: "€6.45", count: 0
   end
 
   test "analytics sales still counts a product that was deleted" do

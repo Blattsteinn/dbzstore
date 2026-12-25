@@ -67,8 +67,8 @@ class AiExportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "/dokkan/products" ], rows(data, "visits").map { |row| row["landing_page"] }.uniq
   end
 
-  test "the monthly summary adds up sales, fees and expenses" do
-    order("a@example.com", "2026-10-31 23:59", stripe_fee: 55)
+  test "the monthly summary adds up sales, fees, additional costs and expenses" do
+    order("a@example.com", "2026-10-31 23:59", stripe_fee: 55, additional_cost: 750)
     order("a@example.com", "2026-11-01 00:00", stripe_fee: 60)
     order("b@example.com", "2026-11-20", status: "refunded", stripe_fee: 60)
     Expense.create!(name: "Ads", category: "marketing", amount: 500, spent_on: "2026-11-01", ends_on: "2026-11-14")
@@ -76,12 +76,12 @@ class AiExportsControllerTest < ActionDispatch::IntegrationTest
     RecurringExpense.create!(name: "Railway", category: "hosting", amount: 499, day: 20)
     data = export
 
-    assert_equal [ [ "2026-10", 1, 20.0, 0.55, 19.45, 0.0, 19.45, 0, 0 ],
-                   [ "2026-11", 1, 20.0, 0.6, 19.4, 5.0, 14.4, 0, 0 ],
-                   [ "2026-12", 0, 0.0, 0.0, 0.0, 12.99, -12.99, 0, 0 ] ], data["monthly_summary"]["rows"]
+    assert_equal [ [ "2026-10", 1, 20.0, 0.55, 7.5, 11.95, 0.0, 11.95, 0, 0 ],
+                   [ "2026-11", 1, 20.0, 0.6, 0.0, 19.4, 5.0, 14.4, 0, 0 ],
+                   [ "2026-12", 0, 0.0, 0.0, 0.0, 0.0, 12.99, -12.99, 0, 0 ] ], data["monthly_summary"]["rows"]
     assert_equal({ "date" => "2026-11-01", "runs_until" => "2026-11-14", "amount" => 5.0 }, rows(data, "expenses").first.slice("date", "runs_until", "amount"))
     assert_equal 4.99, rows(data, "recurring_expenses").first["amount"]
-    assert_equal [ 20.0, 0.55 ], rows(data, "orders").first.values_at("total", "stripe_fee")
+    assert_equal [ 20.0, 0.55, 7.5 ], rows(data, "orders").first.values_at("total", "stripe_fee", "additional_cost")
   end
 
   test "every table is explained, and an empty shop still exports" do

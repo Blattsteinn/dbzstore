@@ -551,6 +551,29 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "paid", order.reload.status
   end
 
+  test "admin can set and clear an order's additional cost without touching the status" do
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+    order = Order.create!(email: @email, status: "paid")
+
+    { "12,50" => 1250, "" => 0 }.each do |input, cents|
+      patch order_url(order), params: { order: { additional_cost_euros: input } }
+
+      assert_redirected_to dashboard_order_path(order)
+      assert_equal [ cents, "paid" ], order.reload.values_at(:additional_cost, :status)
+    end
+  end
+
+  test "an unreadable additional cost is refused with a message" do
+    sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
+    order = Order.create!(email: @email, status: "paid", additional_cost: 700)
+
+    patch order_url(order), params: { order: { additional_cost_euros: "abc" } }
+
+    assert_redirected_to dashboard_order_path(order)
+    assert_equal "Additional cost must be an amount between €0 and €1,000,000, like 12.99.", flash[:alert]
+    assert_equal 700, order.reload.additional_cost
+  end
+
   # ---------------------------------------------------------------
   # DELETE /orders/:id (destroy) — admin only
   # ---------------------------------------------------------------
@@ -604,13 +627,13 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
   test "exports every order, oldest first, with the same columns as the copied row" do
     sign_in User.create!(email: "admin@example.com", password: "password123", admin: true)
     order_on("2026-09-02 10:00", status: "refunded")
-    first = order_on("2024-02-29 10:00", email: "=evil@example.com", status: "paid", stripe_fee: 450, contact_information: "+handle")
+    first = order_on("2024-02-29 10:00", email: "=evil@example.com", status: "paid", stripe_fee: 450, additional_cost: 10_000, contact_information: "+handle")
     Order.create!(email: "empty@example.com", created_at: Time.zone.parse("2026-09-03"))
 
     rows = exported
 
-    assert_equal [ "Order", "E-mail", "Product", "Variant", "Status", "Total (EUR)", "After fees (EUR)", "Date", "Contact" ], rows[0]
-    assert_equal [ first.public_id, "'=evil@example.com", "Test Product", "Basic", "paid", "1284.50", "1280.00", "2024-02-29", "'+handle" ], rows[1]
+    assert_equal [ "Order", "E-mail", "Product", "Variant", "Status", "Total (EUR)", "After fees and costs (EUR)", "Date", "Contact" ], rows[0]
+    assert_equal [ first.public_id, "'=evil@example.com", "Test Product", "Basic", "paid", "1284.50", "1180.00", "2024-02-29", "'+handle" ], rows[1]
     assert_equal [ "refunded", "1284.50", nil, "2026-09-02" ], rows[2][4..7]
     assert_equal [ "pending", "0.00", nil, "2026-09-03" ], rows[3][4..7]
     assert_equal 4, rows.size

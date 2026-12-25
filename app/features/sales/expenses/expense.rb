@@ -18,8 +18,9 @@ class Expense < ApplicationRecord
          .where(expenses: { id: expenses.map(&:id) })
          .group("expenses.id")
          .pluck("expenses.id", Arel.sql("COUNT(DISTINCT orders.id)"),
-                Arel.sql("SUM(#{Order::ITEM_NET_SQL})"), Arel.sql("SUM(#{Order::ITEM_FEE_SQL})"))
-         .to_h { |id, orders, net, fees| [ id, { orders: orders, net: net.to_i, fees: fees.to_i } ] }
+                Arel.sql("SUM(#{Order::ITEM_NET_SQL})"), Arel.sql("SUM(#{Order::ITEM_FEE_SQL})"),
+                Arel.sql("SUM(#{Order::ITEM_COST_SQL})"))
+         .to_h { |id, orders, net, fees, costs| [ id, { orders: orders, net: net.to_i, fees: fees.to_i, costs: costs.to_i } ] }
   end
 
   def days

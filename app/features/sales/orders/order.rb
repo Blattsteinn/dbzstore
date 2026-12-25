@@ -9,11 +9,10 @@ class Order < ApplicationRecord
     PURCHASED_STATUSES = %w[paid].freeze
 
     ITEM_GROSS_SQL = "COALESCE(order_items.price, 0) * order_items.quantity".freeze
-    ITEM_FEE_SQL = <<~SQL.squish.freeze
-      CASE WHEN order_items.id = (SELECT MIN(first_items.id) FROM order_items first_items WHERE first_items.order_id = orders.id)
-      THEN COALESCE(orders.stripe_fee, 0) ELSE 0 END
-    SQL
-    ITEM_NET_SQL = "#{ITEM_GROSS_SQL} - #{ITEM_FEE_SQL}".freeze
+    FIRST_ITEM_SQL = "order_items.id = (SELECT MIN(first_items.id) FROM order_items first_items WHERE first_items.order_id = orders.id)".freeze
+    ITEM_FEE_SQL = "CASE WHEN #{FIRST_ITEM_SQL} THEN COALESCE(orders.stripe_fee, 0) ELSE 0 END".freeze
+    ITEM_COST_SQL = "CASE WHEN #{FIRST_ITEM_SQL} THEN orders.additional_cost ELSE 0 END".freeze
+    ITEM_NET_SQL = "#{ITEM_GROSS_SQL} - #{ITEM_FEE_SQL} - #{ITEM_COST_SQL}".freeze
 
     scope :placed_between, ->(from, to) { where(created_at: from&.beginning_of_day..to&.end_of_day) }
     scope :awaiting_fee, -> { where(status: PURCHASED_STATUSES, stripe_fee: nil).where.not(stripe_session_id: nil) }
@@ -30,6 +29,10 @@ class Order < ApplicationRecord
     validates :email, length: { maximum: EMAIL_MAX_LENGTH }, on: :create
     validates :contact_information, length: { maximum: CONTACT_MAX_LENGTH }, on: :create
 
+    MAX_ADDITIONAL_COST = 100_000_000
+    validates :additional_cost, numericality: { only_integer: true, in: 0..MAX_ADDITIONAL_COST,
+                                                message: "must be an amount between €0 and €1,000,000, like 12.99" }
+
     belongs_to :user, optional: true
     has_many :order_items, dependent: :destroy
 
@@ -38,6 +41,22 @@ class Order < ApplicationRecord
     # A pending order holds one use of its discount code (taken at checkout);
     # destroying it (cancelled / expired / failed checkout) gives the use back.
     after_destroy :release_discount, if: -> { status == "pending" && discount_id.present? }
+
+    def additional_cost_euros
+        format("%.2f", additional_cost / 100.0) if additional_cost
+    end
+
+    def additional_cost_euros=(value)
+        self.additional_cost = value.blank? ? 0 : Euros.to_cents(value)
+    end
+
+    def total
+        order_items.sum { |item| item.price.to_i * item.quantity.to_i }
+    end
+
+    def net_total
+        total - stripe_fee - additional_cost if stripe_fee
+    end
 
     def paid?
         status == "paid"

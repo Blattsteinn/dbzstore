@@ -72,7 +72,7 @@
           <% @orders.each do |order| %>
             <%
               item  = order.order_items.first
-              total = order.order_items.sum { |line| line.price.to_i * line.quantity.to_i }
+              total = order.total
               # Excel row: date stays yyyy-mm-dd (not ar_datetime) so Excel reads it as a date. Keep in sync with order_show.
               copy_line = excel_row([
                 order.public_id,
@@ -81,7 +81,7 @@
                 item&.variant&.title,
                 order.status,
                 ar_money(total),
-                (ar_money(total - order.stripe_fee) if order.stripe_fee),
+                (ar_money(order.net_total) if order.net_total),
                 order.created_at.in_time_zone.strftime("%Y-%m-%d"),
                 order.contact_information
               ])

@@ -15,6 +15,11 @@ class DashboardHelperTest < ActionView::TestCase
     assert_equal "'@handle", excel_cell("@handle")
   end
 
+  test "excel_cell keeps a negative amount as a number, but nothing that only starts like one" do
+    assert_equal "-€1,261.00", excel_cell(ar_money(-126_100))
+    assert_equal "'-€1.00+cmd", excel_cell("-€1.00+cmd")
+  end
+
   test "excel_cell removes tabs and newlines, also in front of a formula" do
     assert_equal "a b c", excel_cell("a\tb\r\nc")
     assert_equal "'=1+1", excel_cell("\t=1+1")

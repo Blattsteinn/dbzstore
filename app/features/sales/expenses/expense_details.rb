@@ -21,12 +21,10 @@ module ExpenseDetails
 
   def amount_euros=(value)
     @amount_euros_input = nil
-    text = value.to_s.delete("€ ").strip
-    return self.amount = nil if text.empty?
+    return self.amount = nil if value.to_s.delete("€ ").strip.empty?
 
-    text = text.include?(".") ? text.delete(",") : text.tr(",", ".")
-    if text.match?(/\A\d+(\.\d{1,2})?\z/)
-      self.amount = (BigDecimal(text) * 100).round.to_i
+    if (cents = Euros.to_cents(value))
+      self.amount = cents
     else
       @amount_euros_input = value.to_s
     end

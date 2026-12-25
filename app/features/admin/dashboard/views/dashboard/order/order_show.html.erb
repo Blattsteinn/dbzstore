@@ -1,5 +1,5 @@
 <% content_for :title, "Order #{@order.public_id}" %>
-<% total = @order.order_items.sum { |item| item.price.to_i * item.quantity.to_i } %>
+<% total = @order.total %>
 <% first_item = @order.order_items.first %>
 
 <nav class="ar-crumbs" aria-label="Breadcrumb">
@@ -30,7 +30,7 @@
          first_item&.variant&.title,
          @order.status,
          ar_money(total),
-         (ar_money(total - @order.stripe_fee) if @order.stripe_fee),
+         (ar_money(@order.net_total) if @order.net_total),
          @order.created_at.in_time_zone.strftime("%Y-%m-%d"),
          @order.contact_information
        ]) %>
@@ -120,6 +120,25 @@
           </div>
           <div class="ar-form-actions">
             <%= form.submit "Update status", class: "ar-btn ar-btn--primary" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="ar-card">
+      <div class="ar-card__head"><h2 class="ar-card__title">Additional cost</h2></div>
+      <div class="ar-card__body">
+        <%= form_with model: @order, method: :patch, class: "ar-form" do |form| %>
+          <div class="ar-field">
+            <%= form.label :additional_cost_euros, class: "ar-label" do %>Amount <span class="opt">(optional)</span><% end %>
+            <div class="ar-affix">
+              <span>€</span>
+              <%= form.text_field :additional_cost_euros, class: "ar-input ar-num", inputmode: "decimal", autocomplete: "off" %>
+            </div>
+            <span class="ar-help">What this order cost you, e.g. buying the account. Subtracted from revenue.</span>
+          </div>
+          <div class="ar-form-actions">
+            <%= form.submit "Save cost", class: "ar-btn ar-btn--secondary" %>
           </div>
         <% end %>
       </div>
