@@ -177,7 +177,7 @@
 .ev-stat b { font: 700 13px/1 var(--font-sans); color: var(--ink); }
 .ev-stat--stone b { color: var(--stone); }
 .ev-stat span:not(.ev-gem) { font: 500 13px/1 var(--font-sans); }
-.ev-gem { width: 10px; height: 12px; flex: none; background: var(--stone); clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); }
+.ev-gem { width: 12px; height: 16px; flex: none; background: url("DS_icon.webp") center / contain no-repeat; }
 
 /* ---------- Art (product / game images) ---------- */
 .ev-art-ph {
