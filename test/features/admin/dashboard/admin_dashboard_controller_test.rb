@@ -607,6 +607,35 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select ".ar-stat__value", text: "-€61.00"
   end
 
+  test "orders can be narrowed to one game, together with the status and search" do
+    Order.destroy_all
+    Game.find_or_create_by!(name: "legends") { |game| game.official_name = "Dragon Ball Legends" }
+    other = Product.create!(title: "Legends one", game_name: "legends", visibility: "live", deliverables: "static", payment_type: "single_payment")
+    variant = Variant.create!(product: other, title: "Android", price: 1000, stock: 1)
+    { "a@example.com" => "paid", "b@example.com" => "refunded" }.each do |email, status|
+      order = Order.create!(email: email, status: status)
+      2.times { order.order_items.create!(product: other, variant: variant, quantity: 1, price: 1000) }
+    end
+    Order.create!(email: "dokkan@example.com", status: "paid").order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
+    sign_in @admin
+    customers = -> { css_select("tbody td.is-trunc .is-primary").map(&:text) }
+
+    get dashboard_orders_url(game_name: "legends")
+    assert_equal %w[b@example.com a@example.com], customers.call
+    assert_equal %w[2 0 1 1], css_select(".ar-seg .count").map(&:text)
+    assert_select "select[name=game_name] option[selected]", text: "Dragon Ball Legends"
+    assert_select ".ar-seg a[href=?]", dashboard_orders_path(status: "paid", game_name: "legends")
+
+    get dashboard_orders_url(game_name: "legends", status: "paid", q: "example")
+    assert_equal %w[a@example.com], customers.call
+
+    get dashboard_orders_url(game_name: "")
+    assert_equal 3, customers.call.size
+
+    get dashboard_orders_url(game_name: "gone")
+    assert_select "a", text: "Clear filters"
+  end
+
   test "the order page has a field for the additional cost" do
     order = Order.create!(email: "costs@example.com", status: "paid", additional_cost: 1250)
     sign_in @admin

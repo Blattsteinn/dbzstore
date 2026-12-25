@@ -120,6 +120,16 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_selector "tr[data-href='#{dashboard_order_path(@order)}']"
   end
 
+  test "choosing a game narrows the orders and keeps the status" do
+    visit dashboard_orders_path(status: "paid")
+    find("select[name=game_name]").select("Dragon Ball Legends")
+    assert_no_selector "tr[data-href]"
+
+    find("select[name=game_name]").select("DBZ Dokkan Battle")
+    assert_selector "tr[data-href]", count: 1
+    assert_selector ".ar-seg a[aria-current=true]", text: "Paid"
+  end
+
   # --- Reorder mode ---
 
   test "reorder mode moves rows with the arrow keys and saves the new order" do

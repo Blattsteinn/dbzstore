@@ -63,8 +63,9 @@ class DashboardController < ApplicationController
     def orders_index
         @q = params[:q].to_s.strip
         @status = Array(params[:status]).compact_blank & ORDER_STATUSES
+        @game_name = params[:game_name].to_s.presence
 
-        base = Order.all
+        base = @game_name ? Order.for_game_name(@game_name) : Order.all
         if @q.present?
             term = "%#{Order.sanitize_sql_like(@q)}%"
             base = base.where("orders.email ILIKE :term OR orders.public_id ILIKE :term OR orders.contact_information ILIKE :term", term: term)

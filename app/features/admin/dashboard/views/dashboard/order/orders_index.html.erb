@@ -3,7 +3,7 @@
 <div class="ar-pagehead">
   <div>
     <h1>Orders</h1>
-    <div class="ar-pagehead__meta"><%= pluralize(number_with_delimiter(@total_count), "order") %><%= " matching “#{@q}”" if @q.present? %></div>
+    <div class="ar-pagehead__meta"><%= pluralize(number_with_delimiter(@total_count), "order") %><%= " in #{ar_game_name(@game_name)}" if @game_name %><%= " matching “#{@q}”" if @q.present? %></div>
   </div>
   <div class="ar-pagehead__actions">
     <details class="ar-menu-wrap" data-controller="menu" data-action="toggle->menu#toggled">
@@ -33,11 +33,11 @@
   <%= form_with url: dashboard_orders_path, method: :get, class: "ar-toolbar",
       data: { controller: "auto-submit", turbo_action: "replace" } do %>
     <nav class="ar-seg" aria-label="Status">
-      <%= link_to dashboard_orders_path(q: @q.presence), aria: { current: @status.empty?.to_s } do %>
+      <%= link_to dashboard_orders_path(q: @q.presence, game_name: @game_name), aria: { current: @status.empty?.to_s } do %>
         All <span class="count"><%= number_with_delimiter(@total_count) %></span>
       <% end %>
       <% DashboardController::ORDER_STATUSES.each do |status| %>
-        <%= link_to dashboard_orders_path(status: status, q: @q.presence), aria: { current: (@status == [status]).to_s } do %>
+        <%= link_to dashboard_orders_path(status: status, q: @q.presence, game_name: @game_name), aria: { current: (@status == [status]).to_s } do %>
           <%= status.humanize %> <span class="count"><%= number_with_delimiter(@status_counts.fetch(status, 0)) %></span>
         <% end %>
       <% end %>
@@ -46,6 +46,8 @@
     <% @status.each do |status| %>
       <%= hidden_field_tag "status[]", status, id: nil %>
     <% end %>
+    <%= select_tag :game_name, options_for_select([["All games", ""]] + navigation_games.map { |game| [game.official_name, game.name] }, @game_name.to_s),
+        class: "ar-select", "aria-label": "Game", data: { action: "change->auto-submit#submit" } %>
     <label class="ar-search">
       <%= ar_icon("search") %>
       <span class="ar-sr">Search orders</span>
@@ -130,7 +132,7 @@
       <%= ar_icon("orders") %>
       <h3>No orders found</h3>
       <p>
-        <% if @q.present? || @status.any? %>
+        <% if @q.present? || @status.any? || @game_name %>
           Nothing matches these filters.
           <%= link_to "Clear filters", dashboard_orders_path, class: "ar-link" %>
         <% else %>
