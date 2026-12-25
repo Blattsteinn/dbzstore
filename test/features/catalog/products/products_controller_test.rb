@@ -612,4 +612,34 @@ class ProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".ev-sale-until, .ev-sale", 0
     assert_select "a.product-box .ev-price .ev-amount", text: "€39.99"
   end
+
+  test "the editor shows whether a sale is running or has ended" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+    badge = "#edit-product-form .ar-badge"
+
+    get edit_product_url(@product)
+    assert_select "input[name='product[sale_percentage]'][value='0']"
+    assert_select badge, 0
+
+    @product.update!(sale_percentage: 25, sale_ends_on: Date.current)
+    get edit_product_url(@product)
+    assert_select badge, text: "On sale"
+    assert_select "input[name='product[sale_ends_on]'][value=?]", Date.current.iso8601
+    assert_select ".ar-split__side .ar-kv", text: /Sale\s*25% off/
+
+    @product.update!(sale_ends_on: Date.yesterday)
+    get edit_product_url(@product)
+    assert_select badge, text: "Ended"
+    assert_select ".ar-split__side .ar-kv", text: /% off/, count: 0
+  end
+
+  test "a sale above the limit is not saved and the editor says why" do
+    sign_in User.create!(email: "admin@example.com", password: "password", admin: true)
+
+    patch product_url(@product), params: { product: { sale_percentage: "95" } }
+
+    assert_response :unprocessable_entity
+    assert_select ".ar-callout--error", text: /Sale percentage must be in 0\.\.90/
+    assert_equal 0, @product.reload.sale_percentage
+  end
 end

@@ -183,4 +183,20 @@ class AdminProductEditorTest < ApplicationSystemTestCase
     assert_text "deleted"
     assert_not Product.exists?(@product.id)
   end
+
+  test "a sale is started and ended from the editor" do
+    last_day = 5.days.from_now.to_date
+    open_editor
+    fill_in "Sale (%)", with: "25"
+    fill_in "Last day", with: last_day
+    assert_selector UNSAVED
+    save
+    assert_equal [25, last_day], [@product.reload.sale_percentage, @product.sale_ends_on]
+
+    open_editor
+    assert_selector ".ar-badge", text: "On sale"
+    fill_in "Sale (%)", with: "0"
+    save
+    assert_not @product.reload.on_sale?
+  end
 end

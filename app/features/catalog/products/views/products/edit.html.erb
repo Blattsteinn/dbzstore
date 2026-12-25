@@ -1,6 +1,7 @@
 <% content_for :title, "Edit #{@product.title_in_database.presence || @product.title}" %>
 <% content_for :flash_inline, "1" %>
 <% saved_title = @product.title_in_database.presence || "Untitled product" %>
+<% sale_state = ar_sale_state(@product) %>
 <% visibility_options = [["Live", "live"], ["Hidden", "hidden"], ["Private", "private"], ["On hold", "on_hold"]] %>
 
 <div data-controller="dirty-form">
@@ -69,6 +70,33 @@
               Featured: show first on the game page
             </label>
             <span class="ar-help">The order is set with Featured &amp; order on the products list.</span>
+          </div>
+        </section>
+
+        <section class="ar-section">
+          <header>
+            <div>
+              <h2>Sale</h2>
+              <p>Takes a percentage off every variant, for everyone. Discount codes don’t work on a product on sale.</p>
+            </div>
+            <%= ar_status_badge(*sale_state) if sale_state %>
+          </header>
+          <div class="body">
+            <div class="ar-grid ar-grid--2">
+              <div class="ar-field">
+                <%= form.label :sale_percentage, "Sale (%)", class: "ar-label" %>
+                <div class="ar-affix">
+                  <%= form.number_field :sale_percentage, class: "ar-input ar-num", min: 0, max: Product::MAX_SALE_PERCENTAGE, step: 1, required: true %>
+                  <span>%</span>
+                </div>
+                <span class="ar-help">0 means no sale. Up to <%= Product::MAX_SALE_PERCENTAGE %>%.</span>
+              </div>
+              <div class="ar-field">
+                <%= form.label :sale_ends_on, "Last day", class: "ar-label" %>
+                <%= form.date_field :sale_ends_on, class: "ar-input" %>
+                <span class="ar-help">Ends at midnight UTC after this day. Empty: runs until you set the sale to 0.</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -253,6 +281,9 @@
           </div>
           <% @product.variants.select(&:persisted?).each do |v| %>
             <div class="ar-kv"><span><%= v.title_in_database %></span><b class="ar-num"><%= v.price_in_database ? ar_money(v.price_in_database) : "—" %></b></div>
+          <% end %>
+          <% if sale_state&.first == "active" %>
+            <div class="ar-kv"><span>Sale</span><b class="ar-num"><%= @product.sale_percentage_in_database %>% off</b></div>
           <% end %>
         </div>
       </div>

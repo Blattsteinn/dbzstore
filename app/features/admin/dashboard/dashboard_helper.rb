@@ -168,6 +168,12 @@ module DashboardHelper
     end
   end
 
+  def ar_sale_state(product)
+    return unless product.sale_percentage_in_database.positive?
+
+    product.sale_ends_on_in_database&.past? ? [ "closed", "Ended" ] : [ "active", "On sale" ]
+  end
+
   def ar_expense_state(expense)
     if expense.spent_on.future? then [ "pending", "Not started" ]
     elsif expense.ends_on.past? then [ "closed", "Ended" ]
