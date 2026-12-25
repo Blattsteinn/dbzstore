@@ -203,9 +203,10 @@ class AdminListsTest < ApplicationSystemTestCase
     cells = page.evaluate_script("window.__copied").split("\t")
     assert_equal @order.public_id, cells[0]
     assert_equal "'=buyer@example.com", cells[1]
-    assert_equal ["Alpha Account", "Android", "paid", "€39.99"], cells[2..5]
-    assert_match(/\A\d{4}-\d{2}-\d{2}\z/, cells[6])
-    assert_equal "discordname", cells[7]
+    assert_equal ["Alpha Account", "Android", "paid", "€39.99", "€38.89"], cells[2..6]
+    assert_match(/\A\d{4}-\d{2}-\d{2}\z/, cells[7])
+    assert_equal "discordname", cells[8]
+    assert_no_text "€38.89"
 
     # The row itself was not opened by clicking its buttons.
     assert_current_path dashboard_orders_path, ignore_query: true

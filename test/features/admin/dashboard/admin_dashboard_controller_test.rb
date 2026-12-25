@@ -485,6 +485,25 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_includes css_select("rect[data-chart-tooltip]").map { |bar| bar["data-chart-tooltip"] }.join, "Stripe fees: €1.00"
   end
 
+  test "the copied order row has the total after the fee next to the total, blank until it is known" do
+    known = Order.create!(email: "known@example.com", status: "paid", contact_information: "handle", stripe_fee: 55)
+    known.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
+    unknown = Order.create!(email: "waiting@example.com", status: "paid", contact_information: "handle")
+    unknown.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 1000)
+    sign_in @admin
+
+    { known => "€9.45", unknown => "" }.each do |order, net|
+      get dashboard_order_url(order)
+      row = css_select("button[data-clipboard-text-value*='@example.com']").first["data-clipboard-text-value"]
+      cells = row.split("\t", -1)
+
+      assert_equal [ "€10.00", net, order.created_at.strftime("%Y-%m-%d"), "handle" ], cells[5..]
+      get dashboard_orders_url(q: order.email)
+      assert_equal row, css_select("button[aria-label='Copy row for Excel']").first["data-clipboard-text-value"]
+    end
+    assert_select "td", text: "€9.45", count: 0
+  end
+
   test "analytics sales still counts a product that was deleted" do
     @product.destroy
     sign_in @admin

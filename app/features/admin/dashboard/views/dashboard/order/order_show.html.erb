@@ -30,6 +30,7 @@
          first_item&.variant&.title,
          @order.status,
          ar_money(total),
+         (ar_money(total - @order.stripe_fee) if @order.stripe_fee),
          @order.created_at.in_time_zone.strftime("%Y-%m-%d"),
          @order.contact_information
        ]) %>
