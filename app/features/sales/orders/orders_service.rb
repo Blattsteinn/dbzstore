@@ -81,6 +81,7 @@ class OrdersService
             return false unless discount
 
             send_purchase_emails(order, discount, serial, deliverables)
+            StripeFeeJob.perform_later(order)
             true
         end
 

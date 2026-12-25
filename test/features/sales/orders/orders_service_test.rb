@@ -94,6 +94,7 @@ class OrdersServiceTest < ActiveSupport::TestCase
     assert_equal ["dokkan", 20, 1, 1], [discount.game_name, discount.percentage, discount.amount, discount.remaining]
     assert_in_delta 3.months.from_now, discount.expires_at, 60
     assert_equal [["PurchaseSuccessMailerStatic", "successful_purchase"], ["ToSelfMailer", "mail_self"]], enqueued_mails
+    assert_enqueued_with(job: StripeFeeJob, args: [order])
   end
 
   test "fulfill a second time changes nothing and returns false" do

@@ -8,6 +8,8 @@ class Order < ApplicationRecord
     # Statuses that mean the customer actually paid.
     PURCHASED_STATUSES = %w[paid].freeze
 
+    scope :awaiting_fee, -> { where(status: PURCHASED_STATUSES, stripe_fee: nil).where.not(stripe_session_id: nil) }
+
     before_validation :generate_public_id, on: :create
     validates :status, inclusion: { in: STATUSES }
 
