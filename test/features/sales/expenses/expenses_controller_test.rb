@@ -5,7 +5,7 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     @expense = Expense.create!(name: "Railway", category: "hosting", amount: 2000, spent_on: "2026-12-01")
-    @attributes = { name: "Reddit ads", note: "Launch", category: "marketing", amount_euros: "45,50", spent_on: "2026-12-07", monthly: "1" }
+    @attributes = { name: "Reddit ads", note: "Launch", category: "marketing", amount_euros: "45,50", spent_on: "2026-12-07" }
   end
 
   def sign_in_as_admin
@@ -54,7 +54,7 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to dashboard_expenses_url
     expense = Expense.find_by!(name: "Reddit ads")
-    assert_equal [ "Launch", "marketing", 4550, Date.new(2026, 12, 7), true ],
+    assert_equal [ "Launch", "marketing", 4550, Date.new(2026, 12, 7), false ],
                  expense.values_at(:note, :category, :amount, :spent_on, :monthly)
   end
 

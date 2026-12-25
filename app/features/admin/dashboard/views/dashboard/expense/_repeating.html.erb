@@ -1,0 +1,44 @@
+<div class="ar-card">
+  <% if recurring_expenses.any? %>
+    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+      <table class="ar-table">
+        <thead>
+          <tr>
+            <th>Expense</th>
+            <th>Category</th>
+            <th>Repeats</th>
+            <th>Next</th>
+            <th class="is-num">Price</th>
+            <th class="is-action"><span class="ar-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recurring_expenses.each do |recurring_expense| %>
+            <tr data-href="<%= edit_recurring_expense_path(recurring_expense) %>">
+              <td class="is-wrap"><%= link_to recurring_expense.name, edit_recurring_expense_path(recurring_expense), class: "ar-rowlink" %></td>
+              <td><%= recurring_expense.category.humanize %></td>
+              <td>Monthly on the <%= recurring_expense.day.ordinalize %></td>
+              <td class="ar-num"><%= ar_date(recurring_expense.next_on) %></td>
+              <td class="is-num is-ink"><%= ar_money(recurring_expense.amount) %></td>
+              <td class="is-action">
+                <%= ar_row_menu do %>
+                  <%= link_to edit_recurring_expense_path(recurring_expense), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                  <div class="ar-menu__sep"></div>
+                  <%= ar_menu_delete "Delete repeating expense", recurring_expense_path(recurring_expense),
+                      confirm_title: "Delete repeating “#{truncate(recurring_expense.name, length: 60)}”?",
+                      confirm_body: "No new ones are added. Expenses already added stay in the list." %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="ar-empty">
+      <%= ar_icon("calendar") %>
+      <h3>Nothing repeats yet</h3>
+      <p>Add costs you pay every month, like hosting, and they are recorded for you.</p>
+    </div>
+  <% end %>
+</div>

@@ -131,7 +131,7 @@ module DashboardHelper
     when "discounts" then :discounts
     when "faqs" then :faqs
     when "response_templates" then :response_templates
-    when "expenses" then :expenses
+    when "expenses", "recurring_expenses" then :expenses
     when "orders" then :orders
     when "two_factors" then :two_factor
     end

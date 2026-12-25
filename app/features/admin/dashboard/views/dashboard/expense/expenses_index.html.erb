@@ -3,89 +3,108 @@
 <div class="ar-pagehead">
   <div>
     <h1>Expenses</h1>
-    <div class="ar-pagehead__meta"><%= pluralize(number_with_delimiter(@pagy.count), "expense") %> · <%= ar_money(@total_cents) %></div>
+    <div class="ar-pagehead__meta">
+      <% if @tab == "repeating" %>
+        <%= pluralize(@recurring_expenses.size, "repeating expense") %> · <%= ar_money(@monthly_cents) %> a month
+      <% else %>
+        <%= pluralize(number_with_delimiter(@pagy.count), "expense") %> · <%= ar_money(@total_cents) %>
+      <% end %>
+    </div>
   </div>
   <div class="ar-pagehead__actions">
-    <%= link_to new_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New expense<% end %>
+    <% if @tab == "repeating" %>
+      <%= link_to new_recurring_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New repeating expense<% end %>
+    <% else %>
+      <%= link_to new_expense_path, class: "ar-btn ar-btn--primary" do %><%= ar_icon("plus") %>New expense<% end %>
+    <% end %>
   </div>
 </div>
 
-<div class="ar-stats">
-  <div class="ar-stat">
-    <div class="ar-stat__label">This month</div>
-    <div class="ar-stat__value"><%= ar_money(@this_month_cents) %></div>
-    <div class="ar-stat__delta"><%= Date.current.strftime("%B %Y") %>, so far</div>
-  </div>
-  <div class="ar-stat">
-    <div class="ar-stat__label">Last month</div>
-    <div class="ar-stat__value"><%= ar_money(@last_month_cents) %></div>
-    <div class="ar-stat__delta"><%= Date.current.last_month.strftime("%B %Y") %></div>
-  </div>
-  <div class="ar-stat">
-    <div class="ar-stat__label">Monthly costs</div>
-    <div class="ar-stat__value"><%= ar_money(@monthly_cents) %></div>
-    <div class="ar-stat__delta">Part of this month’s total</div>
-  </div>
-</div>
+<nav class="ar-tabs" aria-label="Expenses">
+  <%= link_to "All expenses", dashboard_expenses_path, aria: { current: (@tab == "expenses" ? "page" : nil) } %>
+  <%= link_to "Repeating", dashboard_expenses_path(tab: "repeating"), aria: { current: (@tab == "repeating" ? "page" : nil) } %>
+</nav>
 
-<div class="ar-card">
-  <div class="ar-toolbar">
-    <nav class="ar-seg" aria-label="Category">
-      <%= link_to dashboard_expenses_path, aria: { current: @category.nil?.to_s } do %>
-        All <span class="count"><%= @category_counts.values.sum %></span>
-      <% end %>
-      <% Expense::CATEGORIES.each do |category| %>
-        <%= link_to dashboard_expenses_path(category: category), aria: { current: (@category == category).to_s } do %>
-          <%= category.humanize %> <span class="count"><%= @category_counts.fetch(category, 0) %></span>
+<% if @tab == "repeating" %>
+  <%= render "dashboard/expense/repeating", recurring_expenses: @recurring_expenses %>
+<% else %>
+  <div class="ar-stats">
+    <div class="ar-stat">
+      <div class="ar-stat__label">This month</div>
+      <div class="ar-stat__value"><%= ar_money(@this_month_cents) %></div>
+      <div class="ar-stat__delta"><%= Date.current.strftime("%B %Y") %>, so far</div>
+    </div>
+    <div class="ar-stat">
+      <div class="ar-stat__label">Last month</div>
+      <div class="ar-stat__value"><%= ar_money(@last_month_cents) %></div>
+      <div class="ar-stat__delta"><%= Date.current.last_month.strftime("%B %Y") %></div>
+    </div>
+    <div class="ar-stat">
+      <div class="ar-stat__label">Monthly costs</div>
+      <div class="ar-stat__value"><%= ar_money(@monthly_cents) %></div>
+      <div class="ar-stat__delta">From repeating expenses</div>
+    </div>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-toolbar">
+      <nav class="ar-seg" aria-label="Category">
+        <%= link_to dashboard_expenses_path, aria: { current: @category.nil?.to_s } do %>
+          All <span class="count"><%= @category_counts.values.sum %></span>
         <% end %>
-      <% end %>
-    </nav>
-  </div>
-
-  <% if @expenses.any? %>
-    <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
-      <table class="ar-table">
-        <thead>
-          <tr>
-            <th>Expense</th>
-            <th>Category</th>
-            <th>Repeats</th>
-            <th>Date</th>
-            <th class="is-num">Amount</th>
-            <th class="is-action"><span class="ar-sr">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @expenses.each do |expense| %>
-            <tr data-href="<%= edit_expense_path(expense) %>">
-              <td class="is-wrap">
-                <%= link_to expense.name, edit_expense_path(expense), class: "ar-rowlink" %>
-                <% if expense.note.present? %><span class="sub"><%= expense.note %></span><% end %>
-              </td>
-              <td><%= expense.category.humanize %></td>
-              <td class="<%= "ar-subtle" unless expense.monthly? %>"><%= expense.monthly? ? "Monthly" : "One-time" %></td>
-              <td class="ar-num"><%= ar_date(expense.spent_on) %></td>
-              <td class="is-num is-ink"><%= ar_money(expense.amount) %></td>
-              <td class="is-action">
-                <%= ar_row_menu do %>
-                  <%= link_to edit_expense_path(expense), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
-                  <div class="ar-menu__sep"></div>
-                  <%= ar_menu_delete "Delete expense", expense_path(expense),
-                      confirm_title: "Delete “#{truncate(expense.name, length: 60)}”?",
-                      confirm_body: "This can’t be undone." %>
-                <% end %>
-              </td>
-            </tr>
+        <% Expense::CATEGORIES.each do |category| %>
+          <%= link_to dashboard_expenses_path(category: category), aria: { current: (@category == category).to_s } do %>
+            <%= category.humanize %> <span class="count"><%= @category_counts.fetch(category, 0) %></span>
           <% end %>
-        </tbody>
-      </table>
+        <% end %>
+      </nav>
     </div>
-    <%= ar_pager(@pagy) %>
-  <% else %>
-    <div class="ar-empty">
-      <%= ar_icon("expenses") %>
-      <h3>No expenses here yet</h3>
-      <p>Record what the shop costs to run.</p>
-    </div>
-  <% end %>
-</div>
+
+    <% if @expenses.any? %>
+      <div class="ar-table-wrap" data-controller="row-link" data-action="click->row-link#open">
+        <table class="ar-table">
+          <thead>
+            <tr>
+              <th>Expense</th>
+              <th>Category</th>
+              <th>Repeats</th>
+              <th>Date</th>
+              <th class="is-num">Amount</th>
+              <th class="is-action"><span class="ar-sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @expenses.each do |expense| %>
+              <tr data-href="<%= edit_expense_path(expense) %>">
+                <td class="is-wrap">
+                  <%= link_to expense.name, edit_expense_path(expense), class: "ar-rowlink" %>
+                  <% if expense.note.present? %><span class="sub"><%= expense.note %></span><% end %>
+                </td>
+                <td><%= expense.category.humanize %></td>
+                <td class="<%= "ar-subtle" unless expense.monthly? %>"><%= expense.monthly? ? "Monthly" : "One-time" %></td>
+                <td class="ar-num"><%= ar_date(expense.spent_on) %></td>
+                <td class="is-num is-ink"><%= ar_money(expense.amount) %></td>
+                <td class="is-action">
+                  <%= ar_row_menu do %>
+                    <%= link_to edit_expense_path(expense), class: "ar-menu__item" do %><%= ar_icon("pencil") %>Edit<% end %>
+                    <div class="ar-menu__sep"></div>
+                    <%= ar_menu_delete "Delete expense", expense_path(expense),
+                        confirm_title: "Delete “#{truncate(expense.name, length: 60)}”?",
+                        confirm_body: "This can’t be undone." %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= ar_pager(@pagy) %>
+    <% else %>
+      <div class="ar-empty">
+        <%= ar_icon("expenses") %>
+        <h3>No expenses here yet</h3>
+        <p>Record what the shop costs to run.</p>
+      </div>
+    <% end %>
+  </div>
+<% end %>

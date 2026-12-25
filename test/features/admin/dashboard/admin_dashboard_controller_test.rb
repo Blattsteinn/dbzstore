@@ -193,6 +193,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
   test "admin sees expense totals per month and can filter by category" do
     travel_to Time.zone.local(2026, 12, 25, 12) do
       Expense.create!(name: "Railway", category: "hosting", amount: 2000, spent_on: "2026-12-01", monthly: true)
+      RecurringExpense.create!(name: "Railway", category: "hosting", amount: 2100, day: 1)
       Expense.create!(name: "Accounts", category: "stock", amount: 18_000, spent_on: "2026-12-12")
       Expense.create!(name: "Domain", category: "other", amount: 1299, spent_on: "2026-11-30")
       Expense.create!(name: "Old", category: "other", amount: 500, spent_on: "2026-10-31")
@@ -201,7 +202,7 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :ok
       assert_select ".ar-side__item[aria-current=page]", text: /Expenses/
-      assert_equal %w[€200.00 €12.99 €20.00], css_select(".ar-stat__value").map(&:text)
+      assert_equal %w[€200.00 €12.99 €21.00], css_select(".ar-stat__value").map(&:text)
       assert_equal %w[Accounts Railway Domain Old], css_select("a.ar-rowlink").map(&:text)
 
       get dashboard_expenses_url(category: "stock")
@@ -211,12 +212,30 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the repeating tab lists what is added every month" do
+    travel_to Time.zone.local(2026, 12, 25, 12) do
+      RecurringExpense.create!(name: "Resend", category: "hosting", amount: 1850, day: 31)
+      RecurringExpense.create!(name: "Railway", category: "hosting", amount: 2000, day: 1)
+      sign_in @admin
+      get dashboard_expenses_url(tab: "repeating")
+
+      assert_response :ok
+      assert_equal %w[Railway Resend], css_select("a.ar-rowlink").map(&:text)
+      assert_select "td", text: "Monthly on the 31st"
+      assert_equal [ "1 Jan 2027", "31 Dec 2026" ], css_select("td.ar-num").map(&:text)
+      assert_select ".ar-pagehead__meta", text: /2 repeating expenses · €38\.50 a month/
+    end
+  end
+
   test "expenses show an empty state" do
     sign_in @admin
     get dashboard_expenses_url
 
     assert_response :ok
     assert_select ".ar-empty h3", text: "No expenses here yet"
+
+    get dashboard_expenses_url(tab: "repeating")
+    assert_select ".ar-empty h3", text: "Nothing repeats yet"
   end
 
   test "response templates show an empty state" do

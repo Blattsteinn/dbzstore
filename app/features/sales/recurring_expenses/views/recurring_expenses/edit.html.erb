@@ -1,0 +1,25 @@
+<% content_for :title, "Edit repeating expense" %>
+<% saved_name = truncate(@recurring_expense.name_in_database, length: 60) %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Repeating expenses", dashboard_expenses_path(tab: "repeating") %><%= ar_icon("chevron") %><span><%= saved_name %></span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>Edit repeating expense</h1></div>
+</div>
+
+<div class="ar-stack">
+  <%= render "form", recurring_expense: @recurring_expense %>
+
+  <div class="ar-danger-zone ar-form">
+    <div>
+      <h3>Stop this expense</h3>
+      <p>No new ones are added. Expenses already added stay in the list.</p>
+    </div>
+    <%= button_to "Delete repeating expense…", recurring_expense_path(@recurring_expense), method: :delete, class: "ar-btn ar-btn--danger", form_class: "ar-inline-form",
+        data: { turbo_confirm: "Delete repeating “#{saved_name}”?",
+                confirm_body: "No new ones are added. Expenses already added stay in the list.",
+                confirm_button: "Delete repeating expense" } %>
+  </div>
+</div>

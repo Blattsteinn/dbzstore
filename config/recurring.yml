@@ -16,3 +16,6 @@ production:
   purge_abandoned_orders:
     class: PurgeAbandonedOrdersJob
     schedule: every hour at minute 27
+  add_recurring_expenses:
+    class: AddRecurringExpensesJob
+    schedule: every hour at minute 3

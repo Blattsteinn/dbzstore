@@ -1,0 +1,11 @@
+<% content_for :title, "New repeating expense" %>
+
+<nav class="ar-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Repeating expenses", dashboard_expenses_path(tab: "repeating") %><%= ar_icon("chevron") %><span>New repeating expense</span>
+</nav>
+
+<div class="ar-pagehead">
+  <div><h1>New repeating expense</h1></div>
+</div>
+
+<%= render "form", recurring_expense: @recurring_expense %>

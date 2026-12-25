@@ -46,6 +46,7 @@ Rails.application.routes.draw do
   resources :faqs,      except: [:show] # index is the public FAQ page
   resources :response_templates, only: [:new, :create, :edit, :update, :destroy]
   resources :expenses,  only: [:new, :create, :edit, :update, :destroy]
+  resources :recurring_expenses, only: [:new, :create, :edit, :update, :destroy]
   resources :discounts, only: [:new, :create, :edit, :update, :destroy]
 
   # --- Admin: dashboard ------------------------------------------------------

@@ -1,0 +1,47 @@
+<%= form_with model: recurring_expense, class: "ar-form" do |form| %>
+  <%= render "dashboard/form_errors", object: recurring_expense %>
+
+  <section class="ar-section">
+    <header><div><h2>Repeating expense</h2><p>Added to your expenses every month on this day.</p></div></header>
+    <div class="body">
+      <div class="ar-field">
+        <%= form.label :name, class: "ar-label" %>
+        <%= form.text_field :name, class: "ar-input", required: true, autocomplete: "off", placeholder: "e.g. Railway" %>
+      </div>
+      <div class="ar-grid ar-grid--2">
+        <div class="ar-field">
+          <%= form.label :day, "Day of the month", class: "ar-label" %>
+          <%= form.number_field :day, class: "ar-input ar-num", in: RecurringExpense::DAYS, step: 1, required: true %>
+          <span class="ar-help">Shorter months use their last day.</span>
+        </div>
+        <div class="ar-field">
+          <%= form.label :amount_euros, "Price", class: "ar-label" %>
+          <div class="ar-affix">
+            <span>€</span>
+            <%= form.text_field :amount_euros, class: "ar-input ar-num", inputmode: "decimal", required: true, autocomplete: "off", placeholder: "12.99" %>
+          </div>
+        </div>
+        <div class="ar-field">
+          <%= form.label :category, class: "ar-label" %>
+          <%= form.select :category, RecurringExpense::CATEGORIES.map { |category| [ category.humanize, category ] },
+              { prompt: "Choose…" }, class: "ar-select", required: true %>
+        </div>
+        <% unless recurring_expense.persisted? %>
+          <div class="ar-field">
+            <%= form.label :starts_on, "Start date", class: "ar-label" %>
+            <%= form.date_field :starts_on, class: "ar-input", required: true %>
+            <span class="ar-help">With a past date, every month since then is filled in.</span>
+          </div>
+        <% end %>
+      </div>
+      <% if recurring_expense.persisted? %>
+        <span class="ar-help">Started on <%= ar_date(recurring_expense.starts_on) %>. Changes apply from the next one on. Expenses already added stay as they are.</span>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="ar-form-actions">
+    <%= link_to "Cancel", dashboard_expenses_path(tab: "repeating"), class: "ar-btn ar-btn--secondary" %>
+    <%= form.submit (recurring_expense.persisted? ? "Save changes" : "Add repeating expense"), class: "ar-btn ar-btn--primary" %>
+  </div>
+<% end %>

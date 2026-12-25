@@ -119,7 +119,7 @@ class DashboardHelperTest < ActionView::TestCase
 
   test "admin_section maps each admin controller to its sidebar entry" do
     { "products" => :products, "games" => :games, "discounts" => :discounts,
-      "faqs" => :faqs, "response_templates" => :response_templates, "expenses" => :expenses, "orders" => :orders, "tags" => nil }.each do |name, section|
+      "faqs" => :faqs, "response_templates" => :response_templates, "expenses" => :expenses, "recurring_expenses" => :expenses, "orders" => :orders, "tags" => nil }.each do |name, section|
       define_singleton_method(:controller_name) { name }
       section ? assert_equal(section, admin_section, name) : assert_nil(admin_section, name)
     end

@@ -35,6 +35,6 @@ class ExpensesController < ApplicationController
   private
 
   def expense_params
-    params.expect(expense: [ :name, :note, :category, :amount_euros, :spent_on, :monthly ])
+    params.expect(expense: [ :name, :note, :category, :amount_euros, :spent_on ])
   end
 end

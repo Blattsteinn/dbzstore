@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -190,6 +190,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_160000) do
     t.index ["game_name"], name: "index_products_on_game_name"
     t.index ["priority"], name: "index_products_on_priority"
     t.index ["visibility"], name: "index_products_on_visibility"
+  end
+
+  create_table "recurring_expenses", force: :cascade do |t|
+    t.integer "amount", null: false
+    t.string "category", null: false
+    t.datetime "created_at", null: false
+    t.integer "day", null: false
+    t.string "name", null: false
+    t.date "next_on", null: false
+    t.date "starts_on", null: false
+    t.datetime "updated_at", null: false
+    t.index ["next_on"], name: "index_recurring_expenses_on_next_on"
   end
 
   create_table "response_templates", force: :cascade do |t|
