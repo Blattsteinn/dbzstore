@@ -467,6 +467,24 @@ class AdminDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Dash Product"
   end
 
+  test "revenue is after Stripe fees, counting an order's fee once" do
+    order = Order.create!(email: "fees@example.com", status: "paid", stripe_fee: 100)
+    2.times { order.order_items.create!(product: @product, variant: @variant, quantity: 1, price: 2000) }
+    Order.create!(email: "waiting@example.com", status: "paid", stripe_session_id: "cs_waiting")
+    sign_in @admin
+    breakdown = "Revenue: €49.00\nBefore fees: €50.00\nStripe fees: €1.00\nFee not known yet: 1 order"
+
+    get dashboard_url
+    assert_select ".ar-stat__value", text: "€49.00"
+    assert_equal breakdown, css_select(".ar-stat--tip").first["data-chart-tooltip"]
+
+    get dashboard_analytics_url(section: "sales")
+    assert_equal breakdown, css_select(".ar-stat--tip").first["data-chart-tooltip"]
+    assert_select "tbody td.is-ink", text: "€49.00"
+    assert_equal breakdown, css_select("tfoot td[title]").first["title"]
+    assert_includes css_select("rect[data-chart-tooltip]").map { |bar| bar["data-chart-tooltip"] }.join, "Stripe fees: €1.00"
+  end
+
   test "analytics sales still counts a product that was deleted" do
     @product.destroy
     sign_in @admin

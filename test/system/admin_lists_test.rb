@@ -11,7 +11,7 @@ class AdminListsTest < ApplicationSystemTestCase
     @first  = make_product("Alpha Account", priority: 1)
     @second = make_product("Beta Account", priority: 2, visibility: "hidden")
     @third  = make_product("Gamma Account", priority: 3)
-    @order = Order.create!(email: "=buyer@example.com", status: "paid", contact_information: "discordname")
+    @order = Order.create!(email: "=buyer@example.com", status: "paid", contact_information: "discordname", stripe_fee: 110)
     @order.order_items.create!(product: @first, variant: @first.variants.first, quantity: 1, price: 3999)
     sign_in_admin
   end
@@ -165,6 +165,22 @@ class AdminListsTest < ApplicationSystemTestCase
     assert_equal ["Beta Account", "Gamma Account", "Alpha Account"], all(".ar-sortable li .title").map(&:text)
     assert_button "Save order", disabled: false
     assert_no_selector ".ar-sortable li.is-dragging"
+  end
+
+  # --- Revenue ---
+
+  test "hovering revenue shows the amount before fees and the Stripe fees" do
+    visit dashboard_path
+
+    card = find(".ar-stat", text: "Revenue")
+    assert_selector ".ar-stat__value", text: "€38.89"
+    assert_no_selector ".ar-tip", visible: true
+
+    card.hover
+    assert_selector ".ar-tip", text: /Before fees: €39\.99\s+Stripe fees: €1\.10/
+
+    find("h1").hover
+    assert_no_selector ".ar-tip", visible: true
   end
 
   # --- Copy buttons ---

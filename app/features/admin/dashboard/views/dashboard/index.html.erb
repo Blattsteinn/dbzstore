@@ -15,9 +15,7 @@
 </div>
 
 <div class="ar-stats">
-  <div class="ar-stat">
-    <div class="ar-stat__label">Revenue</div>
-    <div class="ar-stat__value"><%= ar_money(@stats[:revenue]) %></div>
+  <%= ar_revenue_stat(@stats[:revenue], @stats[:stripe_fees], awaiting: @stats[:awaiting_fee]) do %>
     <div class="ar-stat__delta">
       <% if @stats[:revenue].zero? && @stats[:prev_revenue].zero? %>
         No sales in the last <%= @period_label %>
@@ -26,7 +24,7 @@
       <% end %>
     </div>
     <%= ar_sparkline(@stats[:revenue_series]) %>
-  </div>
+  <% end %>
 
   <%= link_to dashboard_orders_path, class: "ar-stat" do %>
     <div class="ar-stat__label">Orders</div>

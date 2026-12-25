@@ -259,6 +259,30 @@ module DashboardHelper
     safe_join([ tag.b("#{arrow} #{change.abs}%", class: (change.positive? ? "up" : "down")), " vs previous #{period_label}" ])
   end
 
+  def ar_revenue_breakdown(net, fees, awaiting: 0)
+    lines = [ "Revenue: #{ar_money(net)}", "Before fees: #{ar_money(net.to_i + fees.to_i)}", "Stripe fees: #{ar_money(fees)}" ]
+    lines << "Fee not known yet: #{pluralize(awaiting, 'order')}" if awaiting.positive?
+    lines.join("\n")
+  end
+
+  def ar_revenue_stat(net, fees, awaiting:, &block)
+    text = ar_revenue_breakdown(net, fees, awaiting: awaiting)
+
+    tag.div(class: "ar-stat ar-stat--tip", tabindex: "0", aria: { label: text.tr("\n", " · ") },
+            data: {
+              controller: "analytics-chart",
+              chart_tooltip: text,
+              action: "pointermove->analytics-chart#show pointerleave->analytics-chart#hide focusin->analytics-chart#show focusout->analytics-chart#hide"
+            }) do
+      safe_join([
+        tag.div("Revenue", class: "ar-stat__label"),
+        tag.div(ar_money(net), class: "ar-stat__value"),
+        (capture(&block) if block),
+        tag.div(class: "ar-tip", role: "status", hidden: true, data: { analytics_chart_target: "tooltip" })
+      ].compact)
+    end
+  end
+
   # Tiny line + area for a stat card.
   def ar_sparkline(values)
     values = values.map(&:to_f)
@@ -299,7 +323,7 @@ module DashboardHelper
       aria_label: "Sales revenue over time",
       money: true
     ) do |point|
-      "#{ar_money(point[:revenue_cents])}\n#{analytics_date_label(point)}\nSales: #{number_with_delimiter(point[:sales])}\nRevenue: #{ar_money(point[:revenue_cents])}"
+      "#{ar_money(point[:revenue_cents])}\n#{analytics_date_label(point)}\nSales: #{number_with_delimiter(point[:sales])}\n#{ar_revenue_breakdown(point[:revenue_cents], point[:fee_cents])}"
     end
   end
 

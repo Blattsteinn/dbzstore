@@ -8,6 +8,13 @@ class Order < ApplicationRecord
     # Statuses that mean the customer actually paid.
     PURCHASED_STATUSES = %w[paid].freeze
 
+    ITEM_GROSS_SQL = "COALESCE(order_items.price, 0) * order_items.quantity".freeze
+    ITEM_FEE_SQL = <<~SQL.squish.freeze
+      CASE WHEN order_items.id = (SELECT MIN(first_items.id) FROM order_items first_items WHERE first_items.order_id = orders.id)
+      THEN COALESCE(orders.stripe_fee, 0) ELSE 0 END
+    SQL
+    ITEM_NET_SQL = "#{ITEM_GROSS_SQL} - #{ITEM_FEE_SQL}".freeze
+
     scope :awaiting_fee, -> { where(status: PURCHASED_STATUSES, stripe_fee: nil).where.not(stripe_session_id: nil) }
 
     before_validation :generate_public_id, on: :create
